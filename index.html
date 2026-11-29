@@ -4231,15 +4231,15 @@ function updateSharpenButtonUI(q) {
     btn.style.borderColor = '#fde047';
   } else if (sharpened) {
     btn.disabled = false;
-    btn.textContent = '🎯 Sharpened ✓';
+    btn.innerHTML = '🎯 Sharpened ✓ <kbd class="kbd-badge sm">S</kbd>';
     btn.title = 'This question was sharpened with competitive distractors (click to re-sharpen)';
     btn.style.background = '#dcfce7';
     btn.style.color = '#166534';
     btn.style.borderColor = '#86efac';
   } else {
     btn.disabled = false;
-    btn.textContent = '🎯 Sharpen MCQ';
-    btn.title = 'Keep exact same concept, but rewrite with competitive entrance-grade distractors in background without waiting (Alt+S)';
+    btn.innerHTML = '🎯 Sharpen MCQ <kbd class="kbd-badge sm">S</kbd>';
+    btn.title = 'Keep exact same concept, but rewrite with competitive entrance-grade distractors in background without waiting (S)';
     btn.style.background = '#fef3c7';
     btn.style.color = '#92400e';
     btn.style.borderColor = '#fcd34d';
@@ -8819,9 +8819,9 @@ function show() {
                 ? 'Sharpening in background queue; you can continue practicing'
                 : (isQuestionSharpened(rawQ)
                   ? 'This question was sharpened with competitive distractors (click to re-sharpen)'
-                  : 'Keep exact same concept, but rewrite with competitive entrance-grade distractors in background without waiting (Alt+S)')
+                  : 'Keep exact same concept, but rewrite with competitive entrance-grade distractors in background without waiting (S)')
             }" ${isQuestionQueuedToSharpen(rawQ) ? 'disabled' : ''}>
-              ${isQuestionQueuedToSharpen(rawQ) ? '⏳ Sharpen queued...' : (isQuestionSharpened(rawQ) ? '🎯 Sharpened ✓' : '🎯 Sharpen MCQ')}
+              ${isQuestionQueuedToSharpen(rawQ) ? '⏳ Sharpen queued...' : `${isQuestionSharpened(rawQ) ? '🎯 Sharpened ✓' : '🎯 Sharpen MCQ'} <kbd class="kbd-badge sm">S</kbd>`}
             </button>
             <button class="sm" id="refresh-now-btn" style="padding:2px 8px;font-size:11px;background:var(--ac-bg);color:var(--ac);border-color:var(--ac)" onclick="regenerateCurrentQuestion()" title="Generate a fresh verified sibling variant within the same unit and topic">
               ✨ Sibling variant
@@ -8930,7 +8930,7 @@ function show() {
               <span class="mu sm">Answered</span>
             ` : `
               <button id="dontknow-btn" class="sm" onclick="dontKnow()">
-                🤷 Don't know <kbd class="kbd-badge sm">S</kbd>
+                🤷 Don't know
               </button>
               <button id="skipknown-btn" class="sm" onclick="skipKnown()" title="I know it — just skipping (keeps SR on track, won't appear in unseen pool)">
                 ⏭ Skip (know it) <kbd class="kbd-badge sm">K</kbd>
@@ -8949,7 +8949,7 @@ function show() {
 
       ${MK ? renderMockPalette() : ''}
     </div>
-    <p class="mu">Keyboard: <b>1–4</b> pick · <b>B</b>/<b>←</b> back · <b>N</b>/<b>→</b> forward · <b>S</b> don't know · <b>E</b> cold · <b>D</b> delete · <b>L</b>/<b>⇧L</b> level · <b>C</b> copy · <b>Enter</b> continue · <b>Right-click</b> strike out</p>
+    <p class="mu">Keyboard: <b>1–4</b> pick · <b>B</b>/<b>←</b> back · <b>N</b>/<b>→</b> forward · <b>S</b> sharpen · <b>E</b> cold · <b>D</b> delete · <b>L</b>/<b>⇧L</b> level · <b>C</b> copy · <b>Enter</b> continue · <b>Right-click</b> strike out</p>
   `;
   typesetMath($('#app'));
   updateVariantQueueStatus();
@@ -9973,12 +9973,12 @@ async function rewriteQuestionWithGemini(targetQ, opts = {}) {
     const promptB = isCorrection
       ? 'You are an expert exam writer reviewing a question flagged as possibly incorrect. Correct factual, mathematical, coding, answer-key, or explanation errors while preserving the original learning objective and difficulty. Do not introduce an unrelated concept. If the source is already correct, return a corrected equivalent question with the same intended answer. Solve it independently and return a clear explanation. '
       : (isSharpen
-        ? 'You are an expert entrance exam item-writer. The source MCQ tests a curriculum concept, but suffers from low quality (obvious giveaway, trivial surface recall, or implausible distractors). Upgrade it into a high-yield entrance exam question testing the EXACT SAME core concept, formula, or mechanism: 1. Keep the exact same concept and learning objective. 2. Write a concise, precise stem (1–2 sentences, maximum 45 words; avoid bloated scenario filler or preamble). 3. Distractors: Provide THREE realistic, competitive distractors from the exact same technical domain (e.g. adjacent algorithms, near-miss parameters, or genuine technical misconceptions). 4. STRICT OPTION BREVITY: Keep all 4 options SHORT and CONCISE (typically 1 to 7 words each; never write paragraphs, full sentences, or definitions inside options). 5. Do not use "Term: definition" format; provide only the crisp term, value, or phrase itself. '
+        ? 'You are an expert entrance exam item-writer. Upgrade this low-quality MCQ into a crisp, high-yield entrance exam question testing the EXACT SAME core concept, formula, or mechanism. CRITICAL QUALITY RULES: 1. DO NOT be stupid or artificial: no trick wording, no pedantic nitpicks, no nonsensical/made-up distractors, no joke options, and no "all/none of the above". 2. DO NOT make the question long or bloated just to fake difficulty: no story fluff, no padded preamble, no walls of text, and no redundant clauses. Write a tight, direct stem (1–2 short sentences, ideally under 35 words). 3. Distractors: Provide THREE realistic, competitive distractors from the exact same technical domain (adjacent algorithms, near-miss parameters, or genuine technical misconceptions). 4. STRICT OPTION BREVITY: Keep all 4 options short and crisp (1 to 7 words each; never write paragraphs, full sentences, or "Term: definition" in options). 5. If this concept is too trivial or cannot be sharpened into a genuinely good, concise MCQ without bloating or being stupid, set "unsharpenable": true. '
         : 'You are an expert exam writer. Create ONE new MCQ in the SAME SUBJECT and SAME UNIT/TOPIC as the source, but test a SIBLING sub-skill or adjacent idea rather than repeating the exact same fact with reworded options. State source_microconcept and microconcept separately, and explain the relationship in sibling_reason. For factual, definitional, or programming-concept questions, target a different property, comparison, consequence, or application, not just a rewording. For calculation, trace, or code questions, test a different operation or principle, not merely different numbers or a scenario swap. If the unit offers no meaningful sibling, say so rather than inventing an unrelated question.');
     const fullPrompt = isCorrection
       ? promptB + ' Rules: Keep the same subject, unit, topic_id, learning objective, and difficulty. Correct the flagged error rather than avoiding or paraphrasing the source. Solve independently in "working"; ensure the answer and explanation agree. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","source_microconcept":"string","microconcept":"string","sibling_reason":"string"}'
       : (isSharpen
-        ? promptB + ' Rules: 1. Keep the exact same subject, unit, topic_id, and core concept. 2. Solve step by step in "working". 3. STRICT BREVITY: stem must be concise (under 45 words); all 4 options must be concise terms/phrases (under 7 words each; NO paragraphs, NO definitions in options). 4. Each wrong option must be a specific plausible misconception named in "slips". 5. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","concept":"string"}'
+        ? promptB + ' Rules: 1. Keep the exact same subject, unit, topic_id, and core concept. 2. Solve step by step in "working". 3. STRICT BREVITY & QUALITY: stem must be tight and direct (under 40 words, never bloated); all 4 options must be concise terms/phrases (under 8 words each; NO paragraphs, NO definitions in options, NO dumb/obvious distractors). 4. Each wrong option must be a specific plausible misconception named in "slips". 5. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","concept":"string","unsharpenable":false}'
         : promptB + coldRule + ' Rules: 1. Keep the same subject, unit, topic_id, and difficulty as the source. 2. Solve it step by step yourself first in "working". 3. Each wrong option must be a specific plausible slip named in "slips". 4. Keep the four options similar in length, but never sacrifice correctness for length. 5. Avoid degenerate values (0, 1, equal numbers), do not reuse numbers or stems listed in "avoid", and do not duplicate any prior variant. 6. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","source_microconcept":"string","microconcept":"string","sibling_reason":"string"}');
 
     const genTemp = isCorrection ? 0.2 : (isSharpen ? 0.35 : 0.8);
@@ -9994,6 +9994,26 @@ async function rewriteQuestionWithGemini(targetQ, opts = {}) {
         generatedOptions.some(option => option == null || String(option).trim() === '') ||
         generatedAnswer < 0) {
       throw new Error('Gemini returned an invalid variant shape.');
+    }
+    if (isSharpen) {
+      if (v.unsharpenable === true) {
+        throw new Error('Gemini marked question unsharpenable.');
+      }
+      const countWords = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
+      const srcStemWords = countWords(source.stem);
+      const newStemWords = countWords(v.stem);
+      if (newStemWords > Math.max(45, srcStemWords + 12)) {
+        throw new Error(`Sharpened stem is too bloated (${newStemWords} words).`);
+      }
+      const srcMaxOptWords = Math.max(0, ...(source.options || []).map(countWords));
+      const optLimit = Math.max(10, srcMaxOptWords + 3);
+      if (generatedOptions.some(o => countWords(o) > optLimit)) {
+        throw new Error('Sharpened options are too long.');
+      }
+      const normOpts = generatedOptions.map(o => String(o).trim().toLowerCase());
+      if (new Set(normOpts).size < 4) {
+        throw new Error('Sharpened options contain duplicates.');
+      }
     }
     if (isCold && (!String(v.source_microconcept || '').trim() ||
         !String(v.microconcept || '').trim() ||
@@ -10889,6 +10909,13 @@ document.addEventListener('keydown', e => {
     copyCurrentQuestion($('#copy-q-btn'));
     return;
   }
+  if (k === 's' && !e.shiftKey) {
+    if (!MK) {
+      e.preventDefault();
+      sharpenCurrentQuestion();
+    }
+    return;
+  }
 
   // Navigation shortcuts
   if (k === 'b') {
@@ -10909,10 +10936,6 @@ document.addEventListener('keydown', e => {
 
   if (recallWaiting) {
     revealRecallOptions();
-    if (k === 's') {
-      dontKnow();
-      return;
-    }
     e.preventDefault();
     return;
   }
@@ -10925,11 +10948,6 @@ document.addEventListener('keydown', e => {
   }
 
   if (!locked) {
-    if (k === 's') {
-      if (MK) toggleFlag();
-      else dontKnow();
-      return;
-    }
     if (k === 'k' && !MK) {
       skipKnown();
       return;
