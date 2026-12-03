@@ -4741,6 +4741,11 @@ function rerenderAfterQuestionChange() {
     show();
     return;
   }
+  if (document.getElementById('settings-bank-search-results')) {
+    if (typeof refreshSettingsBankSearch === 'function') refreshSettingsBankSearch();
+    if (typeof refreshSettingsArchive === 'function') refreshSettingsArchive();
+    return;
+  }
   if (view === 'cardmgr' && typeof renderCardManagerView === 'function') {
     renderCardManagerView();
     return;
@@ -6312,7 +6317,7 @@ function prepareQuestionForDisplay(rawQ) {
     origA: rawAnsIndex,
     displayOpts,
     displayA: displayA >= 0 ? displayA : 0,
-    isShowingVariant: !!(variant && !useOrig)
+    isShowingVariant
   };
 }
 
@@ -11901,6 +11906,176 @@ function renderSettingsArchiveContentHTML() {
   `;
 }
 
+let SETTINGS_SEARCH_QUERY = '';
+let SETTINGS_SEARCH_SUBJECT = '';
+
+function settingsSearchMatches() {
+  const query = SETTINGS_SEARCH_QUERY.trim().toLowerCase();
+  const subj = SETTINGS_SEARCH_SUBJECT;
+  if (!query && !subj) return [];
+  const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
+  const pool = bankQuestionPool().filter(q => q && !isQuestionDeleted(q));
+  return pool.filter(q => {
+    if (subj && canonSubj(q.s) !== subj) return false;
+    if (!tokens.length) return true;
+    const numTag = q.n != null ? `q${q.n} ${q.n}` : '';
+    const idTag = q.id != null ? String(q.id) : '';
+    const haystack = [
+      numTag,
+      idTag,
+      q.s || '',
+      q.u || '',
+      q.topic_id || '',
+      q.q || q.question || '',
+      Array.isArray(q.code) ? q.code.join(' ') : (q.code || ''),
+      Array.isArray(q.o) ? q.o.join(' ') : '',
+      q.e || ''
+    ].join(' ').toLowerCase();
+    return tokens.every(tok => haystack.includes(tok));
+  });
+}
+
+function renderSettingsBankSearchResultsHTML() {
+  const query = SETTINGS_SEARCH_QUERY.trim();
+  const subj = SETTINGS_SEARCH_SUBJECT;
+  if (!query && !subj) {
+    return '<p class="mu sm" style="margin:10px 0 0">Type keywords, subject, or <code>Q#</code> to search all questions in the bank.</p>';
+  }
+  const matches = settingsSearchMatches();
+  const shown = matches.slice(0, 50);
+  const rows = shown.map(q => {
+    const id = String(questionUid(q) || qk(q));
+    const idJson = esc(JSON.stringify(id));
+    const stem = String(q.q || q.question || '')
+      .replace(/```[\s\S]*?```/g, ' [code] ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const preview = stem.length > 180 ? stem.slice(0, 180) + '…' : stem;
+    const lvl = effLevel(q);
+    const tooHard = isQuestionTooHard(q);
+    const oos = isQuestionOutOfScope(q);
+    const cold = isColdQuestion(q);
+    const wellMade = effWellMade(q);
+    return `
+      <div style="border:1px solid var(--bd);border-radius:10px;padding:10px;background:var(--card)">
+        <div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
+          <div class="mu sm"><b>${q.n != null ? `Q${q.n} · ` : ''}${esc(q.s || '')}</b> · ${archiveQuestionBadges(q)}${wellMade ? ' <span class="chip" style="font-size:10px;background:#fff7e6;color:#b45309;border-color:#f0b45a">⭐ Well made</span>' : ''}</div>
+          <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center">
+            <button class="sm" onclick="startArchivedReview([${idJson}])">Review</button>
+            <select class="sm" style="padding:2px 4px;font-size:11px" onchange="setSettingsQuestionLevel(${idJson}, this.value)" title="Difficulty level">
+              <option value="0" ${lvl === 0 ? 'selected' : ''}>L0</option>
+              <option value="1" ${lvl === 1 ? 'selected' : ''}>L1</option>
+              <option value="2" ${lvl === 2 ? 'selected' : ''}>L2</option>
+              <option value="3" ${lvl === 3 ? 'selected' : ''}>L3</option>
+            </select>
+            <button class="sm ${tooHard ? 'p' : ''}" onclick="toggleSettingsQuestionFlag(${idJson}, 'tooHard')">🧱 ${tooHard ? 'Too hard ✓' : 'Too hard'}</button>
+            <button class="sm ${oos ? 'p' : ''}" onclick="toggleSettingsQuestionFlag(${idJson}, 'outOfScope')">🚫 ${oos ? 'Out of scope ✓' : 'Out of scope'}</button>
+            <button class="sm ${cold ? 'p' : ''}" onclick="toggleSettingsQuestionFlag(${idJson}, 'cold')">🧊 ${cold ? 'Cold ✓' : 'Cold'}</button>
+            <button class="sm ${wellMade ? 'p' : ''}" onclick="toggleSettingsQuestionFlag(${idJson}, 'wellMade')">${wellMade ? '⭐ Well made' : '☆ Well made'}</button>
+            <button class="sm" onclick="openQuestionEditorByUid(${idJson})">✏️ Edit</button>
+            <button class="sm" style="color:var(--no);border-color:var(--no-bd)" onclick="deleteSettingsQuestion(${idJson})">🗑</button>
+          </div>
+        </div>
+        <div style="margin-top:6px">${esc(preview || '(no stem text)')}</div>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <span class="mu sm">${matches.length} match(es)${shown.length < matches.length ? ` · showing first ${shown.length}` : ''}</span>
+      ${matches.length ? `<button class="sm p" onclick="startSettingsSearchReview()">Review matches (${Math.min(matches.length, 50)})</button>` : ''}
+    </div>
+    ${rows ? `<div style="margin-top:8px;display:grid;gap:8px">${rows}</div>` : '<p class="mu sm" style="margin-top:8px">No matching questions found.</p>'}
+  `;
+}
+
+function renderSettingsBankSearchHTML() {
+  const subjects = [...new Set(bankQuestionPool().filter(q => q && !isQuestionDeleted(q)).map(q => canonSubj(q.s)))].sort();
+  return `
+    <div class="card" style="margin-top:14px">
+      <h3 style="margin:0 0 6px">🔍 Search Whole Question Bank</h3>
+      <p class="mu sm" style="margin:0 0 10px">Find any question across all loaded banks by stem, option, code, subject, or Q# and mark/edit it directly.</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <input type="search" id="settings-bank-search-input" value="${esc(SETTINGS_SEARCH_QUERY)}" placeholder="Search stem, options, code, Q#..." style="flex:1;min-width:220px" oninput="updateSettingsBankSearch(this.value, null)">
+        <select id="settings-bank-search-subj" style="min-width:190px" onchange="updateSettingsBankSearch(null, this.value)">
+          <option value="">All subjects</option>
+          ${subjects.map(s => `<option value="${esc(s)}" ${SETTINGS_SEARCH_SUBJECT === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+        </select>
+        ${(SETTINGS_SEARCH_QUERY || SETTINGS_SEARCH_SUBJECT) ? '<button type="button" class="sm" onclick="clearSettingsBankSearch()">Clear</button>' : ''}
+      </div>
+      <div id="settings-bank-search-results">${renderSettingsBankSearchResultsHTML()}</div>
+    </div>
+  `;
+}
+
+function refreshSettingsBankSearch() {
+  const el = document.getElementById('settings-bank-search-results');
+  if (el) el.innerHTML = renderSettingsBankSearchResultsHTML();
+}
+
+function updateSettingsBankSearch(query, subj) {
+  if (query !== null) SETTINGS_SEARCH_QUERY = query;
+  if (subj !== null) SETTINGS_SEARCH_SUBJECT = subj;
+  refreshSettingsBankSearch();
+}
+
+function clearSettingsBankSearch() {
+  SETTINGS_SEARCH_QUERY = '';
+  SETTINGS_SEARCH_SUBJECT = '';
+  const inp = document.getElementById('settings-bank-search-input');
+  const sel = document.getElementById('settings-bank-search-subj');
+  if (inp) inp.value = '';
+  if (sel) sel.value = '';
+  refreshSettingsBankSearch();
+}
+
+function startSettingsSearchReview() {
+  const ids = settingsSearchMatches().slice(0, 50).map(q => questionUid(q) || qk(q));
+  startArchivedReview(ids);
+}
+
+function toggleSettingsQuestionFlag(id, flag) {
+  const q = archiveQuestionById(id);
+  if (!q) return;
+  if (flag === 'tooHard' || flag === 'outOfScope') {
+    const cur = flag === 'tooHard' ? isQuestionTooHard(q) : isQuestionOutOfScope(q);
+    const ov = qovEntryFor(q);
+    ov[flag] = !cur;
+    ov._t = Date.now();
+  } else if (flag === 'cold') {
+    setQuestionColdState(q, !isColdQuestion(q));
+  } else if (flag === 'wellMade') {
+    setQuestionWellMade(q, !effWellMade(q));
+  } else {
+    return;
+  }
+  save();
+  refreshSettingsBankSearch();
+  refreshSettingsArchive();
+}
+
+function setSettingsQuestionLevel(id, val) {
+  const q = archiveQuestionById(id);
+  if (!q) return;
+  const lvl = Math.max(0, Math.min(3, parseInt(val, 10) || 0));
+  const ov = qovEntryFor(q);
+  ov.l = lvl;
+  ov._t = Date.now();
+  q.l = lvl;
+  save();
+  refreshSettingsBankSearch();
+  refreshSettingsArchive();
+}
+
+function deleteSettingsQuestion(id) {
+  const q = archiveQuestionById(id);
+  if (!q) return;
+  deleteQuestionByQ(q);
+  refreshSettingsBankSearch();
+  refreshSettingsArchive();
+}
+
 function renderSettingsArchiveHTML() {
   return `
     <div class="card" style="margin-top:14px">
@@ -12058,6 +12233,7 @@ function openSettings() {
         <button onclick="home()">Cancel</button>
       </p>
     </div>
+    ${renderSettingsBankSearchHTML()}
     ${renderSettingsArchiveHTML()}
     ${window.CloudSync ? CloudSync.settingsHTML() : ''}
   `;
