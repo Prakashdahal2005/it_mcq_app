@@ -1150,8 +1150,9 @@ function isColdQuestion(q) {
     if (vu === true) return true;
     if (vu && typeof vu === 'object') return vu.cold !== false;
   }
-  if (q.n != null) {
-    const v = COLD_QS[q.n];
+  const origN = q._mockOrigN != null ? q._mockOrigN : q.n;
+  if (origN != null) {
+    const v = COLD_QS[origN];
     if (v === true) return true;
     if (v && typeof v === 'object') return v.cold !== false;
   }
@@ -4169,7 +4170,7 @@ function generateLocalFamilyVariant(rawQ) {
 }
 
 function regenerateCurrentQuestion() {
-  if (MK || !CURRENT_Q || P >= Q.length) return;
+  if (!CURRENT_Q || P >= Q.length) return;
   const rawQ = (CURRENT_Q && CURRENT_Q.origQ) ? CURRENT_Q.origQ : byN(Q[P]);
   if (!rawQ) return;
   if (effWellMade(rawQ)) {
@@ -4181,6 +4182,7 @@ function regenerateCurrentQuestion() {
     const qStem = $('#q-stem');
     if (qStem) qStem.innerHTML = '<span class="c-sk">✨ Generating verified AI variant with blind validation...</span>';
     rewriteQuestionWithGemini(rawQ, { background: false }).then(() => {
+      clearMockAnswerForQuestion(rawQ);
       sessionHistory[P] = null;
       show();
     }).catch(err => {
@@ -4193,6 +4195,7 @@ function regenerateCurrentQuestion() {
 
   if (matchQuestionFamily(rawQ)) {
     generateLocalFamilyVariant(rawQ);
+    clearMockAnswerForQuestion(rawQ);
     sessionHistory[P] = null;
     show();
     return;
@@ -4247,7 +4250,7 @@ function updateSharpenButtonUI(q) {
 }
 
 function sharpenCurrentQuestion() {
-  if (MK || !CURRENT_Q || P >= Q.length) return;
+  if (!CURRENT_Q || P >= Q.length) return;
   const rawQ = (CURRENT_Q && CURRENT_Q.origQ) ? CURRENT_Q.origQ : byN(Q[P]);
   if (!rawQ) return;
   if (effWellMade(rawQ)) {
@@ -4567,6 +4570,7 @@ function saveQuestionEditor() {
     const stableUid = ensureQuestionUid(target);
     bgGenQueue = (bgGenQueue || []).filter(job => job && job.key !== stableUid && job.key !== oldQk);
     save();
+    if (typeof MK !== 'undefined' && MK) persistMockState();
     closeQuestionEditor();
     rerenderAfterQuestionChange();
     return;
@@ -4642,6 +4646,7 @@ function saveQuestionEditor() {
   (BANKS || []).forEach(bank => { if (bank && Array.isArray(bank.q)) bank.sets = genSets(bank.q); });
   syncFlashcardSourceLinks();
   save();
+  if (typeof MK !== 'undefined' && MK) persistMockState();
   closeQuestionEditor();
   rerenderAfterQuestionChange();
 }
@@ -4760,7 +4765,7 @@ function updateColdButtonUI(q) {
 }
 
 function setQuestionColdState(q, cold) {
-  const n = q && q.n;
+  const n = q && (q._mockOrigN != null ? q._mockOrigN : q.n);
   const uid = (typeof questionUid === 'function' ? questionUid(q) : null) || (typeof qk === 'function' ? qk(q) : null);
   const value = { cold: !!cold, t: Date.now() };
   if (uid) COLD_QS[uid] = value;
@@ -4845,6 +4850,10 @@ async function drainBackgroundQuestionAiQueue() {
         sharpen: true
       });
       if (V[k]) delete V[k]._sharpenQueued;
+      clearMockAnswerForQuestion(job.q);
+      for (let i = 0; i < sessionHistory.length; i++) {
+        if (sessionHistory[i] && sessionHistory[i].qKey === k) sessionHistory[i] = null;
+      }
       save();
       const isCurrentActiveView = typeof view !== 'undefined' && view === 'q';
       const currentRaw = isCurrentActiveView ? ((CURRENT_Q && CURRENT_Q.origQ) ? CURRENT_Q.origQ : (typeof byN === 'function' && typeof P === 'number' && Q && Q[P] != null ? byN(Q[P]) : null)) : null;
@@ -4891,7 +4900,6 @@ async function drainBackgroundQuestionAiQueue() {
 }
 
 function toggleColdQuestion() {
-  if (MK) return; // no cold-marking during mock exams
   const rawQ = (CURRENT_Q && CURRENT_Q.origQ) ? CURRENT_Q.origQ : byN(Q[P]);
   if (!rawQ) return;
   if (isColdQuestion(rawQ)) {
@@ -6164,50 +6172,93 @@ function toggleCurrentQuick(){
 
 // Option Shuffling with Anchored/Pinned Options & Shuffle-Safe Enforcement
 // Normalize MCQ/TF/free-response data and map displayed options back to source answers when choices apply.
-function prepareQuestionForDisplay(rawQ) {
+// Resolve the active question payload (variant/sharpened when enabled, otherwise original) for both display and mock grading.
+function resolveActiveQuestionSource(rawQ) {
   const vRec = V[qk(rawQ)];
   const variant = (vRec && vRec._variant) ? vRec._variant : rawQ._variant;
   const useOrig = (vRec && vRec._useOriginal != null) ? vRec._useOriginal : rawQ._useOriginal;
-  const activeSource = (variant && !useOrig) ? variant : rawQ;
-
+  const isShowingVariant = !!(variant && !useOrig);
+  const activeSource = isShowingVariant ? variant : rawQ;
   const qType = (rawQ.qType || rawQ.type || activeSource.qType || activeSource.type || 'mcq').toString().toLowerCase();
+
   if (qType === 'tf') {
-    const tfOpts = activeSource.tfOptions || activeSource.trueFalseOptions || ['True', 'False'];
-    const tfAns = activeSource.tfAnswer !== undefined ? activeSource.tfAnswer : activeSource.a;
+    const origOpts = (activeSource.tfOptions || activeSource.trueFalseOptions || ['True', 'False']).slice();
+    const origAns = activeSource.tfAnswer !== undefined ? activeSource.tfAnswer : activeSource.a;
+    return {
+      activeSource,
+      variant,
+      useOrig,
+      isShowingVariant,
+      qType: 'tf',
+      origOpts,
+      origAns,
+      expectedAnswer: activeSource.expectedAnswer || activeSource.answerText
+    };
+  }
+  if (qType === 'fr' || qType === 'free' || qType === 'free_response' || qType === 'written') {
+    return {
+      activeSource,
+      variant,
+      useOrig,
+      isShowingVariant,
+      qType: 'fr',
+      origOpts: [],
+      origAns: 0,
+      expectedAnswer: activeSource.expectedAnswer || activeSource.answerText || activeSource.ans || activeSource.answer
+    };
+  }
+  const origOpts = (activeSource.o || []).slice();
+  const origAns = activeSource.a !== undefined ? activeSource.a : 0;
+  return {
+    activeSource,
+    variant,
+    useOrig,
+    isShowingVariant,
+    qType: 'mcq',
+    origOpts,
+    origAns,
+    expectedAnswer: activeSource.expectedAnswer || activeSource.answerText
+  };
+}
+
+function prepareQuestionForDisplay(rawQ) {
+  const resolved = resolveActiveQuestionSource(rawQ);
+  const { activeSource, isShowingVariant, qType, origOpts, origAns, expectedAnswer } = resolved;
+
+  if (qType === 'tf') {
     return {
       ...rawQ,
       q: activeSource.q,
       code: activeSource.code,
       e: activeSource.e,
       qType: 'tf',
-      expectedAnswer: activeSource.expectedAnswer || activeSource.answerText,
+      expectedAnswer,
       origQ: rawQ,
-      origO: tfOpts.slice(),
-      origA: tfAns,
-      displayOpts: tfOpts.slice(),
-      displayA: tfAns,
-      isShowingVariant: !!(variant && !useOrig)
+      origO: origOpts.slice(),
+      origA: origAns,
+      displayOpts: origOpts.slice(),
+      displayA: origAns,
+      isShowingVariant
     };
   }
-  if (qType === 'fr' || qType === 'free' || qType === 'free_response' || qType === 'written') {
+  if (qType === 'fr') {
     return {
       ...rawQ,
       q: activeSource.q,
       code: activeSource.code,
       e: activeSource.e,
       qType: 'fr',
-      expectedAnswer: activeSource.expectedAnswer || activeSource.answerText || activeSource.ans || activeSource.answer,
+      expectedAnswer,
       origQ: rawQ,
       origO: [],
       origA: 0,
       displayOpts: [],
       displayA: 0,
-      isShowingVariant: !!(variant && !useOrig)
+      isShowingVariant
     };
   }
 
-  const origOpts = (activeSource.o || []).slice();
-  const rawAnsIndex = activeSource.a !== undefined ? activeSource.a : 0;
+  const rawAnsIndex = origAns;
   const correctText = origOpts[rawAnsIndex];
 
   // If shuffle_safe === false, DO NOT SHUFFLE OPTIONS (keeps order intact)
@@ -6223,7 +6274,7 @@ function prepareQuestionForDisplay(rawQ) {
       origA: rawAnsIndex,
       displayOpts: origOpts.slice(),
       displayA: rawAnsIndex,
-      isShowingVariant: !!(variant && !useOrig)
+      isShowingVariant
     };
   }
 
@@ -8922,11 +8973,22 @@ function show() {
         <!-- Footer Navigation and Submission -->
         <div class="q-footer-bar row" style="justify-content:space-between;align-items:center">
           <div>
-            ${MK ? `
-              <button id="flag-btn" class="sm ${MK.flagged && MK.flagged[rawQ.n] ? 'p' : ''}" onclick="toggleFlag()">
-                🚩 Flag <kbd class="kbd-badge sm">F</kbd>
-              </button>
-            ` : (hist.locked ? `
+            ${MK ? (() => {
+              const mockCf = (MK.cf && MK.cf[rawQ.n] != null) ? MK.cf[rawQ.n] : 3;
+              return `
+                <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+                  <button id="flag-btn" class="sm ${MK.flagged && MK.flagged[rawQ.n] ? 'p' : ''}" onclick="toggleFlag()">
+                    🚩 Flag <kbd class="kbd-badge sm">F</kbd>
+                  </button>
+                  <span id="mock-cf-row" class="row" style="gap:4px;align-items:center;margin-left:4px">
+                    <span class="mu sm">Confidence:</span>
+                    <button type="button" class="cf-btn${mockCf === 1 ? ' on' : ''}" data-cf="1" onclick="setMockConfidence(1)" ${MK.expired ? 'disabled' : ''} title="Mark as guess (counts as miss in SR)">1 · Guess</button>
+                    <button type="button" class="cf-btn${mockCf === 2 ? ' on' : ''}" data-cf="2" onclick="setMockConfidence(2)" ${MK.expired ? 'disabled' : ''} title="Mark as unsure">2 · Unsure</button>
+                    <button type="button" class="cf-btn${mockCf === 3 ? ' on' : ''}" data-cf="3" onclick="setMockConfidence(3)" ${MK.expired ? 'disabled' : ''} title="Mark as sure (default)">3 · Sure</button>
+                  </span>
+                </div>
+              `;
+            })() : (hist.locked ? `
               <span class="mu sm">Answered</span>
             ` : `
               <button id="dontknow-btn" class="sm" onclick="dontKnow()">
@@ -8977,7 +9039,10 @@ function toggleOriginalStem(n) {
   if (!variant) return;
   vRec._useOriginal = !vRec._useOriginal;
   q._useOriginal = vRec._useOriginal;
-  if (sessionHistory[P]) delete sessionHistory[P];
+  clearMockAnswerForQuestion(q);
+  for (let i = 0; i < sessionHistory.length; i++) {
+    if (sessionHistory[i] && sessionHistory[i].qKey === k) sessionHistory[i] = null;
+  }
   save();
   show();
 }
@@ -10124,6 +10189,10 @@ function deleteVariant(n) {
   }
   delete q._variant;
   delete q._useOriginal;
+  clearMockAnswerForQuestion(q);
+  for (let i = 0; i < sessionHistory.length; i++) {
+    if (sessionHistory[i] && sessionHistory[i].qKey === k) sessionHistory[i] = null;
+  }
   save();
   show();
 }
@@ -10542,6 +10611,7 @@ function mock(count = 100, isDiagnostic = false) {
   MK = {
     a: {},
     displayA: {},
+    cf: {},
     flagged: {},
     n: k.length,
     start: now,
@@ -10617,6 +10687,33 @@ function cancelActiveMock() {
     MK_PAUSED = false;
     MK_REM = 0;
     home();
+  }
+}
+
+function clearMockAnswerForQuestion(q) {
+  if (!MK || MK.expired || !q) return;
+  const uid = questionUid(q);
+  const mockItem = (Array.isArray(MOCK_D) ? MOCK_D.find(m => m && (m === q || (uid && questionUid(m) === uid))) : null) || q;
+  const mockN = mockItem && mockItem.n;
+  if (mockN == null) return;
+  let changed = false;
+  if (MK.a && MK.a[mockN] !== undefined) { delete MK.a[mockN]; changed = true; }
+  if (MK.displayA && MK.displayA[mockN] !== undefined) { delete MK.displayA[mockN]; changed = true; }
+  if (changed) persistMockState();
+}
+
+function setMockConfidence(cf) {
+  if (!MK || MK.expired || !CURRENT_Q || P >= Q.length) return;
+  const rawQ = CURRENT_Q.origQ || byN(Q[P]);
+  if (!rawQ) return;
+  MK.cf = MK.cf || {};
+  MK.cf[rawQ.n] = cf;
+  persistMockState();
+  const row = document.getElementById('mock-cf-row');
+  if (row) {
+    row.querySelectorAll('.cf-btn').forEach(btn => {
+      btn.classList.toggle('on', Number(btn.getAttribute('data-cf')) === cf);
+    });
   }
 }
 
@@ -10744,23 +10841,35 @@ function mockEnd() {
   Q.forEach(k => {
     const q = byN(k);
     if (!q) return;
+    const active = resolveActiveQuestionSource(q);
+    const activeQ = active.activeSource;
+    const opts = active.origOpts || [];
+    const ansIdx = active.origAns;
     const a = MK.a[q.n];
-    const ok = a !== undefined && a === q.a;
+    const ok = a !== undefined && a === ansIdx;
+    const cf = (MK.cf && MK.cf[q.n] != null) ? MK.cf[q.n] : 3;
     const isFlg = !!(MK.flagged && MK.flagged[q.n]);
     const s = cl(q.s), x = sub[s] = sub[s] || [0, 0];
     x[1]++;
     L.push({
-      k: qk(q), uid: q.uid || q._mockOrigUid || ensureQuestionUid(q), lvl: effLevel(q), t: Date.now(), s, u: q.u || '', q: q.q.slice(0, 120),
-      ch: a === undefined ? -1 : a, ok, set: S, mock: 1, diag: isDiag ? 1 : 0, unfixed: !ok
+      k: qk(q), uid: q.uid || q._mockOrigUid || ensureQuestionUid(q), lvl: effLevel(q), t: Date.now(), s, u: q.u || '', q: String(activeQ.q || q.q || '').slice(0, 120),
+      ch: a === undefined ? -1 : a, ok, cf, set: S, mock: 1, diag: isDiag ? 1 : 0, unfixed: !ok, variant: !!active.isShowingVariant
     });
-    try { sr(q, ok, 3, 30000); } catch (e) { }
+    try { sr(q, ok, cf, 30000); } catch (e) { }
+    const reviewItem = {
+      n: q.n,
+      q: activeQ.q || q.q || '',
+      o: opts,
+      a: ansIdx,
+      e: activeQ.e || ''
+    };
     if (ok) {
       c++; x[0]++;
     } else {
-      bad.push([q, a]);
+      bad.push([reviewItem, a]);
     }
     if (isFlg) {
-      flagged.push([q, a, ok]);
+      flagged.push([reviewItem, a, ok]);
     }
   });
 
@@ -10890,10 +10999,8 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (k === 'e' && !e.shiftKey) {
-    if (!MK) {
-      e.preventDefault();
-      toggleColdQuestion();
-    }
+    e.preventDefault();
+    toggleColdQuestion();
     return;
   }
   if (k === 'l') {
@@ -10910,10 +11017,8 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (k === 's' && !e.shiftKey) {
-    if (!MK) {
-      e.preventDefault();
-      sharpenCurrentQuestion();
-    }
+    e.preventDefault();
+    sharpenCurrentQuestion();
     return;
   }
 
