@@ -1023,23 +1023,302 @@ const BANK_CACHE_KEY = 'bundledBankCache';
 const ARCHIVE_FULL_RECENT = 3;
 const MAX_SR_HISTORY = 300;
 const MAX_SR_MISS_DATES = 90;
-const LOCAL_STORAGE_LIMIT = 5000000;
+const IDB_NAME = 'bitmcq_storage';
+const IDB_STORE = 'kv';
+const IDB_OPEN_TIMEOUT_MS = 3500;
 let cachedBundledBanks = null;
 let cachedBankSignature = '';
-let bankCacheReady = false;
-let bankCacheSyncTimer = null;
+let restoredFromBackup = false;
+let defaultBankFetchSeq = 0;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-function localStorageUsage() {
-  let used = 0;
+// In-memory write-through cache backed by IndexedDB ('bitmcq_storage' -> 'kv').
+const AppStorage = (() => {
+  const mem = new Map();
+  const pending = new Map();
+  const tabId = Math.random().toString(36).slice(2);
+  let db = null;
+  let dbPromise = null;
+  let flushPromise = null;
+  let flushScheduled = false;
+  let ready = false;
+  let available = typeof indexedDB !== 'undefined';
+  let writeErrorShown = false;
+  let multiTabWarned = false;
+  let channel = null;
+
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key != null) used += key.length + (localStorage.getItem(key) || '').length;
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel = new BroadcastChannel('bitmcq_storage');
+      channel.onmessage = ev => {
+        const msg = ev && ev.data;
+        if (!msg || msg.tabId === tabId || msg.type !== 'updated') return;
+        if (!multiTabWarned && Array.isArray(msg.keys) && msg.keys.includes(KEY)) {
+          multiTabWarned = true;
+          if (typeof showToast === 'function') {
+            showToast('Another tab saved newer progress. Reload this tab before studying here to avoid overwriting it.', 'warn');
+          }
+        }
+      };
     }
   } catch (e) {}
-  const pct = LOCAL_STORAGE_LIMIT ? (used / LOCAL_STORAGE_LIMIT) * 100 : 0;
-  return { used, limit: LOCAL_STORAGE_LIMIT, pct, left: Math.max(0, LOCAL_STORAGE_LIMIT - used) };
+
+  function openDb() {
+    if (!available) return Promise.resolve(null);
+    if (db) return Promise.resolve(db);
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise(resolve => {
+      let settled = false;
+      const done = res => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (!res) dbPromise = null;
+        resolve(res);
+      };
+      const timer = setTimeout(() => {
+        console.warn('IndexedDB open timed out; falling back to in-memory storage.');
+        done(null);
+      }, IDB_OPEN_TIMEOUT_MS);
+
+      let req;
+      try { req = indexedDB.open(IDB_NAME, 1); } catch (e) { done(null); return; }
+      req.onupgradeneeded = () => {
+        const d = req.result;
+        if (!d.objectStoreNames.contains(IDB_STORE)) d.createObjectStore(IDB_STORE);
+      };
+      req.onsuccess = () => {
+        const conn = req.result;
+        conn.onversionchange = () => {
+          try { conn.close(); } catch (e) {}
+          if (db === conn) db = null;
+          dbPromise = null;
+        };
+        conn.onclose = () => {
+          if (db === conn) db = null;
+          dbPromise = null;
+        };
+        db = conn;
+        done(conn);
+      };
+      req.onerror = () => done(null);
+      req.onblocked = () => done(null);
+    });
+    return dbPromise;
+  }
+
+  async function init() {
+    if (ready) return available && !!db;
+    const conn = await openDb();
+    if (!conn) {
+      available = false;
+      ready = true;
+      return false;
+    }
+    const ok = await new Promise(resolve => {
+      try {
+        const tx = conn.transaction(IDB_STORE, 'readonly');
+        const store = tx.objectStore(IDB_STORE);
+        const req = store.openCursor();
+        req.onsuccess = e => {
+          const cursor = e.target.result;
+          if (cursor) {
+            mem.set(String(cursor.key), cursor.value);
+            cursor.continue();
+          }
+        };
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+        tx.onabort = () => resolve(false);
+      } catch (e) {
+        resolve(false);
+      }
+    });
+    if (!ok) {
+      available = false;
+      ready = true;
+      return false;
+    }
+    ready = true;
+    try {
+      if (navigator.storage && typeof navigator.storage.persist === 'function') {
+        navigator.storage.persist().catch(() => {});
+      }
+    } catch (e) {}
+    return true;
+  }
+
+  function scheduleFlush() {
+    if (!available || flushScheduled) return;
+    flushScheduled = true;
+    Promise.resolve().then(() => {
+      flushScheduled = false;
+      flush();
+    });
+  }
+
+  function flush() {
+    if (!available) {
+      pending.clear();
+      return Promise.resolve(false);
+    }
+    if (flushPromise) return flushPromise;
+    if (pending.size === 0) return Promise.resolve(true);
+
+    flushPromise = (async () => {
+      let allOk = true;
+      while (pending.size > 0) {
+        const batch = Array.from(pending.entries());
+        pending.clear();
+        const conn = await openDb();
+        if (!conn) {
+          allOk = false;
+          batch.forEach(([k, entry]) => {
+            if (!pending.has(k)) pending.set(k, entry);
+          });
+          break;
+        }
+        const ok = await new Promise(resolve => {
+          try {
+            const tx = conn.transaction(IDB_STORE, 'readwrite');
+            const store = tx.objectStore(IDB_STORE);
+            batch.forEach(([k, entry]) => {
+              if (entry.op === 'del') store.delete(k);
+              else store.put(entry.value, k);
+            });
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+            tx.onabort = () => resolve(false);
+          } catch (e) {
+            resolve(false);
+          }
+        });
+        if (!ok) {
+          allOk = false;
+          batch.forEach(([k, entry]) => {
+            if (!pending.has(k)) pending.set(k, entry);
+          });
+          if (!writeErrorShown) {
+            writeErrorShown = true;
+            if (typeof showToast === 'function') {
+              showToast('⚠️ Could not save to IndexedDB — export a backup now.', 'error');
+            }
+          }
+          break;
+        }
+        writeErrorShown = false;
+        try {
+          if (channel) {
+            channel.postMessage({ type: 'updated', tabId, keys: batch.map(([k]) => k) });
+          }
+        } catch (e) {}
+      }
+      return allOk;
+    })().finally(() => {
+      flushPromise = null;
+      if (pending.size > 0 && available && !writeErrorShown) scheduleFlush();
+    });
+
+    return flushPromise;
+  }
+
+  function get(key) {
+    return mem.has(key) ? mem.get(key) : null;
+  }
+
+  function getJson(key, fallback) {
+    const raw = get(key);
+    if (raw == null) return fallback;
+    if (typeof raw === 'string') {
+      try { return JSON.parse(raw); } catch (e) { return fallback; }
+    }
+    return raw;
+  }
+
+  function set(key, value) {
+    mem.set(key, value);
+    if (available) {
+      pending.set(key, { op: 'put', value });
+      scheduleFlush();
+    }
+    return available;
+  }
+
+  function remove(key) {
+    mem.delete(key);
+    if (available) {
+      pending.set(key, { op: 'del' });
+      scheduleFlush();
+    }
+  }
+
+  function usageStats() {
+    let totalChars = 0;
+    let mainStateChars = 0;
+    mem.forEach((val, key) => {
+      let len = 0;
+      try {
+        len = typeof val === 'string' ? val.length : JSON.stringify(val).length;
+      } catch (e) {}
+      totalChars += String(key).length + len;
+      if (key === KEY) mainStateChars = len;
+    });
+    return { totalChars, mainStateChars, keyCount: mem.size, available };
+  }
+
+  function hasPendingWrites() {
+    return pending.size > 0 || !!flushPromise || flushScheduled;
+  }
+
+  return {
+    init,
+    flush,
+    get,
+    getJson,
+    set,
+    remove,
+    usageStats,
+    hasPendingWrites,
+    isAvailable: () => available
+  };
+})();
+
+window.addEventListener('pagehide', () => {
+  if (AppStorage.hasPendingWrites()) AppStorage.flush();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && AppStorage.hasPendingWrites()) AppStorage.flush();
+});
+window.addEventListener('beforeunload', e => {
+  if (AppStorage.hasPendingWrites()) {
+    AppStorage.flush();
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+
+function storeGet(key) {
+  return AppStorage.get(key);
+}
+
+function storeGetJson(key, fallback) {
+  return AppStorage.getJson(key, fallback);
+}
+
+function storeSet(key, value) {
+  return AppStorage.set(key, value);
+}
+
+function storeRemove(key) {
+  AppStorage.remove(key);
+}
+
+function formatStorageBytes(bytes) {
+  const n = Number(bytes) || 0;
+  if (n >= 1024 * 1024 * 1024) return (n / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+  if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(2) + ' MB';
+  if (n >= 1024) return (n / 1024).toFixed(1) + ' KB';
+  return n + ' B';
 }
 
 function formatStorageChars(n) {
@@ -1102,19 +1381,13 @@ let QEDITS = {};
 let QDELETED = {};
 let gemLast = 0;
 let genInProgress = false;
-let GEM_KEY = localStorage.getItem('bitmcq_gem') || '';
+let GEM_KEY = '';
 // Gemini Models Configuration
-let storedGen = localStorage.getItem('bitmcq_gem_gen');
-if (storedGen === 'gemini-2.0-flash-lite') storedGen = null;
-let GEM_GEN_MODEL = storedGen || 'gemini-3.8-flash';
-let storedFallback = localStorage.getItem('bitmcq_gem_fallback');
-if (storedFallback === 'gemini-2.0-flash-lite') storedFallback = null;
-let GEM_FALLBACK_MODEL = storedFallback || 'gemini-2.5-flash-lite';
-let storedVerify = localStorage.getItem('bitmcq_gem_verify');
-if (storedVerify === 'gemini-2.0-flash-lite') storedVerify = null;
-let GEM_VERIFY_MODEL = storedVerify || 'gemini-3.8-flash';
+let GEM_GEN_MODEL = 'gemini-3.8-flash';
+let GEM_FALLBACK_MODEL = 'gemini-2.5-flash-lite';
+let GEM_VERIFY_MODEL = 'gemini-3.8-flash';
 let GEM_MODEL = GEM_GEN_MODEL;
-let DAILY_API_LIMIT = parseInt(localStorage.getItem('bitmcq_daily_limit') || '150', 10);
+let DAILY_API_LIMIT = 150;
 let CARDS = [];
 let CARD_TOMBSTONES = {};
 let RESOURCE_MARKS = {};
@@ -1128,10 +1401,31 @@ function normalizeGapDoneToday(value) {
   ));
 }
 let DIAGNOSTIC_DONE = false;
-let QUIET_MODE = localStorage.getItem('bitmcq_quiet') === 'true';
-let INCLUDE_L3 = localStorage.getItem('bitmcq_scope_l3') === 'true';
-let INCLUDE_TOO_HARD = localStorage.getItem('bitmcq_scope_toohard') === 'true';
-let PB_MOCK_SCORE = parseInt(localStorage.getItem('bitmcq_pb_mock') || '0', 10);
+let QUIET_MODE = false;
+let INCLUDE_L3 = false;
+let INCLUDE_TOO_HARD = false;
+let PB_MOCK_SCORE = 0;
+
+function hydratePrefsFromStorage() {
+  GEM_KEY = String(storeGet('bitmcq_gem') || '');
+  let storedGen = storeGet('bitmcq_gem_gen');
+  if (storedGen === 'gemini-2.0-flash-lite') storedGen = null;
+  GEM_GEN_MODEL = storedGen || 'gemini-3.8-flash';
+  let storedFallback = storeGet('bitmcq_gem_fallback');
+  if (storedFallback === 'gemini-2.0-flash-lite') storedFallback = null;
+  GEM_FALLBACK_MODEL = storedFallback || 'gemini-2.5-flash-lite';
+  let storedVerify = storeGet('bitmcq_gem_verify');
+  if (storedVerify === 'gemini-2.0-flash-lite') storedVerify = null;
+  GEM_VERIFY_MODEL = storedVerify || 'gemini-3.8-flash';
+  GEM_MODEL = GEM_GEN_MODEL;
+  DAILY_API_LIMIT = parseInt(storeGet('bitmcq_daily_limit') || '150', 10);
+  QUIET_MODE = storeGet('bitmcq_quiet') === 'true';
+  INCLUDE_L3 = storeGet('bitmcq_scope_l3') === 'true';
+  INCLUDE_TOO_HARD = storeGet('bitmcq_scope_toohard') === 'true';
+  PB_MOCK_SCORE = parseInt(storeGet('bitmcq_pb_mock') || '0', 10);
+  const savedFontScale = storeGet('bitmcq_font_scale') || '1';
+  document.documentElement.style.setProperty('--font-scale', String(savedFontScale));
+}
 let COLD_QS = {}; // n -> { cold: boolean, t: timestamp } or boolean
 let CODE_TRACE = { lastAt: 0, lastDate: '', snoozedUntil: 0 };
 function normalizeCodeTrace(v) {
@@ -1190,13 +1484,13 @@ const VARIANT_REFRESH_SESSION_CAP = 5;
 
 function getDailyApiCount() {
   const dayKey = 'bitmcq_api_calls_' + localDateKey();
-  return parseInt(localStorage.getItem(dayKey) || '0', 10);
+  return parseInt(storeGet(dayKey) || '0', 10);
 }
 
 function recordApiCall() {
   const dayKey = 'bitmcq_api_calls_' + localDateKey();
   const cur = getDailyApiCount();
-  localStorage.setItem(dayKey, String(cur + 1));
+  storeSet(dayKey, String(cur + 1));
 }
 
 function hasBankBackedActiveSet() {
@@ -1243,44 +1537,6 @@ function trimAttemptLog() {
   return before - L.length;
 }
 
-function openBankDb() {
-  return new Promise(resolve => {
-    if (typeof indexedDB === 'undefined') { resolve(null); return; }
-    let req;
-    try { req = indexedDB.open('bitmcq_storage', 1); } catch (e) { resolve(null); return; }
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => resolve(null);
-    req.onblocked = () => resolve(null);
-  });
-}
-
-function bankCacheGet(db, key) {
-  return new Promise(resolve => {
-    try {
-      const tx = db.transaction('kv', 'readonly');
-      const req = tx.objectStore('kv').get(key);
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => resolve(null);
-    } catch (e) { resolve(null); }
-  });
-}
-
-function bankCacheSet(db, key, value) {
-  return new Promise(resolve => {
-    try {
-      const tx = db.transaction('kv', 'readwrite');
-      tx.objectStore('kv').put(value, key);
-      tx.oncomplete = () => resolve(true);
-      tx.onerror = () => resolve(false);
-      tx.onabort = () => resolve(false);
-    } catch (e) { resolve(false); }
-  });
-}
-
 function isBundledBank(b) {
   if (!b || typeof b !== 'object') return false;
   if (b.isBundled === true) return true;
@@ -1288,29 +1544,9 @@ function isBundledBank(b) {
   return name === 'question bank' || (b.id === 1 && Array.isArray(b.q) && b.q.length >= 1000);
 }
 
-function bankCacheSignature() {
-  const banks = (BANKS || []).map(b => [
-    b && b.id,
-    b && Array.isArray(b.q) ? b.q.length : 0,
-    b && Array.isArray(b.sets) ? b.sets.length : 0
-  ].join(':')).join('|');
-  const edits = Object.keys(QEDITS || {}).length;
-  const deleted = Object.keys(QDELETED || {}).length;
-  const lastEdit = Object.values(QEDITS || {}).reduce((max, e) => Math.max(max, Number(e && e.updatedAt) || 0), 0);
-  return `${banks}|e${edits}|d${deleted}|t${lastEdit}`;
-}
-
-function banksForLocalStorage() {
-  if (!bankCacheReady || !cachedBundledBanks || !cachedBankSignature || cachedBankSignature !== bankCacheSignature()) return BANKS;
-  return (BANKS || []).map(b => isBundledBank(b) ? { ...b, q: [], sets: [] } : b);
-}
-
-async function preloadBanksFromCache() {
-  bankCacheReady = true;
+function preloadBanksFromCache() {
   try {
-    const db = await openBankDb();
-    if (!db) return;
-    const cached = await bankCacheGet(db, BANK_CACHE_KEY);
+    const cached = storeGetJson(BANK_CACHE_KEY, null);
     if (cached && Array.isArray(cached.BANKS) && cached.BANKS.length) {
       cachedBundledBanks = cached.BANKS;
       cachedBankSignature = cached.sig || '';
@@ -1318,30 +1554,6 @@ async function preloadBanksFromCache() {
   } catch (e) {
     console.warn('Question bank cache read failed; using persisted state:', e);
   }
-}
-
-async function syncBankCache() {
-  if (!bankCacheReady) return;
-  const sig = bankCacheSignature();
-  if (cachedBundledBanks && cachedBankSignature === sig) return;
-  const db = await openBankDb();
-  if (!db) return;
-  const payload = { BANKS: JSON.parse(JSON.stringify(BANKS || [])), sig };
-  const ok = await bankCacheSet(db, BANK_CACHE_KEY, payload);
-  if (!ok) return;
-  cachedBundledBanks = payload.BANKS;
-  cachedBankSignature = sig;
-  try { save(); } catch (e) {}
-}
-
-function scheduleBankCacheSync() {
-  if (!bankCacheReady || typeof indexedDB === 'undefined') return;
-  if (cachedBundledBanks && cachedBankSignature === bankCacheSignature()) return;
-  if (bankCacheSyncTimer) clearTimeout(bankCacheSyncTimer);
-  bankCacheSyncTimer = setTimeout(() => {
-    bankCacheSyncTimer = null;
-    syncBankCache();
-  }, 400);
 }
 
 function archiveErrorUid(e) {
@@ -1415,60 +1627,40 @@ function serializeV() {
   return out;
 }
 
-// Persist the complete app state locally, then notify cloud sync; keep serialization aligned with load() and AppState.
+// Persist the complete app state into IndexedDB; keep serialization aligned with load() and AppState.
+// Note: CloudSync is currently outdated/unused; backups are handled locally via JSON export/import.
 function save() {
   let saved = false;
 
-  // Proactive trim: if L has grown large, compact before writing to avoid hitting quota.
+  // Keep L and backups bounded in size (cloud-sync _validateBackup enforces a 20 MB cap on imports).
   if (Array.isArray(L) && L.length > 1500) trimAttemptLog();
 
-  const doWrite = () => {
-    const banksForSave = banksForLocalStorage();
-    // Omit D only when the active set can be reconstructed from BANKS.
-    localStorage.setItem(KEY, JSON.stringify({
+  try {
+    // Omit D only when the active set can be reconstructed from BANKS; store full BANKS in IndexedDB.
+    const snapshot = JSON.parse(JSON.stringify({
       schemaVer: SCHEMA_VER,
       ...(hasBankBackedActiveSet() ? {} : { D }),
-      R, W, Q, QRESULTS, P, S, A: serializeArchivedAttempts(), L, V: serializeV(), BANKS: banksForSave, SETBANK, SETI, EXAM_DATE, lastBackup, lastFreshSetDay, gemVars, todayMins, QOV, QEDITS, QDELETED,
+      R, W, Q, QRESULTS, P, S, A: serializeArchivedAttempts(), L, V: serializeV(), BANKS, SETBANK, SETI, EXAM_DATE, lastBackup, lastFreshSetDay, gemVars, todayMins, QOV, QEDITS, QDELETED,
       CARDS, CARD_TOMBSTONES, RESOURCE_MARKS, FIX_DAYS, GAP_DONE_TODAY: normalizeGapDoneToday(GAP_DONE_TODAY), DIAGNOSTIC_DONE, QUIET_MODE, PB_MOCK_SCORE, COLD_QS, WEEKLY_MOCK,
       CODE_TRACE: normalizeCodeTrace(CODE_TRACE)
     }));
-    localStorage.setItem('bitmcq_diag_done', DIAGNOSTIC_DONE ? '1' : '0');
-    localStorage.setItem('bitmcq_pb_mock', String(PB_MOCK_SCORE || 0));
-    localStorage.setItem('bitmcq_quiet', QUIET_MODE ? 'true' : 'false');
-    localStorage.setItem('bitmcq_session_hist', JSON.stringify(sessionHistory || []));
+    const persisted = storeSet(KEY, snapshot);
+    storeSet('bitmcq_diag_done', DIAGNOSTIC_DONE ? '1' : '0');
+    storeSet('bitmcq_pb_mock', String(PB_MOCK_SCORE || 0));
+    storeSet('bitmcq_quiet', QUIET_MODE ? 'true' : 'false');
+    storeSet('bitmcq_session_hist', JSON.parse(JSON.stringify(sessionHistory || [])));
     if (document.body) document.body.classList.toggle('quiet-mode', !!QUIET_MODE);
-  };
-
-  try {
-    doWrite();
-    saved = true;
+    saved = !!persisted;
   } catch (e) {
-    const isQuota = e && (e.name === 'QuotaExceededError' || e.code === 22 || e.name === 'NS_ERROR_DOM_QUOTA_REACHED');
-    if (isQuota) {
-      // Quota hit: trim L and retry once
-      const trimmed = trimAttemptLog();
-      console.warn(`Storage quota exceeded. Trimmed ${trimmed} old log entries. Retrying save…`);
-      try {
-        doWrite();
-        saved = true;
-        if (trimmed > 0) showToast(`Storage nearly full — trimmed ${trimmed} old log entries to free space.`, 'warn');
-      } catch (e2) {
-        console.error('Save failed even after trim:', e2);
-        showToast('⚠️ Storage full — progress not saved! Export a backup now.', 'error');
-      }
-    } else {
-      console.error('Save failed:', e);
-    }
+    console.error('Save failed:', e);
+    showToast('⚠️ Could not save progress — export a backup now.', 'error');
   }
+
   if (saved) {
-    try {
-      localStorage.removeItem('bitmcq_cards');
-      localStorage.removeItem('bitmcq_rmarks');
-      localStorage.removeItem('bitmcq_fix_days');
-    } catch (e) {}
-    scheduleBankCacheSync();
+    storeRemove('bitmcq_cards');
+    storeRemove('bitmcq_rmarks');
+    storeRemove('bitmcq_fix_days');
   }
-  try { if (window.CloudSync) window.CloudSync.onLocalSave(); } catch (e) {}
   return saved;
 }
 
@@ -1513,10 +1705,10 @@ function restoreBanks(s) {
   if (Array.isArray(BANKS)) BANKS.forEach(b => { if (b && isBundledBank(b)) b.isBundled = true; });
 }
 
-// Restore current and legacy local state, then apply question tombstones and overrides across active copies.
+// Restore persisted IndexedDB state, then apply question tombstones and overrides across active copies.
 function load() {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    const s = storeGetJson(KEY, null);
     if (s) {
       invalidateQuestionCaches();
       // Older saves and imports without a matching BANKS set still persist D.
@@ -1534,41 +1726,28 @@ function load() {
       lastBackup = s.lastBackup || 0;
       lastFreshSetDay = Number.isInteger(s.lastFreshSetDay) ? s.lastFreshSetDay : null;
       gemVars = Array.isArray(s.gemVars) ? s.gemVars : [];
-      todayMins = s.todayMins || Number(localStorage.getItem('bitmcq_today_mins')) || 15;
+      todayMins = s.todayMins || Number(storeGet('bitmcq_today_mins')) || 15;
       QOV = (s.QOV && typeof s.QOV === 'object') ? s.QOV : {};
       QEDITS = (s.QEDITS && typeof s.QEDITS === 'object' && !Array.isArray(s.QEDITS)) ? s.QEDITS : {};
       QDELETED = (s.QDELETED && typeof s.QDELETED === 'object' && !Array.isArray(s.QDELETED)) ? s.QDELETED : {};
       recallFirst = true;
-      CARDS = Array.isArray(s.CARDS) ? s.CARDS : (JSON.parse(localStorage.getItem('bitmcq_cards') || '[]'));
+      CARDS = Array.isArray(s.CARDS) ? s.CARDS : storeGetJson('bitmcq_cards', []);
       CARD_TOMBSTONES = (s.CARD_TOMBSTONES && typeof s.CARD_TOMBSTONES === 'object' && !Array.isArray(s.CARD_TOMBSTONES)) ? s.CARD_TOMBSTONES : {};
       pruneCardTombstones();
       CARDS = filterCardsAgainstTombstones(CARDS);
-      RESOURCE_MARKS = (s.RESOURCE_MARKS && typeof s.RESOURCE_MARKS === 'object') ? s.RESOURCE_MARKS : (JSON.parse(localStorage.getItem('bitmcq_rmarks') || '{}'));
-      FIX_DAYS = (s.FIX_DAYS && typeof s.FIX_DAYS === 'object') ? s.FIX_DAYS : (JSON.parse(localStorage.getItem('bitmcq_fix_days') || '{}'));
+      RESOURCE_MARKS = (s.RESOURCE_MARKS && typeof s.RESOURCE_MARKS === 'object') ? s.RESOURCE_MARKS : storeGetJson('bitmcq_rmarks', {});
+      FIX_DAYS = (s.FIX_DAYS && typeof s.FIX_DAYS === 'object') ? s.FIX_DAYS : storeGetJson('bitmcq_fix_days', {});
       GAP_DONE_TODAY = normalizeGapDoneToday(s.GAP_DONE_TODAY);
-      DIAGNOSTIC_DONE = !!s.DIAGNOSTIC_DONE || localStorage.getItem('bitmcq_diag_done') === '1';
-      QUIET_MODE = s.QUIET_MODE !== undefined ? !!s.QUIET_MODE : (localStorage.getItem('bitmcq_quiet') === 'true');
-      PB_MOCK_SCORE = typeof s.PB_MOCK_SCORE === 'number' ? s.PB_MOCK_SCORE : parseInt(localStorage.getItem('bitmcq_pb_mock') || '0', 10);
+      DIAGNOSTIC_DONE = !!s.DIAGNOSTIC_DONE || storeGet('bitmcq_diag_done') === '1';
+      QUIET_MODE = s.QUIET_MODE !== undefined ? !!s.QUIET_MODE : (storeGet('bitmcq_quiet') === 'true');
+      PB_MOCK_SCORE = typeof s.PB_MOCK_SCORE === 'number' ? s.PB_MOCK_SCORE : parseInt(storeGet('bitmcq_pb_mock') || '0', 10);
       WEEKLY_MOCK = (s.WEEKLY_MOCK && typeof s.WEEKLY_MOCK === 'object') ? s.WEEKLY_MOCK : {};
       COLD_QS = (s.COLD_QS && typeof s.COLD_QS === 'object') ? s.COLD_QS : {};
       CODE_TRACE = normalizeCodeTrace(s.CODE_TRACE);
       if (document.body) document.body.classList.toggle('quiet-mode', !!QUIET_MODE);
-      try {
-        sessionHistory = JSON.parse(localStorage.getItem('bitmcq_session_hist') || '[]');
-      } catch (err) {
-        sessionHistory = [];
-      }
+      const rawHist = storeGetJson('bitmcq_session_hist', []);
+      sessionHistory = Array.isArray(rawHist) ? rawHist : [];
       restoreBanks(s);
-
-      // Phase 2 cleanup: Remove legacy keys that are no longer needed
-      try {
-        localStorage.removeItem('bitmcq_backup_pre_v2');  // Old migration backup (can be 800+ KB)
-        if (s.CARDS && Array.isArray(s.CARDS)) {
-          localStorage.removeItem('bitmcq_cards');  // Duplicate of CARDS in main state
-        }
-      } catch (e) {
-        console.warn('Could not remove legacy localStorage keys:', e);
-      }
 
       DRILL_D = [];
       DRILL_SUBJECT = '';
@@ -2430,7 +2609,7 @@ function setPracticeScopePref(key, value) {
   else if (key === 'tooHard') INCLUDE_TOO_HARD = !!value;
   else return;
   const storageKey = key === 'l3' ? 'bitmcq_scope_l3' : 'bitmcq_scope_toohard';
-  localStorage.setItem(storageKey, value ? 'true' : 'false');
+  storeSet(storageKey, value ? 'true' : 'false');
   const archive = document.getElementById('settings-archive');
   if (archive && typeof refreshSettingsArchive === 'function') {
     refreshSettingsArchive();
@@ -6171,7 +6350,7 @@ function toggleQuietMode(val) {
 
 function toggleCurrentQuick(){
   isQuick = !isQuick;
-  try { localStorage.setItem('bitmcq_quick', isQuick ? 'true' : 'false'); } catch(e){}
+  try { storeSet('bitmcq_quick', isQuick ? 'true' : 'false'); } catch(e){}
   if (typeof show === 'function') show();
 }
 
@@ -6679,12 +6858,12 @@ function triggerAutoConfetti(title, subtitle) {
 function checkSubjectTargetCelebration(subj, acc, target, attempts) {
   if (QUIET_MODE || attempts < 8 || acc < target) return;
   try {
-    const celebrated = JSON.parse(localStorage.getItem('bitmcq_celebrated_subjs') || '{}');
+    const celebrated = { ...(storeGetJson('bitmcq_celebrated_subjs', {}) || {}) };
     const canon = canonSubj(subj);
     const key = `${canon}_${Math.round(target * 100)}`;
     if (!celebrated[key]) {
       celebrated[key] = Date.now();
-      localStorage.setItem('bitmcq_celebrated_subjs', JSON.stringify(celebrated));
+      storeSet('bitmcq_celebrated_subjs', celebrated);
       const tier = subjectTier(subj);
       triggerCelebrationModal({
         icon: '🏅',
@@ -7472,7 +7651,7 @@ function syncStatusChip() {
 
 function renderReadinessMeter(existingStats = null) {
   if (!(D && D.length) && !bankQuestionPool().length) return '';
-  const TARGET_MARK = Number(localStorage.getItem('bitmcq_target_mark')) || 80;
+  const TARGET_MARK = Number(storeGet('bitmcq_target_mark')) || 80;
   const stats = existingStats || readinessStats();
   const overall = stats.overall;
   const coverage = overall.coverage || { seen: overall.attempts, total: overall.attempts, pct: 1 };
@@ -7872,7 +8051,7 @@ function renderBackupNudge() {
     return `
     <div class="nudge-banner">
       <div>
-        💾 <b>Backup Reminder:</b> Your learning progress lives only in this browser's localStorage. Last backup: ${lastBackup ? daysSince + ' days ago' : 'Never'}.
+        💾 <b>Backup Reminder:</b> Your learning progress lives only in this browser (IndexedDB). Last backup: ${lastBackup ? daysSince + ' days ago' : 'Never'}.
       </div>
       <div class="row">
         <button class="p sm" onclick="backup()">⬇ Export Backup</button>
@@ -7910,7 +8089,7 @@ function toggleMoreMenu() {
 // Home View
 function setSessionMins(m) {
   todayMins = Number(m) || 15;
-  try { localStorage.setItem('bitmcq_today_mins', String(todayMins)); } catch (e) {}
+  try { storeSet('bitmcq_today_mins', String(todayMins)); } catch (e) {}
   save();
   home(true);
 }
@@ -7927,10 +8106,10 @@ function home(preserveScroll = false) {
   cancelRecallTimer();
 
   const daysLeft = getDaysLeft();
-  if (daysLeft <= 7 && !localStorage.getItem('bitmcq_quiet_seen')) {
+  if (daysLeft <= 7 && !storeGet('bitmcq_quiet_seen')) {
     QUIET_MODE = true;
-    localStorage.setItem('bitmcq_quiet', 'true');
-    localStorage.setItem('bitmcq_quiet_seen', '1');
+    storeSet('bitmcq_quiet', 'true');
+    storeSet('bitmcq_quiet_seen', '1');
   }
 
   if (document.body) document.body.classList.toggle('quiet-mode', !!QUIET_MODE);
@@ -8003,10 +8182,8 @@ function home(preserveScroll = false) {
 
   let resumeMockBanner = '';
   try {
-    const rawMock = localStorage.getItem('bitmcq_mock_state');
-    if (rawMock) {
-      const parsed = JSON.parse(rawMock);
-      if (parsed.MK) {
+    const parsed = storeGetJson('bitmcq_mock_state', null);
+    if (parsed && parsed.MK) {
         const mk = parsed.MK;
         const paused = !!mk.paused;
         const expired = !!mk.expired || (!paused && (mk.end || 0) <= Date.now());
@@ -8029,7 +8206,6 @@ function home(preserveScroll = false) {
             </div>
           </div>
         `;
-      }
     }
   } catch (e) {}
 
@@ -8109,10 +8285,10 @@ function home(preserveScroll = false) {
         ${(() => {
           try {
             const d = localDateKey();
-            if(localStorage.getItem('bitmcq_today_date')===d && parseInt(localStorage.getItem('bitmcq_today_done')||'0',10)>=todayMins){
+            if(storeGet('bitmcq_today_date')===d && parseInt(storeGet('bitmcq_today_done')||'0',10)>=todayMins){
               return `✓ Today's Practice Completed · Tap for Bonus Session`;
             }
-            const done = (localStorage.getItem('bitmcq_today_date')===d)?parseInt(localStorage.getItem('bitmcq_today_done')||'0',10):0;
+            const done = (storeGet('bitmcq_today_date')===d)?parseInt(storeGet('bitmcq_today_done')||'0',10):0;
             if(done>0) return `▶ Continue Today's Practice (${done}/${todayMins} min)`;
             return `▶ Start Today's Practice (${todayMins} min)`;
           }catch(e){return `▶ Continue Today's Practice (${todayMins} min)`}
@@ -8370,7 +8546,7 @@ function startQuickMode() {
   const targetQ = Math.max(10, Math.round((todayMins || 15) * 0.8));
   if (list.length < targetQ && !confirm(`Only ${list.length} unanswered quick question(s) are available today. Start a shorter session? Questions answered today will not be repeated.`)) return;
   isQuick = true;
-  try { localStorage.setItem('bitmcq_quick', 'true'); } catch(e){}
+  try { storeSet('bitmcq_quick', 'true'); } catch(e){}
   start(list.slice(0, targetQ).map(keyOf));
 }
 
@@ -8750,14 +8926,14 @@ function show() {
   if (P >= Q.length) {
     try {
       const d = localDateKey();
-      if(localStorage.getItem('bitmcq_today_date')===d){
-        const doneToday = parseInt(localStorage.getItem('bitmcq_today_done')||'0',10);
+      if(storeGet('bitmcq_today_date')===d){
+        const doneToday = parseInt(storeGet('bitmcq_today_done')||'0',10);
         const add = Math.max(1, Math.min(10, Math.round((Q.length||1)*0.6)));
-        localStorage.setItem('bitmcq_today_done', String(doneToday + add));
-        if(doneToday + add >= (todayMins||15)) localStorage.setItem('bitmcq_today_date', d);
+        storeSet('bitmcq_today_done', String(doneToday + add));
+        if(doneToday + add >= (todayMins||15)) storeSet('bitmcq_today_date', d);
       } else {
-        localStorage.setItem('bitmcq_today_date', d);
-        localStorage.setItem('bitmcq_today_done', String(Math.max(1, Math.min(10, Math.round((Q.length||1)*0.6)))));
+        storeSet('bitmcq_today_date', d);
+        storeSet('bitmcq_today_done', String(Math.max(1, Math.min(10, Math.round((Q.length||1)*0.6)))));
       }
     } catch(e){}
     return MK ? mockEnd() : done();
@@ -10232,8 +10408,8 @@ function done() {
       if (V[qk(q)] || (q.n != null && R[q.n])) subjMap[s].done++;
     });
     Object.keys(subjMap).forEach(s=>{
-      if(subjMap[s].total>0 && subjMap[s].done===subjMap[s].total && !localStorage.getItem('bitmcq_l0done_'+s)){
-        localStorage.setItem('bitmcq_l0done_'+s,'1');
+      if(subjMap[s].total>0 && subjMap[s].done===subjMap[s].total && !storeGet('bitmcq_l0done_'+s)){
+        storeSet('bitmcq_l0done_'+s,'1');
         setTimeout(()=>{ try { if (typeof showToast === 'function') showToast('All Level 0 Questions Mastered for ' + s + '!'); else alert('All Level 0 Questions Mastered for ' + s + '!'); } catch(e){ alert('All Level 0 Questions Mastered for ' + s + '!'); } }, 500);
       }
     });
@@ -10410,17 +10586,17 @@ function done() {
     const inboxZeroTarget = Math.min(DUE_REVIEW_CAP, dueDone + dueLeft);
     const todayKey = localDateKey();
     const inboxZeroCelebratedKey = 'bitmcq_inbox_zero_celeb_' + todayKey;
-    const todayDone = parseInt(localStorage.getItem('bitmcq_today_done') || '0', 10);
+    const todayDone = parseInt(storeGet('bitmcq_today_done') || '0', 10);
     const targetMins = todayMins || 15;
     const todayGoalCelebratedKey = 'bitmcq_goal_celeb_' + todayKey;
 
-    if (dueLeft === 0 && dueDone > 0 && dueDone >= inboxZeroTarget && !localStorage.getItem(inboxZeroCelebratedKey)) {
-      localStorage.setItem(inboxZeroCelebratedKey, '1');
+    if (dueLeft === 0 && dueDone > 0 && dueDone >= inboxZeroTarget && !storeGet(inboxZeroCelebratedKey)) {
+      storeSet(inboxZeroCelebratedKey, '1');
       setTimeout(() => {
         triggerAutoConfetti('Inbox Zero! Active-Scope Due MCQs Cleared 🏆', `${dueDone} due card${dueDone === 1 ? '' : 's'} reviewed today. Outstanding consistency!`);
       }, 400);
-    } else if (todayDone >= targetMins && !localStorage.getItem(todayGoalCelebratedKey)) {
-      localStorage.setItem(todayGoalCelebratedKey, '1');
+    } else if (todayDone >= targetMins && !storeGet(todayGoalCelebratedKey)) {
+      storeSet(todayGoalCelebratedKey, '1');
       setTimeout(() => {
         triggerAutoConfetti("🎯 Today's Mission Completed!", `${todayDone} minutes of active recall logged today.`);
       }, 400);
@@ -10649,15 +10825,15 @@ function startDiagnosticMock() {
 function persistMockState() {
   try {
     if (!MK) {
-      localStorage.removeItem('bitmcq_mock_state');
+      storeRemove('bitmcq_mock_state');
       return;
     }
-    localStorage.setItem('bitmcq_mock_state', JSON.stringify({
+    storeSet('bitmcq_mock_state', JSON.parse(JSON.stringify({
       MK,
       Q,
       P,
       MOCK_D
-    }));
+    })));
   } catch (e) {
     console.error('Failed to persist mock state:', e);
   }
@@ -10665,9 +10841,8 @@ function persistMockState() {
 
 function resumeActiveMock() {
   try {
-    const rawMock = localStorage.getItem('bitmcq_mock_state');
-    if (!rawMock) return;
-    const parsed = JSON.parse(rawMock);
+    const parsed = storeGetJson('bitmcq_mock_state', null);
+    if (!parsed) return;
     MK = parsed.MK;
     if (!MK) return;
     MOCK_D = Array.isArray(parsed.MOCK_D) ? parsed.MOCK_D : [];
@@ -10686,7 +10861,7 @@ function resumeActiveMock() {
 
 function cancelActiveMock() {
   if (confirm('Cancel active mock exam? Unsubmitted answers will be discarded.')) {
-    localStorage.removeItem('bitmcq_mock_state');
+    storeRemove('bitmcq_mock_state');
     MK = null;
     MOCK_D = [];
     MK_PAUSED = false;
@@ -10838,7 +11013,7 @@ function mockEnd() {
   const isDiag = !!MK.isDiagnostic;
   const isHalf = !!MK.isHalf;
   const refreshKeys = (MOCK_D || []).map(q => q && q._mockOrigUid).filter(Boolean);
-  localStorage.removeItem('bitmcq_mock_state');
+  storeRemove('bitmcq_mock_state');
 
   const sub = {}, bad = [], flagged = [], n = Q.length;
   let c = 0;
@@ -10882,7 +11057,7 @@ function mockEnd() {
 
   if (isDiag) {
     DIAGNOSTIC_DONE = true;
-    localStorage.setItem('bitmcq_diag_done', '1');
+    storeSet('bitmcq_diag_done', '1');
   }
 
   if (!isHalf && n >= 100) {
@@ -10892,7 +11067,7 @@ function mockEnd() {
 
   if (pct > PB_MOCK_SCORE) {
     PB_MOCK_SCORE = pct;
-    localStorage.setItem('bitmcq_pb_mock', String(PB_MOCK_SCORE));
+    storeSet('bitmcq_pb_mock', String(PB_MOCK_SCORE));
   }
 
   MK = null; MK_PAUSED = false; MK_REM = 0; Q = []; QRESULTS = []; P = 0; MOCK_D = [];
@@ -11241,10 +11416,12 @@ function loadDefaultBank(force = false) {
     return;
   }
   if (!D && !loadMode) refreshHomeIfIdle();
+  const fetchSeq = ++defaultBankFetchSeq;
   fetch('./question_bank.json').then(response => {
     if (!response.ok) throw new Error(`Question bank request failed (${response.status}).`);
     return response.json();
   }).then(data => {
+    if (!force && (fetchSeq !== defaultBankFetchSeq || restoredFromBackup)) return;
     const bank = importBank(data, 'Question bank', true);
     if (!D && !loadMode) loadSet(bank.id, 0);
     else {
@@ -11253,12 +11430,13 @@ function loadDefaultBank(force = false) {
       refreshHomeIfIdle('Question bank loaded (' + bank.q.length + ' Qs).');
     }
   }).catch(error => {
+    if (!force && (fetchSeq !== defaultBankFetchSeq || restoredFromBackup)) return;
     console.error('Default question bank failed to load:', error);
     defaultBankLoadError = `Could not load the default question bank: ${error.message}`;
     refreshHomeIfIdle();
   }).then(() => {
     defaultBankLoading = false;
-    if (!D) refreshHomeIfIdle();
+    if (!D && fetchSeq === defaultBankFetchSeq && !restoredFromBackup) refreshHomeIfIdle();
   });
 }
 
@@ -11398,26 +11576,34 @@ function backup() {
 function restore(f) {
   if (!f || !confirm('Merge this backup with progress on this device? Both devices’ study history will be kept; the imported bank version and active deck will take precedence.')) return;
   const r = new FileReader();
-  r.onload = () => {
+  r.onload = async () => {
     try {
       const parsed = JSON.parse(r.result);
       const syncHelper = window.CloudSync || window.DriveSync;
       if (!syncHelper || !syncHelper._validateBackup || !syncHelper._mergeAppStates) {
         throw new Error('Backup merge support is unavailable in this app version.');
       }
-      const x = (window.CloudSync || window.DriveSync)._validateBackup(parsed).appState;
+      const x = syncHelper._validateBackup(parsed).appState;
       const local = AppState.get();
       local.A = (local.A || []).slice();
       if (local.D && local.D.length && Object.keys(local.R || {}).length) {
         local.A.push(compact());
         local.S = local.A.length + 1;
       }
-      const merged = (window.CloudSync || window.DriveSync)._mergeAppStates(local, x, genSets, {
+      const merged = syncHelper._mergeAppStates(local, x, genSets, {
         preferRemoteActive: true,
         preferRemoteQuestions: true
       });
+      restoredFromBackup = true;
+      defaultBankFetchSeq++;
       loadMode = 0;
       AppState.apply(merged.appState);
+      const flushed = await AppStorage.flush();
+      if (flushed) {
+        showToast('Backup restored and saved to IndexedDB.', 'success');
+      } else {
+        showToast('Backup restored in memory, but IndexedDB save failed.', 'warn');
+      }
     } catch (e) {
       console.error('Backup merge failed:', e);
       alert(`Could not merge backup: ${e.message}`);
@@ -11495,8 +11681,7 @@ function exportLog(copy) {
   const todayStr = localDateKey();
   const ckptKey = scope === 'study' ? 'bitmcq_export_ckpt_v3_study' : 'bitmcq_export_ckpt_v2_' + scope;
   const coverage = (scope === 'study' || scope === 'weak') ? calculateUnitCoverage() : null;
-  let checkpoint = null;
-  try { checkpoint = JSON.parse(localStorage.getItem(ckptKey) || 'null'); } catch(e){ checkpoint = null; }
+  let checkpoint = storeGetJson(ckptKey, null);
   if (!checkpoint || typeof checkpoint !== 'object') checkpoint = { lastAt: 0, lastTs: 0 };
 
   let cutoff = 0;
@@ -11789,7 +11974,7 @@ function exportLog(copy) {
   const finishExport = () => {
     const nowTs = Date.now();
     try {
-      localStorage.setItem(ckptKey, JSON.stringify({ lastAt: nowTs, lastTs: nowTs, scope: scope, range: rangeMode, at: new Date().toISOString() }));
+      storeSet(ckptKey, { lastAt: nowTs, lastTs: nowTs, scope: scope, range: rangeMode, at: new Date().toISOString() });
     } catch(e){}
     if (m) {
       const label = scope === 'study' ? 'study pack' : scope === 'weak' ? 'weak topics' : 'error log';
@@ -12152,7 +12337,7 @@ function restoreArchivedQuestion(id, flag) {
 // Settings
 function openSettings() {
   const dailyCount = getDailyApiCount();
-  const storage = localStorageUsage();
+  const storageStats = AppStorage.usageStats();
   $('#app').innerHTML = `
     <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
       <h1 style="margin:0">⚙ Settings</h1>
@@ -12188,7 +12373,7 @@ function openSettings() {
         </div>
         <div style="flex:1;min-width:200px">
           <label class="mu sm">Target Readiness Goal (%)</label>
-          <input type="number" id="gm_target" value="${Number(localStorage.getItem('bitmcq_target_mark')) || 80}" min="50" max="100" style="margin-top:4px;width:100%">
+          <input type="number" id="gm_target" value="${Number(storeGet('bitmcq_target_mark')) || 80}" min="50" max="100" style="margin-top:4px;width:100%">
         </div>
       </div>
 
@@ -12197,14 +12382,14 @@ function openSettings() {
       </div>
 
       <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--bd)">
-        <label class="mu sm" style="display:block;margin-bottom:6px">Local Storage Usage</label>
+        <label class="mu sm" style="display:block;margin-bottom:6px">IndexedDB Storage Usage</label>
         <div class="row" style="gap:8px;align-items:center">
           <div style="flex:1;height:8px;background:var(--bg);border:1px solid var(--bd);border-radius:99px;overflow:hidden">
-            <div style="height:100%;width:${Math.min(100, storage.pct).toFixed(1)}%;background:${storage.pct > 85 ? '#ef4444' : storage.pct > 70 ? '#f59e0b' : '#10b981'}"></div>
+            <div id="idb-storage-bar" style="height:100%;width:1%;background:#10b981"></div>
           </div>
-          <span class="mu sm">${formatStorageChars(storage.used)} / ${formatStorageChars(storage.limit)} (${storage.pct.toFixed(1)}%)</span>
+          <span id="idb-storage-summary" class="mu sm">${formatStorageChars(storageStats.totalChars)} chars (${storageStats.keyCount} keys)</span>
         </div>
-        <p class="mu sm" style="margin:6px 0 0">~${formatStorageChars(storage.left)} left. Chrome allows roughly 5M characters per site; other browsers vary.</p>
+        <p id="idb-storage-detail" class="mu sm" style="margin:6px 0 0">${storageStats.available ? 'Stored in browser IndexedDB (large quota, no 5 MB localStorage limit).' : 'IndexedDB unavailable — using temporary in-memory storage.'}</p>
       </div>
 
       <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--bd)">
@@ -12237,6 +12422,29 @@ function openSettings() {
     ${renderSettingsArchiveHTML()}
     ${window.CloudSync ? CloudSync.settingsHTML() : ''}
   `;
+  if (navigator.storage && typeof navigator.storage.estimate === 'function') {
+    navigator.storage.estimate().then(async est => {
+      const bar = document.getElementById('idb-storage-bar');
+      const summary = document.getElementById('idb-storage-summary');
+      const detail = document.getElementById('idb-storage-detail');
+      if (!summary || !detail) return;
+      const used = Number(est && est.usage) || 0;
+      const quota = Number(est && est.quota) || 0;
+      const pct = quota > 0 ? Math.min(100, (used / quota) * 100) : 0;
+      let persisted = false;
+      try {
+        if (typeof navigator.storage.persisted === 'function') persisted = await navigator.storage.persisted();
+      } catch (e) {}
+      if (bar) {
+        bar.style.width = `${Math.max(1, pct).toFixed(1)}%`;
+        bar.style.background = pct > 85 ? '#ef4444' : pct > 70 ? '#f59e0b' : '#10b981';
+      }
+      summary.textContent = quota > 0
+        ? `${formatStorageBytes(used)} / ${formatStorageBytes(quota)} (${pct.toFixed(2)}%)`
+        : `${formatStorageChars(storageStats.totalChars)} chars`;
+      detail.textContent = `App state: ~${formatStorageChars(storageStats.mainStateChars)} chars · ${storageStats.keyCount} IndexedDB records${persisted ? ' · Persistent storage granted' : ''}.`;
+    }).catch(() => {});
+  }
 }
 
 async function testGeminiConnection() {
@@ -12291,16 +12499,16 @@ function saveSettings() {
   QUIET_MODE = $('#qm') ? $('#qm').checked : false;
   const targetMarkVal = parseInt($('#gm_target') ? $('#gm_target').value : '80', 10);
   if (!isNaN(targetMarkVal) && targetMarkVal >= 50 && targetMarkVal <= 100) {
-    localStorage.setItem('bitmcq_target_mark', String(targetMarkVal));
+    storeSet('bitmcq_target_mark', String(targetMarkVal));
   }
 
-  localStorage.setItem('bitmcq_gem', GEM_KEY);
-  localStorage.setItem('bitmcq_gem_gen', GEM_GEN_MODEL);
-  localStorage.setItem('bitmcq_gem_fallback', GEM_FALLBACK_MODEL);
-  localStorage.setItem('bitmcq_gem_verify', GEM_VERIFY_MODEL);
-  localStorage.setItem('bitmcq_gem_model', GEM_VERIFY_MODEL);
-  localStorage.setItem('bitmcq_daily_limit', String(DAILY_API_LIMIT));
-  localStorage.setItem('bitmcq_quiet', String(QUIET_MODE));
+  storeSet('bitmcq_gem', GEM_KEY);
+  storeSet('bitmcq_gem_gen', GEM_GEN_MODEL);
+  storeSet('bitmcq_gem_fallback', GEM_FALLBACK_MODEL);
+  storeSet('bitmcq_gem_verify', GEM_VERIFY_MODEL);
+  storeSet('bitmcq_gem_model', GEM_VERIFY_MODEL);
+  storeSet('bitmcq_daily_limit', String(DAILY_API_LIMIT));
+  storeSet('bitmcq_quiet', String(QUIET_MODE));
 
   save();
   home();
@@ -12333,16 +12541,16 @@ window.AppState = {
     QOV = (s.QOV && typeof s.QOV === 'object') ? s.QOV : {};
     QEDITS = (s.QEDITS && typeof s.QEDITS === 'object' && !Array.isArray(s.QEDITS)) ? s.QEDITS : {};
     QDELETED = (s.QDELETED && typeof s.QDELETED === 'object' && !Array.isArray(s.QDELETED)) ? s.QDELETED : {};
-    CARDS = Array.isArray(s.CARDS) ? s.CARDS : (JSON.parse(localStorage.getItem('bitmcq_cards') || '[]'));
+    CARDS = Array.isArray(s.CARDS) ? s.CARDS : storeGetJson('bitmcq_cards', []);
     CARD_TOMBSTONES = (s.CARD_TOMBSTONES && typeof s.CARD_TOMBSTONES === 'object' && !Array.isArray(s.CARD_TOMBSTONES)) ? s.CARD_TOMBSTONES : {};
     pruneCardTombstones();
     CARDS = filterCardsAgainstTombstones(CARDS);
-    RESOURCE_MARKS = (s.RESOURCE_MARKS && typeof s.RESOURCE_MARKS === 'object') ? s.RESOURCE_MARKS : (JSON.parse(localStorage.getItem('bitmcq_rmarks') || '{}'));
+    RESOURCE_MARKS = (s.RESOURCE_MARKS && typeof s.RESOURCE_MARKS === 'object') ? s.RESOURCE_MARKS : storeGetJson('bitmcq_rmarks', {});
     FIX_DAYS = (s.FIX_DAYS && typeof s.FIX_DAYS === 'object') ? s.FIX_DAYS : {};
     GAP_DONE_TODAY = normalizeGapDoneToday(s.GAP_DONE_TODAY);
     DIAGNOSTIC_DONE = !!s.DIAGNOSTIC_DONE;
-    QUIET_MODE = s.QUIET_MODE !== undefined ? !!s.QUIET_MODE : (localStorage.getItem('bitmcq_quiet') === 'true');
-    PB_MOCK_SCORE = typeof s.PB_MOCK_SCORE === 'number' ? s.PB_MOCK_SCORE : parseInt(localStorage.getItem('bitmcq_pb_mock') || '0', 10);
+    QUIET_MODE = s.QUIET_MODE !== undefined ? !!s.QUIET_MODE : (storeGet('bitmcq_quiet') === 'true');
+    PB_MOCK_SCORE = typeof s.PB_MOCK_SCORE === 'number' ? s.PB_MOCK_SCORE : parseInt(storeGet('bitmcq_pb_mock') || '0', 10);
     WEEKLY_MOCK = (s.WEEKLY_MOCK && typeof s.WEEKLY_MOCK === 'object') ? s.WEEKLY_MOCK : {};
     COLD_QS = (s.COLD_QS && typeof s.COLD_QS === 'object') ? s.COLD_QS : {};
     CODE_TRACE = normalizeCodeTrace(s.CODE_TRACE);
@@ -12399,12 +12607,8 @@ window.AppState = {
 
 function setFontScale(scale) {
   document.documentElement.style.setProperty('--font-scale', String(scale));
-  localStorage.setItem('bitmcq_font_scale', String(scale));
+  storeSet('bitmcq_font_scale', String(scale));
 }
-try {
-  const savedFontScale = localStorage.getItem('bitmcq_font_scale') || '1';
-  document.documentElement.style.setProperty('--font-scale', savedFontScale);
-} catch (e) {}
 
 function resumePendingSharpenJobs() {
   if (!GEM_KEY) return;
@@ -12420,19 +12624,22 @@ function resumePendingSharpenJobs() {
 }
 
 async function bootApp() {
-  await preloadBanksFromCache();
+  const appEl = $('#app');
+  if (appEl && !appEl.innerHTML.trim()) {
+    appEl.innerHTML = '<div class="card"><p class="mu">Loading local IndexedDB storage…</p></div>';
+  }
+  const idbOk = await AppStorage.init();
+  hydratePrefsFromStorage();
+  preloadBanksFromCache();
   load();
   home();
-  scheduleBankCacheSync();
+  if (!idbOk) {
+    showToast('IndexedDB is unavailable in this browser context; progress is kept in memory only.', 'warn');
+  }
   resumePendingSharpenJobs();
   retryMitSyllabusLoad();
-  if (window.CloudSync) {
-    CloudSync.init();
-    if (CloudSync.whenInitialSyncSettled) CloudSync.whenInitialSyncSettled(loadDefaultBank);
-    else loadDefaultBank();
-  } else {
-    loadDefaultBank();
-  }
+  // CloudSync is outdated/unused; load the bundled default bank directly without waiting on remote sync.
+  loadDefaultBank();
 }
 bootApp();
 const mathJaxScript = document.createElement('script');
@@ -12469,8 +12676,8 @@ function fixMockOptionScrambleBug() {
 
   let savedHist = [];
   try {
-    const rawHist = localStorage.getItem('bitmcq_session_hist');
-    if (rawHist) savedHist = JSON.parse(rawHist);
+    const rawHist = storeGetJson('bitmcq_session_hist', []);
+    if (Array.isArray(rawHist)) savedHist = rawHist;
   } catch (e) {}
 
   let correctCount = 0;
@@ -12554,12 +12761,12 @@ function fixMockOptionScrambleBug() {
   const pct = Math.round(correctCount / total * 100);
 
   PB_MOCK_SCORE = Math.max(PB_MOCK_SCORE || 0, pct);
-  localStorage.setItem('bitmcq_pb_mock', String(PB_MOCK_SCORE));
+  storeSet('bitmcq_pb_mock', String(PB_MOCK_SCORE));
 
   DIAGNOSTIC_DONE = true;
-  localStorage.setItem('bitmcq_diag_done', '1');
+  storeSet('bitmcq_diag_done', '1');
 
-  localStorage.setItem('bitmcq_mock_bug_fixed', '1');
+  storeSet('bitmcq_mock_bug_fixed', '1');
 
   save();
 

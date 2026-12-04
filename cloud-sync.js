@@ -1,3 +1,9 @@
+/*
+ * OUTDATED / UNUSED: Cloud Sync (Upstash Redis / Vercel) is no longer actively used.
+ * App persistence now lives in IndexedDB (`bitmcq_storage`) with manual JSON backup
+ * export/import (`backup()` / `restore()` in index.html).
+ * Only `_validateBackup` and `_mergeAppStates` below are still used by `restore()`.
+ */
 (function () {
   'use strict';
 
