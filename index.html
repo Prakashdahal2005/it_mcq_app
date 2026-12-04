@@ -8563,7 +8563,18 @@ function startFreshSet() {
   const targetQ = (Number.isInteger(requestedCount) && requestedCount >= 1)
     ? Math.min(requestedCount, pool.length)
     : Math.max(10, Math.round(todayMins * 60 / 50));
-  const pick = pickCoverageQuestions(pool, targetQ, calculateUnitCoverage(), { maxPerUnit: Math.max(2, Math.ceil(targetQ / 10)), includeUnmapped: true });
+  const coverageSnapshot = calculateUnitCoverage();
+  const pick = pickCoverageQuestions(pool, targetQ, coverageSnapshot, { maxPerUnit: Math.max(2, Math.ceil(targetQ / 10)), includeUnmapped: true });
+  if (pick.length < targetQ) {
+    const pickedIds = new Set(pick.map(q => questionUid(q) || qk(q)));
+    const extra = pickCoverageQuestions(pool, targetQ - pick.length, coverageSnapshot, {
+      maxPerUnit: pool.length,
+      includeUnmapped: true,
+      allTiers: true,
+      exclude: pickedIds
+    });
+    pick.push(...extra);
+  }
   if (!pick.length) {
     alert('No truly unseen questions found. Use Today’s Mission or Due Review to revisit practiced ones.');
     return;
