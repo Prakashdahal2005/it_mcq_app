@@ -8166,7 +8166,6 @@ function home(preserveScroll = false) {
   const outOfScopeQuestionCount = bankQuestionPool().filter(q =>
     isQuestionOutOfScope(q) && !isQuestionDeleted(q) && !isQuestionQuarantined(q)
   ).length;
-  const conceptGapCount = getConceptGapsList(Infinity).length;
   const drillSubjects = bankSubjects();
   const drillBankCount = Math.max(1, bankQuestionPool().filter(q => normalSessionEligible(q)).length);
   const homeReadiness = readinessStats();
@@ -8333,10 +8332,6 @@ function home(preserveScroll = false) {
         </button>
       </div>
       <div class="mu sm" style="text-align:center;margin-top:6px">Due and weak practice are capped to leave room for broader question practice</div>
-
-      <button class="big-btn" style="margin-top:10px;background:var(--card);border:2px solid var(--bd)" onclick="startConceptGapsRescue()" ${conceptGapCount ? '' : 'disabled'}>
-        🚑 Error Rescue · ${conceptGapCount} active
-      </button>
 
       <div style="margin-top:10px">
         <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px">
@@ -11666,6 +11661,7 @@ function exportUI() {
         <option value="ug">Unsure & Guessed (Confidence 1 & 2)</option>
         <option value="wsk">Mistakes + skipped</option>
         <option value="weak">Weak Topics (across subjects)</option>
+        <option value="unseen">Unseen Questions (Never Attempted)</option>
       </select>
       <select id="xr">
         <option value="since">Since last export for this category</option>
@@ -11696,18 +11692,24 @@ function exportLog(copy) {
   if (!checkpoint || typeof checkpoint !== 'object') checkpoint = { lastAt: 0, lastTs: 0 };
 
   let cutoff = 0;
-  let rangeLabel = 'All history';
-  if (rangeMode === 'since') {
-    cutoff = Math.max(Number(checkpoint.lastTs) || 0, Number(checkpoint.lastAt) || 0);
-    rangeLabel = cutoff ? `Since last ${scope === 'weak' ? 'weak-topics' : 'export'} on ${new Date(cutoff).toLocaleString()}` : 'All history (no prior export for this category)';
-  } else if (rangeMode === '7' || rangeMode === '30') {
-    cutoff = Date.now() - parseInt(rangeMode, 10) * 864e5;
-    rangeLabel = `Last ${rangeMode} days`;
+  let rangeLabel = scope === 'unseen' ? 'All unseen questions in active practice scope' : 'All history';
+  if (scope !== 'unseen') {
+    if (rangeMode === 'since') {
+      cutoff = Math.max(Number(checkpoint.lastTs) || 0, Number(checkpoint.lastAt) || 0);
+      rangeLabel = cutoff ? `Since last ${scope === 'weak' ? 'weak-topics' : 'export'} on ${new Date(cutoff).toLocaleString()}` : 'All history (no prior export for this category)';
+    } else if (rangeMode === '7' || rangeMode === '30') {
+      cutoff = Date.now() - parseInt(rangeMode, 10) * 864e5;
+      rangeLabel = `Last ${rangeMode} days`;
+    }
   }
 
   let text = (scope === 'study'
     ? `# Study Pack - ${todayStr}`
-    : scope === 'weak' ? `# Weak Topics - ${todayStr}` : `# Recall Error Log - ${todayStr}`) +
+    : scope === 'weak'
+      ? `# Weak Topics - ${todayStr}`
+      : scope === 'unseen'
+        ? `# Unseen Questions - ${todayStr}`
+        : `# Recall Error Log - ${todayStr}`) +
     `\nRange: ${rangeLabel}\n\n`;
   const results = [];
   const latestRecordByIdentity = new Map();
@@ -11859,7 +11861,37 @@ function exportLog(copy) {
     a.unit - b.unit
   );
 
-  if (scope === 'weak') {
+  const unseenQuestions = scope === 'unseen'
+    ? bankQuestionPool().filter(q => practiceQueueEligible(q) && !hasPracticeAttempt(q, latestPracticeRecordMap()))
+    : [];
+
+  if (scope === 'unseen') {
+    text += `## Unseen Questions (${unseenQuestions.length})\n\n`;
+    if (!unseenQuestions.length) {
+      text += 'No unseen questions remain in the active practice scope.\n\n';
+    } else {
+      unseenQuestions.forEach((q, idx) => {
+        const meta = questionStudyMetadata(q);
+        const questionLevel = effLevel(q);
+        const answer = q && Array.isArray(q.o) && q.a != null ? `${'ABCD'[q.a]}) ${q.o[q.a]}` : 'Unavailable';
+        const topicMetadata = meta.topic
+          ? `Topic: ${meta.topic.name} · Topic level: L${meta.topic.level} · Importance: ${meta.topic.importance}/10 · Type: ${meta.topic.type}\n`
+          : `Topic: Not mapped exactly · ${meta.mapping}\n`;
+        const optionsText = Array.isArray(q.o) && q.o.length
+          ? q.o.map((opt, oi) => `${'ABCD'[oi] || (oi + 1)}) ${opt}`).join('\n') + '\n'
+          : '';
+        text += `### ${q.n != null ? 'Q' + q.n : `Question ${idx + 1}`}\n` +
+          `Subject: ${meta.subjectName} · Tier ${subjectTier(meta.subjectName)}` +
+          ` · Unit: ${meta.unitNumber == null ? 'Unmapped' : `U${meta.unitNumber}${meta.unit && meta.unit.name ? ` · ${meta.unit.name}` : ''}`}` +
+          ` · Question level: L${questionLevel}\n` +
+          topicMetadata +
+          `${q.q || ''}\n` +
+          optionsText +
+          `Correct answer: ${answer}\n` +
+          (q.e ? `Explanation: ${q.e}\n` : '') + '\n';
+      });
+    }
+  } else if (scope === 'weak') {
     const bySubj = {};
     unique.forEach(r => {
       const q = r.q;
@@ -11988,8 +12020,8 @@ function exportLog(copy) {
       storeSet(ckptKey, { lastAt: nowTs, lastTs: nowTs, scope: scope, range: rangeMode, at: new Date().toISOString() });
     } catch(e){}
     if (m) {
-      const label = scope === 'study' ? 'study pack' : scope === 'weak' ? 'weak topics' : 'error log';
-      const count = unique.length + weakConcepts.length;
+      const label = scope === 'study' ? 'study pack' : scope === 'weak' ? 'weak topics' : scope === 'unseen' ? 'unseen questions' : 'error log';
+      const count = scope === 'unseen' ? unseenQuestions.length : unique.length + weakConcepts.length;
       m.textContent = `${copy ? 'Copied' : 'Downloaded'} ${label} · ${count} entr${count === 1 ? 'y' : 'ies'}${scope === 'study' ? ` (${unique.length} MCQs + ${weakConcepts.length} concepts)` : ''} · ${rangeLabel}.`;
     }
   };
@@ -11997,7 +12029,11 @@ function exportLog(copy) {
   if (!copy) {
     const fname = scope === 'study'
       ? `study-pack-${todayStr}.${isMd ? 'md' : 'txt'}`
-      : scope === 'weak' ? `weak-topics-${todayStr}.${isMd ? 'md' : 'txt'}` : `recall-error-log-${todayStr}.${isMd ? 'md' : 'txt'}`;
+      : scope === 'weak'
+        ? `weak-topics-${todayStr}.${isMd ? 'md' : 'txt'}`
+        : scope === 'unseen'
+          ? `unseen-questions-${todayStr}.${isMd ? 'md' : 'txt'}`
+          : `recall-error-log-${todayStr}.${isMd ? 'md' : 'txt'}`;
     saveFile(fname, text, isMd ? 'text/markdown' : 'text/plain');
     finishExport();
   } else if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -12349,6 +12385,7 @@ function restoreArchivedQuestion(id, flag) {
 function openSettings() {
   const dailyCount = getDailyApiCount();
   const storageStats = AppStorage.usageStats();
+  const conceptGapCount = getConceptGapsList(Infinity).length;
   $('#app').innerHTML = `
     <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
       <h1 style="margin:0">⚙ Settings</h1>
@@ -12428,6 +12465,17 @@ function openSettings() {
         <button class="p" onclick="saveSettings()">Save Settings</button>
         <button onclick="home()">Cancel</button>
       </p>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div>
+          <h3 style="margin:0 0 4px">🚑 Error Rescue</h3>
+          <p class="mu sm" style="margin:0">${conceptGapCount ? `${conceptGapCount} active concept gap(s) from recent misses or leeches.` : 'No active concept gaps right now.'}</p>
+        </div>
+        <button type="button" class="p sm" onclick="startConceptGapsRescue()" ${conceptGapCount ? '' : 'disabled'}>
+          🚑 Start Error Rescue (${conceptGapCount})
+        </button>
+      </div>
     </div>
     ${renderSettingsBankSearchHTML()}
     ${renderSettingsArchiveHTML()}
