@@ -12140,7 +12140,9 @@ function renderSettingsArchiveContentHTML() {
   const rows = shown.map(q => {
     const id = String(questionUid(q) || qk(q));
     const idJson = esc(JSON.stringify(id));
-    const stem = String(q.q || q.question || '')
+    const resolved = resolveActiveQuestionSource(q);
+    const active = resolved.activeSource || q;
+    const stem = String(active.q || active.question || q.q || q.question || '')
       .replace(/```[\s\S]*?```/g, ' [code] ')
       .replace(/\s+/g, ' ')
       .trim();
@@ -12190,16 +12192,24 @@ function settingsSearchMatches() {
     if (!tokens.length) return true;
     const numTag = q.n != null ? `q${q.n} ${q.n}` : '';
     const idTag = q.id != null ? String(q.id) : '';
+    const resolved = resolveActiveQuestionSource(q);
+    const active = resolved.activeSource || q;
+    const activeStem = active.q || active.question || q.q || q.question || '';
+    const activeCode = active.code !== undefined ? active.code : q.code;
+    const activeOpts = resolved.origOpts && resolved.origOpts.length
+      ? resolved.origOpts
+      : (Array.isArray(active.o) ? active.o : (Array.isArray(q.o) ? q.o : []));
+    const activeExp = active.e || q.e || '';
     const haystack = [
       numTag,
       idTag,
       q.s || '',
       q.u || '',
       q.topic_id || '',
-      q.q || q.question || '',
-      Array.isArray(q.code) ? q.code.join(' ') : (q.code || ''),
-      Array.isArray(q.o) ? q.o.join(' ') : '',
-      q.e || ''
+      activeStem,
+      Array.isArray(activeCode) ? activeCode.join(' ') : (activeCode || ''),
+      activeOpts.join(' '),
+      activeExp
     ].join(' ').toLowerCase();
     return tokens.every(tok => haystack.includes(tok));
   });
@@ -12216,7 +12226,9 @@ function renderSettingsBankSearchResultsHTML() {
   const rows = shown.map(q => {
     const id = String(questionUid(q) || qk(q));
     const idJson = esc(JSON.stringify(id));
-    const stem = String(q.q || q.question || '')
+    const resolved = resolveActiveQuestionSource(q);
+    const active = resolved.activeSource || q;
+    const stem = String(active.q || active.question || q.q || q.question || '')
       .replace(/```[\s\S]*?```/g, ' [code] ')
       .replace(/\s+/g, ' ')
       .trim();
@@ -12226,10 +12238,15 @@ function renderSettingsBankSearchResultsHTML() {
     const oos = isQuestionOutOfScope(q);
     const cold = isColdQuestion(q);
     const wellMade = effWellMade(q);
+    const variantChip = resolved.isShowingVariant
+      ? (active.sharpened
+        ? ' <span class="chip" style="font-size:10px;background:#fef3c7;color:#92400e;border-color:#fcd34d">🎯 Sharpened</span>'
+        : ' <span class="chip" style="font-size:10px;background:var(--ac-bg);color:var(--ac);border-color:var(--ac)">✨ Variant</span>')
+      : '';
     return `
       <div style="border:1px solid var(--bd);border-radius:10px;padding:10px;background:var(--card)">
         <div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
-          <div class="mu sm"><b>${q.n != null ? `Q${q.n} · ` : ''}${esc(q.s || '')}</b> · ${archiveQuestionBadges(q)}${wellMade ? ' <span class="chip" style="font-size:10px;background:#fff7e6;color:#b45309;border-color:#f0b45a">⭐ Well made</span>' : ''}</div>
+          <div class="mu sm"><b>${q.n != null ? `Q${q.n} · ` : ''}${esc(q.s || '')}</b> · ${archiveQuestionBadges(q)}${variantChip}${wellMade ? ' <span class="chip" style="font-size:10px;background:#fff7e6;color:#b45309;border-color:#f0b45a">⭐ Well made</span>' : ''}</div>
           <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center">
             <button class="sm" onclick="startArchivedReview([${idJson}])">Review</button>
             <select class="sm" style="padding:2px 4px;font-size:11px" onchange="setSettingsQuestionLevel(${idJson}, this.value)" title="Difficulty level">
