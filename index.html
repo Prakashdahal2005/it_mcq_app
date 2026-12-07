@@ -8191,7 +8191,7 @@ function home(preserveScroll = false) {
   const tracePool = codeTracePool();
   const codeTraceCount = tracePool.length;
   const codeTraceDue = codeTraceDueQuestions(tracePool).length;
-  const showCodeTraceReminder = codeTraceCount > 0 && codeTraceReminderDue();
+  const showCodeTraceReminder = codeTraceDue > 0 && codeTraceReminderDue();
   const freshCount = bankQuestionPool().filter(q => practiceQueueEligible(q) && !hasPracticeAttempt(q, latestPractice)).length;
   const freshButtonText = `✨ Practice Unseen Questions (${freshCount} available)`;
   const coldQuestionCount = bankQuestionPool().filter(q => isColdQuestion(q) && !isQuestionDeleted(q)).length;
