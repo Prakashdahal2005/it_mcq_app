@@ -5244,95 +5244,9 @@ function saveMnemonicForCurrent() {
 }
 
 // ============================================================================
-// PHASE 5: Curated Resource Library & Flashcard Spaced Repetition System
+// PHASE 5: Flashcard Spaced Repetition System
 // ============================================================================
 // Card source identity and deletion tombstones are persisted separately from question-bank membership.
-const RESOURCE_LIBRARY = [
-  { id: 'neso-dl', title: 'Digital Logic & Counters', provider: 'Neso Academy', subject: 'Digital Logic', url: 'https://www.youtube.com/playlist?list=PLBlnK6fEyqRjMH3mWf6kwqiTbT798eAOm', desc: 'Bite-sized visual lectures on Mod-N counters and K-maps.' },
-  { id: 'neso-coa', title: 'Pipelining & Cache Mapping', provider: 'Neso Academy', subject: 'Computer Organization and Architecture', url: 'https://www.youtube.com/playlist?list=PLBlnK6fEyqRgLLlzdgiTUKULKJPYc0A4q', desc: 'Step-by-step pipeline cycle calculations and memory hierarchy.' },
-  { id: 'neso-os', title: 'Paging & Memory Management', provider: 'Neso Academy', subject: 'Operating Systems', url: 'https://www.youtube.com/playlist?list=PLBlnK6fEyqRiVhbXDGLXDk_OQAeuVcp2O', desc: 'Clear visual breakdowns of virtual address spaces and page frames.' },
-  { id: 'gs-dbms', title: 'Normalization (1NF to BCNF)', provider: 'Gate Smashers', subject: 'Database Management Systems', url: 'https://www.youtube.com/playlist?list=PLxCzCOWd7aiFAN6I8C9XdK_UBbGHW17_z', desc: 'Fast, practical identification of candidate keys and normal forms.' },
-  { id: 'gs-cn', title: 'IPv4 Subnetting & Addressing', provider: 'Gate Smashers', subject: 'Computer Networks', url: 'https://www.youtube.com/playlist?list=PLxCzCOWd7aiGFBD2-2joCpWOLUrDLvVV_', desc: 'Short shortcuts for IP classes, CIDR subnet masks, and broadcast IPs.' },
-  { id: 'gs-os-sched', title: 'CPU Scheduling (FCFS vs SJF)', provider: 'Gate Smashers', subject: 'Operating Systems', url: 'https://www.youtube.com/playlist?list=PLxCzCOWd7aiGz9donHRrE9I3Mwn6XdPvP', desc: 'Waiting time Gantt chart walkthroughs with exam shortcuts.' },
-  { id: 'visualgo-sort', title: 'Sorting Algorithm Visualizer', provider: 'VisuAlgo', subject: 'Data Structures and Algorithms', url: 'https://visualgo.net/en/sorting', desc: 'Watch Bubble sort swaps and inversions animate step-by-step.' },
-  { id: 'visualgo-bst', title: 'BST & Tree Traversal', provider: 'VisuAlgo', subject: 'Data Structures and Algorithms', url: 'https://visualgo.net/en/bst', desc: 'Interactive BST insertion, deletion, and inorder/preorder animations.' },
-  { id: 'pythontutor', title: 'Pointer & Memory Visualizer', provider: 'Python Tutor (C)', subject: 'C Programming', url: 'https://pythontutor.com/c.html', desc: 'Live execution diagram of arrays, pointers, and memory addresses.' },
-  { id: 'sqlbolt', title: 'Interactive SQL Queries', provider: 'SQLBolt', subject: 'Database Management Systems', url: 'https://sqlbolt.com/', desc: '10-minute interactive browser exercises for joins and aggregations.' },
-  { id: 'circuitverse', title: 'Logic Gate & Counter Simulator', provider: 'CircuitVerse', subject: 'Digital Logic', url: 'https://circuitverse.org/simulator', desc: 'Wire up flip-flops and test clock cycles in your browser.' },
-  { id: '3b1b-la', title: 'Essence of Linear Algebra', provider: '3Blue1Brown', subject: 'Linear Algebra', url: 'https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab', desc: 'Visual intuition for determinants and matrix transformations.' },
-  { id: '3b1b-calc', title: 'Essence of Calculus', provider: '3Blue1Brown', subject: 'Calculus', url: 'https://www.youtube.com/playlist?list=PLZHQObOWTQDMsr9K-rj53DwVRMYO3t5Yr', desc: 'Visual explanation of limits and derivative definitions.' },
-  { id: 'statquest-stat', title: 'Variance & Standard Deviation', provider: 'StatQuest', subject: 'Statistics', url: 'https://www.youtube.com/watch?v=SzZ6G434EPo', desc: 'Clear intuitive guide to shift/scale transformations of variance.' },
-  { id: 'statquest-prob', title: 'Probability Distributions', provider: 'StatQuest', subject: 'Probability', url: 'https://www.youtube.com/playlist?list=PLblh5JKOoLUK0FLuzwntyYI10UQFUhsY9', desc: 'Simple, visual breakdowns of binomial and normal probabilities.' },
-  { id: 'gfg-infix', title: 'Infix to Postfix Precedence', provider: 'GeeksforGeeks', subject: 'Data Structures and Algorithms', url: 'https://www.geeksforgeeks.org/convert-infix-expression-to-postfix-expression/', desc: 'Operator precedence table and stack conversion rules.' },
-  { id: 'gfg-8085', title: '8085 Microprocessor Flags', provider: 'GeeksforGeeks', subject: 'Microprocessors', url: 'https://www.geeksforgeeks.org/flag-register-8085-microprocessor/', desc: 'Quick cheat-sheet for Sign, Zero, Auxiliary Carry, Parity, Carry.' },
-  { id: 'guru99-testing', title: 'Alpha vs Beta Testing', provider: 'Guru99', subject: 'Software Engineering', url: 'https://www.guru99.com/alpha-beta-testing-demystified.html', desc: 'Clear comparison table: Who tests, where, and when.' },
-  { id: 'khan-limits', title: 'Evaluating Limits Graphically', provider: 'Khan Academy', subject: 'Calculus', url: 'https://www.khanacademy.org/math/calculus-1/cs1-limits-and-continuity', desc: 'Interactive practice for algebraic and derivative limit rules.' },
-  { id: 'falstad-circuits', title: 'Logic Gate Timing Simulator', provider: 'Falstad', subject: 'Digital Logic', url: 'https://www.falstad.com/circuit/e-counter.html', desc: 'Interactive Mod-N ripple and synchronous counter simulation.' },
-  { id: 'w3-sql-drills', title: 'SQL Joins & Group By Exercises', provider: 'W3Schools', subject: 'Database Management Systems', url: 'https://www.w3schools.com/sql/sql_exercises.asp', desc: 'Targeted single-table and multi-table query practice.' },
-  { id: 'javatpoint-cg', title: 'Bresenham Algorithm Walkthrough', provider: 'JavaTpoint', subject: 'Computer Graphics', url: 'https://www.javatpoint.com/computer-graphics-bresenhams-line-algorithm', desc: 'Decision parameter derivation and integer arithmetic steps.' },
-  { id: 'tutorialspoint-ai', title: 'Greedy Best-First vs A* Search', provider: 'TutorialsPoint', subject: 'Artificial Intelligence', url: 'https://www.tutorialspoint.com/artificial_intelligence/artificial_intelligence_popular_search_algorithms.htm', desc: 'Comparison of path cost g(n) vs heuristic h(n) evaluation.' },
-  { id: 'neso-toc', title: 'DFA Minimization & Regular Grammars', provider: 'Neso Academy', subject: 'Theory of Computation', url: 'https://www.youtube.com/playlist?list=PLBlnK6fEyqRgp46KUv4ZY64ZgK90DZj_v', desc: 'Concise state-table reduction and Chomsky hierarchy review.' },
-  { id: 'geeks-twos', title: '2\'s Complement Range & Overflow', provider: 'GeeksforGeeks', subject: 'Digital Logic', url: 'https://www.geeksforgeeks.org/2s-complement-notation-in-digital-logic/', desc: 'Signed integer range formulas and overflow detection rules.' },
-  { id: 'geeks-deadlock', title: 'Deadlock Conditions & Prevention', provider: 'GeeksforGeeks', subject: 'Operating Systems', url: 'https://www.geeksforgeeks.org/introduction-of-deadlock-in-operating-system/', desc: 'The 4 necessary Coffman conditions and safe state checks.' }
-];
-
-function getRecommendedResource(subj, isStuck = false, stem = '', tags = []) {
-  if (!subj && !stem) return null;
-  const s = (subj || '').toLowerCase();
-  const text = ((stem||'') + ' ' + ((tags||[]).join(' '))).toLowerCase();
-  const now = Date.now();
-  const cooldownMs = 14 * 864e5;
-  const isExcluded = id => {
-    const mark = RESOURCE_MARKS[id];
-    if (!mark) return false;
-    if (mark.status === 'not_for_me' || mark.status === 'done') return true;
-    if (now - (mark.date || 0) < cooldownMs) return true;
-    return false;
-  };
-
-  let candidates = RESOURCE_LIBRARY.filter(r => {
-    if (isExcluded(r.id)) return false;
-    const rs = (r.subject||'').toLowerCase();
-    if(rs && s && (rs === s || s.includes(rs) || rs.includes(s))) return true;
-    return false;
-  });
-
-  // Targeting by content
-  if(text.includes('select') || text.includes('where') || text.includes('join') || text.includes('sql') || text.includes('group by') || text.includes('union')){
-    const sql = RESOURCE_LIBRARY.find(r=>r.id==='w3-sql-drills');
-    if(sql && !isExcluded(sql.id)) candidates.unshift(sql);
-  }
-  if(text.includes('normalization') || text.includes('1nf') || text.includes('2nf') || text.includes('3nf') || text.includes('bcnf') || text.includes('functional dependency')){
-    const norm = RESOURCE_LIBRARY.find(r=>r.id==='gs-dbms' || (r.title&&r.title.toLowerCase().includes('normal')));
-    if(norm && !isExcluded(norm.id)){
-      candidates = candidates.filter(c=>c.id!==norm.id);
-      candidates.unshift(norm);
-    } else if (!isExcluded('gs-dbms-norm')) {
-      candidates.unshift({ id: 'gs-dbms-norm', title: 'Gate Smashers – DBMS Normalization', provider: 'Gate Smashers', subject: 'Database Management Systems', url: 'https://www.youtube.com/results?search_query=Gate%20Smashers%20DBMS%20Normalization', desc: '1NF–BCNF with examples.' });
-    }
-  }
-
-  // dedupe
-  const seen = new Set();
-  const out = [];
-  for(const c of candidates){
-    if(!c || seen.has(c.id) || isExcluded(c.id)) continue;
-    seen.add(c.id); out.push(c);
-  }
-  return out.length ? out[0] : null;
-}
-
-function markResource(id, status) {
-  RESOURCE_MARKS[id] = { status, date: Date.now() };
-  save();
-  const box = document.getElementById('res-box-' + id) || document.querySelector(`[data-res-id="${id}"]`);
-  if (box) {
-    box.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
-    box.style.opacity = '0';
-    box.style.transform = 'translateY(-6px)';
-    setTimeout(() => { if (box && box.parentNode) box.remove(); }, 260);
-  }
-}
 
 function conceptKeyFor(subject, concept) {
   const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -6109,12 +6023,6 @@ function renderFlashcardView() {
   }
   const sessionLen = ACTIVE_FC_SESSION_IDS.length;
   const sourceQuestion = findSourceQuestionForCard(curCard);
-  const flashRes = getRecommendedResource(
-    sourceQuestion ? sourceQuestion.s : curCard.subject,
-    false,
-    sourceQuestion ? sourceQuestion.q : '',
-    sourceQuestion ? [sourceQuestion.t, sourceQuestion.u] : []
-  );
   ACTIVE_FC_SHOW_BACK_MAP = ACTIVE_FC_SHOW_BACK_MAP || {};
   ACTIVE_FC_SHOW_BACK = !!ACTIVE_FC_SHOW_BACK_MAP[curCard.id];
   clearMath($('#app'));
@@ -6141,14 +6049,6 @@ function renderFlashcardView() {
         ` : `
           <button class="p big-btn" style="margin-top:24px" onclick="event.stopPropagation();flipCard()">Show Answer <span class="mu sm" style="opacity:0.85;font-weight:normal">(Space)</span></button>
         `}
-        ${flashRes ? `
-          <a href="${flashRes.url}" target="_blank" rel="noopener noreferrer" class="res-pill"
-             style="margin-top:16px;position:relative;z-index:2"
-             onclick="event.stopPropagation();markResource('${flashRes.id}','visited')"
-             title="${esc(flashRes.desc)}">
-            ${esc(flashRes.title)} &middot; ${esc(flashRes.provider)}
-          </a>
-        ` : ''}
       </div>
     </div>
 
@@ -8208,6 +8108,7 @@ function home(preserveScroll = false) {
     : homeL0Rows.length;
 
   const dueCards = CARDS.filter(c => !c.grad && (c.due || 0) <= today());
+  const conceptGapCount = getConceptGapsList(Infinity).length;
   const milestone = getCurrentMilestone(homeReadiness);
   const weeklyMock = weeklyMockStatus();
 
@@ -8287,7 +8188,7 @@ function home(preserveScroll = false) {
         </div>
         <div class="row hide-quiet">
           <span class="chip">🔥 ${streak()}d streak</span>
-          <button class="chip c-ok" style="cursor:pointer" onclick="startDueReview()" title="Today's prioritized due MCQs (up to ${DUE_REVIEW_CAP}/day, lowest level &amp; oldest revised first)">MCQs due: <b>${dailyDueRemaining}</b>${dueDone ? ` <span class="mu" style="font-size:10px">· ${dueDone} done today</span>` : ''}${hiddenDue ? ` <span class="mu" style="font-size:10px">· ${hiddenDue} hidden</span>` : ''}</button>
+          ${dailyDueRemaining > 0 ? `<button class="chip c-ok" style="cursor:pointer" onclick="startDueReview()" title="Today's prioritized due MCQs (up to ${DUE_REVIEW_CAP}/day, lowest level &amp; oldest revised first)">MCQs due: <b>${dailyDueRemaining}</b>${dueDone ? ` <span class="mu" style="font-size:10px">· ${dueDone} done today</span>` : ''}${hiddenDue ? ` <span class="mu" style="font-size:10px">· ${hiddenDue} hidden</span>` : ''}</button>` : ''}
           ${codeTraceDue ? `<button class="chip c-sk" style="cursor:pointer" onclick="startCodeTraceSession(true)">Code trace due: <b>${codeTraceDue}</b></button>` : ''}
           ${weeklyMock.completed ? `<span class="chip c-ok">📅 Weekly mock: <b>done</b></span>` : (weeklyMock.started ? `<button class="chip c-sk" style="cursor:pointer" onclick="resumeActiveMock()">📅 Weekly mock: <b>resume</b></button>` : `<button class="chip c-sk" style="cursor:pointer" onclick="mock(100,false)">📅 Weekly mock: <b>start (full)</b></button>`)}
           ${syncStatusChip()}
@@ -8365,15 +8266,29 @@ function home(preserveScroll = false) {
       </div>
       <div class="mu sm" style="text-align:center;margin-top:6px">Due and weak practice are capped to leave room for broader question practice</div>
 
+      ${freshCount > 0 ? `
       <div style="margin-top:10px">
         <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px">
-          <input id="fresh-q-count" type="number" min="1" max="${freshCount}" value="${Math.min(20, freshCount)}" style="width:72px" ${freshCount ? '' : 'disabled'} title="How many unseen questions to practise">
+          <input id="fresh-q-count" type="number" min="1" max="${freshCount}" value="${Math.min(20, freshCount)}" style="width:72px" title="How many unseen questions to practise">
           <label for="fresh-q-count" class="mu sm">questions</label>
-          <button class="big-btn" style="flex:1;min-width:160px;background:var(--card);border:2px solid var(--bd)" onclick="startFreshSet()" ${freshCount ? '' : 'disabled'}>
+          <button class="big-btn" style="flex:1;min-width:160px;background:var(--card);border:2px solid var(--bd)" onclick="startFreshSet()">
             ${freshButtonText}
           </button>
         </div>
         <div class="mu sm" style="text-align:center">${freshCount} truly unseen questions · never attempted, skipped, or answered</div>
+      </div>
+      ` : ''}
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div>
+          <h3 style="margin:0 0 4px">🚑 Error Rescue</h3>
+          <p class="mu sm" style="margin:0">${conceptGapCount ? `${conceptGapCount} active concept gap(s) from recent misses or repeated mistakes.` : 'No active concept gaps right now.'}</p>
+        </div>
+        <button type="button" class="p sm" onclick="startConceptGapsRescue()" ${conceptGapCount ? '' : 'disabled'}>
+          🚑 Start Error Rescue (${conceptGapCount})
+        </button>
       </div>
     </div>
 
@@ -8396,7 +8311,7 @@ function home(preserveScroll = false) {
             <button class="sm" onclick="startLevelLadderSession(0)">🎯 Drill Level 0 (${homeL0Mastered}/${homeL0Tracked})</button>
             <button class="sm" onclick="startLevelLadderSession(1)">⭐ Drill Level 1</button>
             <button class="sm" onclick="startMistakes()" ${wr.length ? '' : 'disabled'}>Retry mistakes (capped at 5)</button>
-            <button class="sm" onclick="startUnattemptedSession()" ${freshCount ? '' : 'disabled'}>Unattempted (${freshCount})</button>
+            ${freshCount > 0 ? `<button class="sm" onclick="startUnattemptedSession()">Unattempted (${freshCount})</button>` : ''}
             <button class="sm" onclick="startSkippedSession()" ${sk.length ? '' : 'disabled'}>Skipped (${sk.length})</button>
             ${outOfScopeQuestionCount ? `<button class="sm" onclick="startOutOfScopeReview()">Review out of scope (${outOfScopeQuestionCount})</button>` : ''}
           </div>
@@ -9612,35 +9527,10 @@ function pick(i, cfOverride) {
 
   const vRec = V[qk(rawQ)];
   const isLeech = vRec && (vRec.lapses >= 3 || vRec.missCount >= 3);
-  const recRes = getRecommendedResource(rawQ.s, isLeech, rawQ.q, []);
-
-  const resourceHtml = recRes ? `
-    <div id="res-box-${recRes.id}" class="hide-quiet" style="margin-top:10px;padding:8px 12px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);border-radius:8px">
-      <div class="row" style="justify-content:space-between;align-items:center">
-        <span class="sm"><b>See it →</b> ${esc(recRes.title)} (${esc(recRes.provider)})</span>
-        <div class="row" style="gap:4px">
-          <a href="${recRes.url}" target="_blank" rel="noopener noreferrer" class="res-pill" onclick="markResource('${recRes.id}','visited')">Open ↗</a>
-          <button class="sm" onclick="markResource('${recRes.id}','not_for_me')">Not for me</button>
-          <button class="sm" onclick="markResource('${recRes.id}','done')">Done</button>
-        </div>
-      </div>
-      <div class="mu sm" style="margin-top:4px">${esc(recRes.desc)}</div>
-    </div>
-  ` : '';
-
-  const rescueLadderHtml = isLeech ? `
-    <div class="ladder-box">
-      <div class="ladder-title">🧗 Stuck-Concept Rescue Ladder (Rung ${Math.min(4, vRec.lapses || 3)})</div>
-      <div class="mu sm">
-        ${vRec.lapses <= 3 ? 'Rung 1: Card created from alternate angle.' : (vRec.lapses === 4 ? 'Rung 2: Review worked analogy & formula.' : 'Rung 3: Curated video/visualizer recommended.')}
-      </div>
-      <div style="margin-top:8px">
-        <label class="mu sm" style="font-weight:600">🧠 Save your own memory anchor / mnemonic:</label>
-        <div class="row" style="margin-top:4px;gap:6px">
-          <input type="text" id="in-mnemonic" value="${esc(vRec.mnemonic || '')}" placeholder="e.g. My phrase or anchor for this" style="flex:1">
-          <button class="sm p" onclick="saveMnemonicForCurrent()">Save Anchor</button>
-        </div>
-      </div>
+  const repeatCount = vRec ? Math.max(vRec.missCount || 0, vRec.lapses || 0) : 0;
+  const repeatedMissNoticeHtml = isLeech ? `
+    <div class="mu sm" style="margin-top:8px;padding:6px 10px;border-left:3px solid var(--warn, #f59e0b);background:rgba(245,158,11,0.08);border-radius:4px">
+      ⚠️ You've missed this ${repeatCount} times — review it carefully and practice this concept.
     </div>
   ` : '';
 
@@ -9675,8 +9565,7 @@ function pick(i, cfOverride) {
               : `<button class="sm" onclick="addFlashcardForCurrent()">➕ Add Flashcard for this concept</button>`;
           })()}
         </div>
-        ${resourceHtml}
-        ${isLeech ? `<div class="ladder-box"><div class="ladder-title">🔥 Leech Rescue Ladder</div><div>1) Read explanation carefully  2) Do a quick drill on this unit  3) Review via flashcards tomorrow</div></div>` : ''}
+        ${repeatedMissNoticeHtml}
       </div>
       <p class="row" style="margin-top:12px;gap:8px">
         <button class="sm" onclick="navBack()" ${P <= 0 ? 'disabled' : ''}>← Back (B)</button>
@@ -9710,7 +9599,7 @@ function pick(i, cfOverride) {
     if (isLeech) sessionLeechCount++;
 
     $('#fb').innerHTML = `
-      <div class="exp ${isLeech ? 'leech' : ''}">
+      <div class="exp">
         <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:gap:8px">
           <b style="color:var(--no)">✗ Incorrect.</b>
           <button class="p sm" onclick="fin()" style="font-weight:600">Continue → <kbd class="kbd-badge sm" style="background:rgba(255,255,255,0.25);color:inherit">Enter</kbd></button>
@@ -9730,8 +9619,7 @@ function pick(i, cfOverride) {
               : `<button class="sm" onclick="addFlashcardForCurrent()">➕ Add Flashcard for this concept</button>`;
           })()}
         </div>
-    ${rescueLadderHtml}
-    ${resourceHtml}
+    ${repeatedMissNoticeHtml}
   </div>
       <p class="row" style="margin-top:12px;gap:8px">
         <button class="sm" onclick="navBack()" ${P <= 0 ? 'disabled' : ''}>← Back (B)</button>
@@ -9795,18 +9683,10 @@ function dontKnow() {
 
   const vRec = V[qk(rawQ)];
   const isLeech = vRec && (vRec.lapses >= 3 || vRec.missCount >= 3);
-  const recRes = getRecommendedResource(rawQ.s, isLeech, rawQ.q, []);
-  const resourceHtml = recRes ? `
-    <div id="res-box-${recRes.id}" class="hide-quiet" style="margin-top:10px;padding:8px 12px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);border-radius:8px">
-      <div class="row" style="justify-content:space-between;align-items:center">
-        <span class="sm"><b>See it →</b> ${esc(recRes.title)} (${esc(recRes.provider)})</span>
-        <div class="row" style="gap:4px">
-          <a href="${recRes.url}" target="_blank" rel="noopener noreferrer" class="res-pill" onclick="markResource('${recRes.id}','visited')">Open ↗</a>
-          <button class="sm" onclick="markResource('${recRes.id}','not_for_me')">Not for me</button>
-          <button class="sm" onclick="markResource('${recRes.id}','done')">Done</button>
-        </div>
-      </div>
-      <div class="mu sm" style="margin-top:4px">${esc(recRes.desc)}</div>
+  const repeatCount = vRec ? Math.max(vRec.missCount || 0, vRec.lapses || 0) : 0;
+  const repeatedMissNoticeHtml = isLeech ? `
+    <div class="mu sm" style="margin-top:8px;padding:6px 10px;border-left:3px solid var(--warn, #f59e0b);background:rgba(245,158,11,0.08);border-radius:4px">
+      ⚠️ You've missed this ${repeatCount} times — review it carefully and practice this concept.
     </div>
   ` : '';
 
@@ -9831,7 +9711,7 @@ function dontKnow() {
             : `<button class="sm" onclick="addFlashcardForCurrent()">➕ Add Flashcard for this concept</button>`;
         })()}
       </div>
-      ${resourceHtml}
+      ${repeatedMissNoticeHtml}
     </div>
     <p class="row" style="margin-top:12px;gap:8px">
       <button class="sm" onclick="navBack()" ${P <= 0 ? 'disabled' : ''}>← Back (B)</button>
@@ -10726,7 +10606,7 @@ function mockPool(rawPool) {
   const seen = new Set();
   const out = [];
   (rawPool || []).forEach(q => {
-    if (!q || isQuestionQuarantined(q) || isQuestionOutOfScope(q)) return;
+    if (!q || isQuestionDeleted(q) || isQuestionQuarantined(q) || isQuestionOutOfScope(q)) return;
     const id = questionUid(q) || qk(q);
     if (!id || seen.has(id)) return;
     seen.add(id);
@@ -10748,30 +10628,59 @@ function mockPoolStatus(pool, half) {
   return { ok: missing.length === 0, missing, blueprint };
 }
 
-function pickMockLevelQuestions(pool, quota) {
-  const buckets = { 0: [], 1: [], 2: [], 3: [] };
-  pool.forEach(q => {
-    const lvl = Math.max(0, Math.min(3, effLevel(q)));
-    buckets[lvl].push(q);
-  });
-  Object.values(buckets).forEach(bucket => bucket.sort(() => Math.random() - 0.5));
-  const out = [];
-  const take = (level, n) => {
-    while (n > 0 && buckets[level].length) {
-      out.push(buckets[level].pop());
-      n--;
-    }
+function pickMockLevelQuestions(pool, quota, latestPractice) {
+  const practiceMap = latestPractice || (typeof latestPracticeRecordMap === 'function' ? latestPracticeRecordMap() : null);
+  const sortBucketFreshFirst = (bucket) => {
+    const unseen = [];
+    const seen = [];
+    bucket.forEach(q => {
+      const hasAttempt = practiceMap ? hasPracticeAttempt(q, practiceMap) : !!(V && V[qk(q)] && V[qk(q)].history && V[qk(q)].history.length);
+      if (hasAttempt) seen.push(q);
+      else unseen.push(q);
+    });
+    unseen.sort(() => Math.random() - 0.5);
+    seen.sort(() => Math.random() - 0.5);
+    // Keep pop() taking unseen/newer questions first, then seen questions.
+    return [...seen, ...unseen];
   };
-  const core0 = Math.round(quota * 0.4);
-  const core1 = Math.round(quota * 0.4);
-  take(0, core0);
-  take(1, core1);
-  take(2, quota - out.length);
-  take(3, quota - out.length);
-  [0, 1, 2, 3].forEach(level => {
-    if (out.length < quota) take(level, quota - out.length);
-  });
-  return out.slice(0, quota);
+
+  const pickFromPool = (subPool, need) => {
+    if (need <= 0 || !subPool.length) return [];
+    const buckets = { 0: [], 1: [], 2: [], 3: [] };
+    subPool.forEach(q => {
+      const lvl = Math.max(0, Math.min(3, effLevel(q)));
+      buckets[lvl].push(q);
+    });
+    Object.keys(buckets).forEach(lvl => {
+      buckets[lvl] = sortBucketFreshFirst(buckets[lvl]);
+    });
+    const out = [];
+    const take = (level, n) => {
+      while (n > 0 && buckets[level].length) {
+        out.push(buckets[level].pop());
+        n--;
+      }
+    };
+    const core0 = Math.round(need * 0.4);
+    const core1 = Math.round(need * 0.4);
+    take(0, core0);
+    take(1, core1);
+    take(2, need - out.length);
+    take(3, need - out.length);
+    [0, 1, 2, 3].forEach(level => {
+      if (out.length < need) take(level, need - out.length);
+    });
+    return out.slice(0, need);
+  };
+
+  // Prioritize non-cold questions; only fall back to cold questions if a subject lacks enough non-cold items.
+  const activePool = pool.filter(q => !isColdQuestion(q));
+  const coldPool = pool.filter(q => isColdQuestion(q));
+  const picked = pickFromPool(activePool, quota);
+  if (picked.length < quota && coldPool.length) {
+    picked.push(...pickFromPool(coldPool, quota - picked.length));
+  }
+  return picked.slice(0, quota);
 }
 
 function chooseMockSource(half) {
@@ -10800,12 +10709,13 @@ function buildMockSnapshots(half) {
     (grouped[s] = grouped[s] || []).push(q);
   });
   const blueprint = mockBlueprint(half);
+  const latestPractice = typeof latestPracticeRecordMap === 'function' ? latestPracticeRecordMap() : null;
   const orderedSubjects = [...MOCK_MATH_SUBJECTS, ...MOCK_COMPUTING_SUBJECTS];
   const selected = [];
   orderedSubjects.forEach(subject => {
     const quota = blueprint[subject] || 0;
     if (!quota) return;
-    const picked = pickMockLevelQuestions(grouped[subject] || [], quota);
+    const picked = pickMockLevelQuestions(grouped[subject] || [], quota, latestPractice);
     selected.push(...picked);
   });
   if (selected.length !== (half ? 50 : 100)) {
