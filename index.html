@@ -8281,6 +8281,22 @@ function home(preserveScroll = false) {
     </div>
 
     <div class="card" style="margin-top:14px">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div>
+          <h3 style="margin:0 0 4px">📅 All Due MCQs (${allDue.length})</h3>
+          <p class="mu sm" style="margin:0">${allDue.length ? `${allDue.length} MCQ${allDue.length === 1 ? '' : 's'} due in your active scope${dueDone ? ` · ${dueDone} done today` : ''}${hiddenDue ? ` · ${hiddenDue} hidden by L3/too-hard scope` : ''}. Dashboard stays capped at ${DUE_REVIEW_CAP}/day.` : `All caught up in your active scope${dueDone ? ` (${dueDone} done today)` : ''}${hiddenDue ? ` · ${hiddenDue} hidden by L3/too-hard scope` : ''}.`}</p>
+        </div>
+        ${allDue.length ? `
+          <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+            ${duePresets.map(n => `<button type="button" class="sm" onclick="setSettingsDueCount(${n})">${n}</button>`).join('')}
+            <button type="button" class="sm" onclick="setSettingsDueCount(${allDue.length})">All (${allDue.length})</button>
+            <input type="number" id="settings-due-count" min="1" max="${allDue.length}" value="${allDue.length}" style="width:84px" aria-label="Number of due MCQs to review" onkeydown="if(event.key==='Enter'){event.preventDefault();startCustomDueReview();}">
+            <button type="button" class="p sm" onclick="startCustomDueReview()">▶ Start Due Review</button>
+          </div>
+        ` : `<button type="button" class="sm" disabled>0 Due</button>`}
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
       <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <div>
           <h3 style="margin:0 0 4px">🚑 Error Rescue</h3>
@@ -8542,15 +8558,19 @@ function startSubjectDrill() {
 }
 
 const DUE_REVIEW_CAP = 45; // Daily due-MCQ cap (~35-40 min at ~50s/MCQ) to prevent overwhelm & procrastination
-function startDueReview() {
+function getUniqueDueKeys() {
   const seen = new Set();
-  const due = dueKeys().filter(key => {
+  return dueKeys().filter(key => {
     const q = byN(key);
     const id = q ? (questionUid(q) || qk(q)) : String(key);
     if (seen.has(id)) return false;
     seen.add(id);
     return true;
   });
+}
+
+function startDueReview() {
+  const due = getUniqueDueKeys();
   if (!due.length) {
     const hidden = hiddenScopeDueCount();
     alert(hidden
@@ -8575,6 +8595,33 @@ function startDueReview() {
     }
   }
   start(due.slice(0, sessionCount));
+}
+
+function setSettingsDueCount(count) {
+  const input = $('#settings-due-count');
+  if (!input) return;
+  const max = parseInt(input.max, 10) || 1;
+  const clamped = Math.max(1, Math.min(max, parseInt(count, 10) || 1));
+  input.value = String(clamped);
+}
+
+function startCustomDueReview(requestedCount) {
+  const due = getUniqueDueKeys();
+  if (!due.length) {
+    const hidden = hiddenScopeDueCount();
+    alert(hidden
+      ? `No MCQs are due in the active practice scope. ${hidden} due question(s) are hidden by your L3/too-hard scope settings; review them in the Archive below.`
+      : 'No MCQs are due right now. You are all caught up!');
+    return;
+  }
+  const raw = requestedCount !== undefined ? requestedCount : ($('#settings-due-count')?.value || due.length);
+  const parsed = parseInt(raw, 10);
+  if (!Number.isFinite(parsed) || parsed < 1) {
+    alert(`Enter a number between 1 and ${due.length}.`);
+    return;
+  }
+  const count = Math.min(due.length, parsed);
+  start(due.slice(0, count));
 }
 
 function isCodeSnippetQuestion(q) {
@@ -12351,6 +12398,10 @@ function openSettings() {
   const dailyCount = getDailyApiCount();
   const storageStats = AppStorage.usageStats();
   const conceptGapCount = getConceptGapsList(Infinity).length;
+  const allDue = getUniqueDueKeys();
+  const dueDone = dueDoneToday();
+  const hiddenDue = hiddenScopeDueCount();
+  const duePresets = [15, 30, 50].filter(n => n < allDue.length);
   $('#app').innerHTML = `
     <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
       <h1 style="margin:0">⚙ Settings</h1>
@@ -12430,6 +12481,22 @@ function openSettings() {
         <button class="p" onclick="saveSettings()">Save Settings</button>
         <button onclick="home()">Cancel</button>
       </p>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div>
+          <h3 style="margin:0 0 4px">📅 All Due MCQs (${allDue.length})</h3>
+          <p class="mu sm" style="margin:0">${allDue.length ? `${allDue.length} MCQ${allDue.length === 1 ? '' : 's'} due in your active scope${dueDone ? ` · ${dueDone} done today` : ''}${hiddenDue ? ` · ${hiddenDue} hidden by L3/too-hard scope` : ''}. Dashboard stays capped at ${DUE_REVIEW_CAP}/day.` : `All caught up in your active scope${dueDone ? ` (${dueDone} done today)` : ''}${hiddenDue ? ` · ${hiddenDue} hidden by L3/too-hard scope` : ''}.`}</p>
+        </div>
+        ${allDue.length ? `
+          <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+            ${duePresets.map(n => `<button type="button" class="sm" onclick="setSettingsDueCount(${n})">${n}</button>`).join('')}
+            <button type="button" class="sm" onclick="setSettingsDueCount(${allDue.length})">All (${allDue.length})</button>
+            <input type="number" id="settings-due-count" min="1" max="${allDue.length}" value="${allDue.length}" style="width:84px" aria-label="Number of due MCQs to review" onkeydown="if(event.key==='Enter'){event.preventDefault();startCustomDueReview();}">
+            <button type="button" class="p sm" onclick="startCustomDueReview()">▶ Start Due Review</button>
+          </div>
+        ` : `<button type="button" class="sm" disabled>0 Due</button>`}
+      </div>
     </div>
     <div class="card" style="margin-top:14px">
       <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
