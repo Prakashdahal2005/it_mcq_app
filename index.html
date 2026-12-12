@@ -1426,7 +1426,10 @@ function hydratePrefsFromStorage() {
   const savedFontScale = storeGet('bitmcq_font_scale') || '1';
   document.documentElement.style.setProperty('--font-scale', String(savedFontScale));
 }
-let COLD_QS = {}; // n -> { cold: boolean, t: timestamp } or boolean
+let COLD_QS = {}; // uid (or legacy n) -> { cold: boolean, t: timestamp } or boolean
+const COLD_INIT_INTERVAL_DAYS = 30;
+const COLD_MAX_INTERVAL_DAYS = 365;
+const COLD_DUE_SESSION_CAP = 2;
 let CODE_TRACE = { lastAt: 0, lastDate: '', snoozedUntil: 0 };
 function normalizeCodeTrace(v) {
   const s = (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
@@ -1445,7 +1448,7 @@ function isColdQuestion(q) {
     if (vu && typeof vu === 'object') return vu.cold !== false;
   }
   const origN = q._mockOrigN != null ? q._mockOrigN : q.n;
-  if (origN != null) {
+  if (origN != null && Number(origN) < DRILL_N_BASE) {
     const v = COLD_QS[origN];
     if (v === true) return true;
     if (v && typeof v === 'object') return v.cold !== false;
@@ -3629,6 +3632,11 @@ function sr(q, isCorrect, confidence = 3, timeTakenMs = 10000) {
     if (Array.isArray(snap.missDates)) v.missDates = snap.missDates.slice(); else delete v.missDates;
     if (snap.confWrongRetest) v.confWrongRetest = snap.confWrongRetest; else delete v.confWrongRetest;
     if (snap.leech) v.leech = true; else delete v.leech;
+    if (snap._coldSet) v._coldSet = true; else delete v._coldSet;
+    if (snap._coldDays != null) v._coldDays = snap._coldDays; else delete v._coldDays;
+    if (snap.wasCold != null && isColdQuestion(q) !== snap.wasCold) {
+      setQuestionColdState(q, snap.wasCold, true);
+    }
   } else {
     v._srDay = dayKey;
     v._srSnapshot = {
@@ -3640,7 +3648,10 @@ function sr(q, isCorrect, confidence = 3, timeTakenMs = 10000) {
       historyLen: v.history.length,
       missDates: Array.isArray(v.missDates) ? v.missDates.slice() : null,
       confWrongRetest: v.confWrongRetest || null,
-      leech: !!v.leech
+      leech: !!v.leech,
+      _coldSet: !!v._coldSet,
+      _coldDays: v._coldDays != null ? v._coldDays : null,
+      wasCold: isColdQuestion(q)
     };
   }
 
@@ -3663,6 +3674,30 @@ function sr(q, isCorrect, confidence = 3, timeTakenMs = 10000) {
   }
 
   v.history.push({ t: Date.now(), ok: effectiveOk, cf: confidence, tm: Math.round(timeTakenMs / 1000) });
+
+  // Cold / Too Easy maintenance tier:
+  // - Confident correct (grade 3/4): push farther out (30 -> 60 -> 120 -> 240 -> 365 days), exempt from getMaxInterval().
+  // - Wrong, lucky guess, or hesitant (grade 1/2): auto un-cold and return to normal FSRS scheduling.
+  const wasCold = isColdQuestion(q);
+  if (wasCold) {
+    if (grade >= 3) {
+      const prevDays = Math.max(COLD_INIT_INTERVAL_DAYS, Number(v._coldDays) || 0, Math.min(COLD_MAX_INTERVAL_DAYS, Number(v.stab) || 0));
+      const mult = grade === 4 ? 2.5 : 2.0;
+      const nextDays = Math.min(COLD_MAX_INTERVAL_DAYS, Math.max(COLD_INIT_INTERVAL_DAYS * 2, Math.round(prevDays * mult)));
+      v.diff = Math.max(1, Math.min(10, (v.diff || 5) - 0.18 * (grade - 3)));
+      v.stab = nextDays;
+      v._coldDays = nextDays;
+      v._coldSet = true;
+      v.missCount = 0;
+      delete v.confWrongRetest;
+      v.d = today() + nextDays;
+      return;
+    }
+    setQuestionColdState(q, false, true);
+    if (typeof showToast === 'function') {
+      showToast('🧊 Restored from Cold to normal review.');
+    }
+  }
 
   const isFirstReview = v.stab == null;
   if (isFirstReview) {
@@ -3741,6 +3776,8 @@ function duePriorityInfo(q, v, t, nowMs) {
   prio += Math.min(360, daysSinceRevised * 6);
   prio += Math.min(240, daysOverdue * 8);
 
+  if (isColdQuestion(q)) prio -= 5000;
+
   return {
     prio,
     lvl,
@@ -3753,9 +3790,16 @@ function dueKeys(quickOnly = false) {
   const t = today();
   const nowMs = Date.now();
   const doneToday = questionsAnsweredToday();
+  const dueEligible = q =>
+    !!q &&
+    !isQuestionDeleted(q) &&
+    !isQuestionQuarantined(q) &&
+    !isQuestionOutOfScope(q) &&
+    !isLongCodeTraceQuestion(q) &&
+    practiceScopeAllows(q);
   const pool = bankQuestionPool().filter(q =>
     (!quickOnly || effQuick(q)) &&
-    practiceQueueEligible(q) &&
+    dueEligible(q) &&
     !wasAnsweredToday(q, doneToday)
   );
 
@@ -3765,7 +3809,7 @@ function dueKeys(quickOnly = false) {
     const id = questionUid(q) || qk(q) || String(key);
     const prev = byIdentity.get(id);
     if (!prev || (fromActive && !prev.fromActive) || (fromActive === prev.fromActive && info.prio > prev.prio)) {
-      byIdentity.set(id, { n: key, prio: info.prio, lvl: info.lvl, lastRevised: info.lastRevised, stab: info.stab, fromActive: !!fromActive, q });
+      byIdentity.set(id, { n: key, prio: info.prio, lvl: info.lvl, lastRevised: info.lastRevised, stab: info.stab, fromActive: !!fromActive, isCold: isColdQuestion(q), q });
     }
   }
 
@@ -3779,7 +3823,7 @@ function dueKeys(quickOnly = false) {
   const activeKeys = new Set((D || []).map(q => qk(q)));
   A.forEach((a, i) => (a.errs || []).forEach((e, j) => {
     if (quickOnly && !effQuick(e)) return;
-    if (!practiceQueueEligible(e)) return;
+    if (!dueEligible(e)) return;
     if (activeKeys.has(qk(e))) return;
     if (wasAnsweredToday(e, doneToday)) return;
     const v = V[qk(e)];
@@ -3789,14 +3833,22 @@ function dueKeys(quickOnly = false) {
   const preferredIds = new Set(preferredPracticeQuestions(
     [...byIdentity.values()].map(item => item.q)
   ).map(q => questionUid(q) || qk(q)));
-  return [...byIdentity.values()]
+  const sorted = [...byIdentity.values()]
     .filter(item => preferredIds.has(questionUid(item.q) || qk(item.q)))
     .sort((a, b) =>
       b.prio - a.prio ||
       a.lvl - b.lvl ||
       a.lastRevised - b.lastRevised ||
       a.stab - b.stab
-    )
+    );
+  let coldCount = 0;
+  return sorted
+    .filter(item => {
+      if (!item.isCold) return true;
+      if (coldCount >= COLD_DUE_SESSION_CAP) return false;
+      coldCount++;
+      return true;
+    })
     .map(item => item.n);
 }
 
@@ -4973,27 +5025,36 @@ function updateColdButtonUI(q) {
   if (!btn || !q) return;
   const cold = isColdQuestion(q);
   btn.textContent = cold ? '🧊 Cold (tap to restore)' : '🧊 Too easy';
-  btn.title = cold ? 'Restore to normal scheduling' : 'Mark as too easy — will appear very rarely, no AI replacement';
+  btn.title = cold
+    ? 'Restore to normal scheduling'
+    : `Mark as too easy — rare maintenance check (starts at ${COLD_INIT_INTERVAL_DAYS}d, pushed farther each correct answer; auto-restores if missed)`;
   btn.style.background = cold ? '#e8f4ff' : '';
   btn.style.color = cold ? '#1971c2' : '#555';
   btn.style.borderColor = cold ? '#74c0fc' : '#bbb';
 }
 
-function setQuestionColdState(q, cold) {
+function setQuestionColdState(q, cold, keepSchedule = false) {
   const n = q && (q._mockOrigN != null ? q._mockOrigN : q.n);
   const uid = (typeof questionUid === 'function' ? questionUid(q) : null) || (typeof qk === 'function' ? qk(q) : null);
   const value = { cold: !!cold, t: Date.now() };
   if (uid) COLD_QS[uid] = value;
-  if (n != null) COLD_QS[n] = value;
+  if (n != null && Number(n) < DRILL_N_BASE) COLD_QS[n] = value;
   const k = qk(q);
   if (cold) {
     V[k] = V[k] || {};
-    V[k].d = today() + 3650; // 10 years — cold is permanent, never resurface
-    V[k].stab = V[k].stab ? Math.max(V[k].stab, 3650) : 3650;
+    if (!keepSchedule) {
+      const nextDays = Math.max(COLD_INIT_INTERVAL_DAYS, Math.min(COLD_MAX_INTERVAL_DAYS, Number(V[k]._coldDays) || COLD_INIT_INTERVAL_DAYS));
+      V[k].d = today() + nextDays;
+      V[k].stab = Math.max(Number(V[k].stab) || 0, nextDays);
+      V[k]._coldDays = nextDays;
+    }
     V[k]._coldSet = true;
-  } else if (V[k] && V[k]._coldSet) {
-    V[k].d = today();
+  } else if (V[k]) {
+    if (V[k]._coldSet && !keepSchedule) {
+      V[k].d = today();
+    }
     delete V[k]._coldSet;
+    delete V[k]._coldDays;
   }
 }
 
@@ -9054,7 +9115,7 @@ function show() {
             </button>
           ` : ''}
           ${isShowingVariant ? `<button class="sm" style="padding:2px 8px;font-size:11px;color:var(--no);border-color:var(--no-bd)" onclick="deleteVariant(${rawQ.n})" title="Delete this generated variant and return to the original">Delete variant</button>` : ''}
-          <button class="sm" id="cold-btn" style="padding:2px 8px;font-size:11px;${isColdQuestion(rawQ) ? 'background:#e8f4ff;color:#1971c2;border-color:#74c0fc' : 'color:#555;border-color:#bbb'}" onclick="toggleColdQuestion()" title="Generate a verified sibling microconcept; if generation fails, keep this question cold">
+          <button class="sm" id="cold-btn" style="padding:2px 8px;font-size:11px;${isColdQuestion(rawQ) ? 'background:#e8f4ff;color:#1971c2;border-color:#74c0fc' : 'color:#555;border-color:#bbb'}" onclick="toggleColdQuestion()" title="Mark as too easy — rare maintenance check (starts at ${COLD_INIT_INTERVAL_DAYS}d, pushed farther each correct answer; auto-restores if missed)">
             ${isColdQuestion(rawQ) ? '🧊 Cold (tap to restore)' : '🧊 Too easy'} <kbd class="kbd-badge sm">E</kbd>
           </button>
           <button class="sm" id="copy-q-btn" style="padding:2px 8px;font-size:11px" onclick="copyCurrentQuestion(this)" title="Copy question stem and options to clipboard (C)">
@@ -12629,16 +12690,25 @@ window.AppState = {
     WEEKLY_MOCK = (s.WEEKLY_MOCK && typeof s.WEEKLY_MOCK === 'object') ? s.WEEKLY_MOCK : {};
     COLD_QS = (s.COLD_QS && typeof s.COLD_QS === 'object') ? s.COLD_QS : {};
     CODE_TRACE = normalizeCodeTrace(s.CODE_TRACE);
-    // Synchronize Leitner/FSRS V cold flags with the latest COLD_QS state.
+    // Synchronize Leitner/FSRS V cold flags with the latest COLD_QS state (both UID and legacy numeric keys).
     const coldKeys = new Set();
-    Object.entries(COLD_QS).forEach(([nStr, val]) => {
+    Object.entries(COLD_QS).forEach(([keyStr, val]) => {
       const isCold = (val === true || (val && typeof val === 'object' && val.cold !== false));
       if (!isCold) return;
-      const qObj = byN(Number(nStr));
+      let qObj = null;
+      if (/^\d+$/.test(keyStr)) {
+        const num = Number(keyStr);
+        if (num < DRILL_N_BASE) qObj = byN(num);
+      } else if (typeof findQuestionByRawKey === 'function') {
+        qObj = findQuestionByRawKey(keyStr);
+      }
       if (qObj) coldKeys.add(qk(qObj));
     });
     Object.keys(V).forEach(k => {
-      if (V[k] && V[k]._coldSet && !coldKeys.has(k)) delete V[k]._coldSet;
+      if (V[k] && V[k]._coldSet && !coldKeys.has(k)) {
+        delete V[k]._coldSet;
+        delete V[k]._coldDays;
+      }
     });
     coldKeys.forEach(k => {
       if (!V[k]) V[k] = {};
