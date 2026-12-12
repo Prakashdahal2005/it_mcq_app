@@ -6565,6 +6565,7 @@ function buildTodaySession(minutes = 15, quickOnly = false) {
 
   if (weakSubjects.size > 0) {
     const weakPool = pool.filter(q => {
+      if (isIndependentSubject(q.s)) return false;
       if (!weakSubjects.has(cl(q.s)) || (effLevel(q) !== 0 && effLevel(q) !== 1)) return false;
       const last = latestPracticeRecordFor(q, latestPractice);
       return !last || !last.ok || (last.cf != null && last.cf < 3);
@@ -6584,6 +6585,7 @@ function buildTodaySession(minutes = 15, quickOnly = false) {
   }
 
   const strugglePool = pool.filter(q => {
+    if (isIndependentSubject(q.s)) return false;
     const identity = questionUid(q) || qk(q);
     if (dueIdentities.has(identity)) return false;
     const last = latestPracticeRecordFor(q, latestPractice);
@@ -6606,7 +6608,7 @@ function buildTodaySession(minutes = 15, quickOnly = false) {
 
   // Prefer unseen questions for coverage before using previously mastered, non-due items.
   // TIER-WEIGHTED ALLOCATION: 45% Tier A, 35% Tier B, 20% Tier C
-  const coveragePool = pool.filter(q => !addedIdentities.has(questionUid(q) || qk(q)));
+  const coveragePool = pool.filter(q => !isIndependentSubject(q.s) && !addedIdentities.has(questionUid(q) || qk(q)));
   const coverageSlots = Math.min(coverageReserve, targetQ - session.length);
   const unseenCoveragePool = coveragePool.filter(q => !hasPracticeAttempt(q, latestPractice));
   
@@ -6634,7 +6636,7 @@ function buildTodaySession(minutes = 15, quickOnly = false) {
   tierCPicks.forEach(q => add(q));
 
   // If the pool is exhausted, prefer the longest-unseen review rather than a recent mastered item.
-  const remainingAll = pool.filter(q => !addedIdentities.has(questionUid(q) || qk(q)));
+  const remainingAll = pool.filter(q => !isIndependentSubject(q.s) && !addedIdentities.has(questionUid(q) || qk(q)));
   remainingAll.sort((a, b) => {
     const aDue = dueIdentities.has(questionUid(a) || qk(a)) ? 0 : 1;
     const bDue = dueIdentities.has(questionUid(b) || qk(b)) ? 0 : 1;
@@ -6650,6 +6652,23 @@ function buildTodaySession(minutes = 15, quickOnly = false) {
   for (const q of remainingAll) {
     if (session.length >= targetQ) break;
     add(q);
+  }
+
+  // Independent (non-MIT) bonus: rarely include at most 1 item so it never displaces MIT prep.
+  const indepPool = pool.filter(q => isIndependentSubject(q.s) && !addedIdentities.has(questionUid(q) || qk(q)));
+  if (indepPool.length && Math.random() < 0.35) {
+    indepPool.sort((a, b) => {
+      const aDue = dueIdentities.has(questionUid(a) || qk(a)) ? 0 : 1;
+      const bDue = dueIdentities.has(questionUid(b) || qk(b)) ? 0 : 1;
+      if (aDue !== bDue) return aDue - bDue;
+      const aSeen = hasPracticeAttempt(a, latestPractice) ? 1 : 0;
+      const bSeen = hasPracticeAttempt(b, latestPractice) ? 1 : 0;
+      return aSeen - bSeen || (Math.random() - 0.5);
+    });
+    if (session.length >= targetQ && session.length > 1) {
+      session.pop();
+    }
+    add(indepPool[0]);
   }
 
   return groupQuestionBlocks(session);
@@ -6738,6 +6757,16 @@ function subjectTarget(subject) {
 
 function isProvisionalSubject(subject) {
   return subjectTier(subject) === 'C';
+}
+
+// Independent (non-MIT entrance) subjects: excluded from MIT readiness meter,
+// kept rare in daily practice, and tracked with their own standalone score.
+const INDEPENDENT_SUBJECTS = new Set([
+  'Computer Operator'
+]);
+
+function isIndependentSubject(subject) {
+  return INDEPENDENT_SUBJECTS.has(canonSubj(subject));
 }
 
 let celebrationKeyHandler = null;
@@ -6927,6 +6956,7 @@ function rawAccuracy(records) {
 function readinessEligible(q) {
   return !!q && !isQuestionDeleted(q) && !isColdQuestion(q) &&
     !isQuestionQuarantined(q) && !isQuestionOutOfScope(q) &&
+    !isIndependentSubject(q.s) &&
     practiceScopeAllows(q);
 }
 
@@ -7670,24 +7700,52 @@ function renderReadinessMeter(existingStats = null) {
     isCalibrated: r.weightedAttempts >= 15,
     assessed: true
   }]));
+  // Track standalone scores for independent (non-MIT) subjects without affecting readiness.
+  const indepFirstByQ = new Map();
+  firstPracticeAttempts().forEach(rec => {
+    const q = findQuestionByRecord(rec);
+    if (!q || isQuestionDeleted(q) || !isIndependentSubject(q.s)) return;
+    const id = questionUid(q) || qk(q);
+    const prev = indepFirstByQ.get(id);
+    if (!prev || (rec.t || 0) < (prev.rec.t || 0)) indepFirstByQ.set(id, { rec, q });
+  });
+  const indepBySubject = {};
+  indepFirstByQ.forEach(({ rec, q }) => {
+    const s = canonSubj(q.s);
+    const entry = indepBySubject[s] || (indepBySubject[s] = { tot: 0, ok: 0 });
+    entry.tot++;
+    if (rec.ok) entry.ok++;
+  });
+  const indepTotalBySubject = {};
+  bankQuestionPool().forEach(q => {
+    if (!q || isQuestionDeleted(q) || !isIndependentSubject(q.s)) return;
+    const s = canonSubj(q.s);
+    indepTotalBySubject[s] = (indepTotalBySubject[s] || 0) + 1;
+  });
+
   bankSubjects().forEach(subject => {
     if (!rowBySubject.has(subject)) {
+      const indep = isIndependentSubject(subject);
+      const is = indep ? (indepBySubject[subject] || { tot: 0, ok: 0 }) : null;
+      const indepAcc = is && is.tot ? (is.ok / is.tot) : null;
       rowBySubject.set(subject, {
         k: subject,
-        tot: 0,
-        weightedAttempts: 0,
-        acc: null,
-        seenAcc: null,
-        coverage: null,
-        raw: null,
+        tot: is ? is.tot : 0,
+        weightedAttempts: is ? is.tot : 0,
+        acc: indepAcc,
+        seenAcc: indepAcc,
+        coverage: indep ? { seen: is.tot, total: indepTotalBySubject[subject] || 0 } : null,
+        raw: indepAcc,
         target: subjectTarget(subject),
-        isCalibrated: false,
-        assessed: false
+        isCalibrated: indep && is.tot >= 10,
+        assessed: indep && is.tot > 0,
+        independent: indep
       });
     }
   });
   const rows = [...rowBySubject.values()]
     .sort((a, b) => {
+      if (!!a.independent !== !!b.independent) return a.independent ? 1 : -1;
       const tierPriority = r => {
         const t = subjectTier(r.k);
         return t === 'A' ? 0 : (t === 'B' ? 1 : 2);
@@ -7703,7 +7761,7 @@ function renderReadinessMeter(existingStats = null) {
   const l0Tracked = coverage.l0Tracked != null ? coverage.l0Tracked : Object.keys(stats.l0).length;
 
   const activeDeckSubjs = new Set((D || []).map(q => canonSubj(q.s)));
-  const unattemptedInDeck = [...activeDeckSubjs].filter(s => !stats.subjects[s]);
+  const unattemptedInDeck = [...activeDeckSubjs].filter(s => !isIndependentSubject(s) && !stats.subjects[s]);
 
   const radius = 38;
   const circumference = 2 * Math.PI * radius;
@@ -7762,16 +7820,18 @@ function renderReadinessMeter(existingStats = null) {
       ${rows.map(r => {
         const fixCount = (FIX_DAYS[r.k] || []).length;
         let dotClass = 'dot-gray';
-        let statusText = r.assessed ? `Calibrating (${r.weightedAttempts.toFixed(1)}/15 weighted)` : 'Not assessed';
-        if (r.isCalibrated) {
+        let statusText = r.assessed
+          ? (r.independent ? `${Math.round(r.acc * 100)}% · Standalone` : `Calibrating (${r.weightedAttempts.toFixed(1)}/15 weighted)`)
+          : (r.independent ? 'Not started' : 'Not assessed');
+        if (!r.independent && r.isCalibrated) {
           if (r.acc >= r.target) { dotClass = 'dot-green'; statusText = `${Math.round(r.acc * 100)}% · Solid`; }
           else if (r.acc <= 0.40) { dotClass = 'dot-red'; statusText = `${Math.round(r.acc * 100)}% · Need Fix`; }
           else { dotClass = 'dot-amber'; statusText = `${Math.round(r.acc * 100)}% · Building`; }
         }
-        if (r.isCalibrated && r.assessed && r.acc >= r.target) {
+        if (!r.independent && r.isCalibrated && r.assessed && r.acc >= r.target) {
           checkSubjectTargetCelebration(r.k, r.acc, r.target, r.tot);
         }
-        const tierLabel = (function(){
+        const tierLabel = r.independent ? 'Non-MIT · Independent' : (function(){
           const t = subjectTier(r.k);
           if (t === 'A') return 'Tier A · 85%';
           if (t === 'B') return 'Tier B · 80%';
