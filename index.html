@@ -6222,6 +6222,7 @@ function rateCard(grade) {
     return;
   }
 
+  const maxInt = typeof getMaxInterval === 'function' ? getMaxInterval() : 45;
   if (grade === 1) {
     card.lapses = (card.lapses || 0) + 1;
     card.consecOk = 0;
@@ -6230,18 +6231,19 @@ function rateCard(grade) {
   } else if (grade === 2) {
     card.consecOk = (card.consecOk || 0) + 1;
     card.stab = (card.stab || 1.0) * 1.2;
-    card.due = todayTs + Math.max(1, Math.round(card.stab * 1.2));
+    card.due = todayTs + Math.max(1, Math.min(Math.round(card.stab), maxInt));
   } else if (grade === 3) {
     card.consecOk = (card.consecOk || 0) + 1;
     card.stab = (card.stab || 1.0) * 2.0;
-    card.due = todayTs + Math.max(2, Math.round(card.stab * 2.0));
+    card.due = todayTs + Math.max(2, Math.min(Math.round(card.stab), maxInt));
   } else if (grade === 4) {
     card.consecOk = (card.consecOk || 0) + 1;
     card.stab = (card.stab || 1.0) * 3.0;
-    card.due = todayTs + Math.max(4, Math.round(card.stab * 3.0));
+    card.due = todayTs + Math.max(4, Math.min(Math.round(card.stab), maxInt));
   }
 
-  if (card.consecOk >= 3) {
+  // Only auto-graduate once stability is genuinely high (>= 45 days), not after 3 quick passes.
+  if (card.consecOk >= 3 && (card.stab || 0) >= 45) {
     card.grad = true;
   }
 
