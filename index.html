@@ -1379,6 +1379,7 @@ let gemVars = [];
 let QOV = {};
 let QEDITS = {};
 let QDELETED = {};
+let QDELETED_ITEMS = {};
 let gemLast = 0;
 let genInProgress = false;
 let GEM_KEY = '';
@@ -1643,7 +1644,7 @@ function save() {
     const snapshot = JSON.parse(JSON.stringify({
       schemaVer: SCHEMA_VER,
       ...(hasBankBackedActiveSet() ? {} : { D }),
-      R, W, Q, QRESULTS, P, S, A: serializeArchivedAttempts(), L, V: serializeV(), BANKS, SETBANK, SETI, EXAM_DATE, lastBackup, lastFreshSetDay, gemVars, todayMins, QOV, QEDITS, QDELETED,
+      R, W, Q, QRESULTS, P, S, A: serializeArchivedAttempts(), L, V: serializeV(), BANKS, SETBANK, SETI, EXAM_DATE, lastBackup, lastFreshSetDay, gemVars, todayMins, QOV, QEDITS, QDELETED, QDELETED_ITEMS,
       CARDS, CARD_TOMBSTONES, RESOURCE_MARKS, FIX_DAYS, GAP_DONE_TODAY: normalizeGapDoneToday(GAP_DONE_TODAY), DIAGNOSTIC_DONE, QUIET_MODE, PB_MOCK_SCORE, COLD_QS, WEEKLY_MOCK,
       CODE_TRACE: normalizeCodeTrace(CODE_TRACE)
     }));
@@ -1733,6 +1734,7 @@ function load() {
       QOV = (s.QOV && typeof s.QOV === 'object') ? s.QOV : {};
       QEDITS = (s.QEDITS && typeof s.QEDITS === 'object' && !Array.isArray(s.QEDITS)) ? s.QEDITS : {};
       QDELETED = (s.QDELETED && typeof s.QDELETED === 'object' && !Array.isArray(s.QDELETED)) ? s.QDELETED : {};
+      QDELETED_ITEMS = (s.QDELETED_ITEMS && typeof s.QDELETED_ITEMS === 'object' && !Array.isArray(s.QDELETED_ITEMS)) ? s.QDELETED_ITEMS : {};
       recallFirst = true;
       CARDS = Array.isArray(s.CARDS) ? s.CARDS : storeGetJson('bitmcq_cards', []);
       CARD_TOMBSTONES = (s.CARD_TOMBSTONES && typeof s.CARD_TOMBSTONES === 'object' && !Array.isArray(s.CARD_TOMBSTONES)) ? s.CARD_TOMBSTONES : {};
@@ -3579,13 +3581,19 @@ const FSRS = {
   init_stab: { 1: 0.5, 2: 1.2, 3: 3.5, 4: 8.0 }
 };
 
-function getMaxInterval() {
+function getMaxInterval(grade = 3, hasRecentMiss = false) {
   if (!EXAM_DATE) return 45;
   const daysLeft = getDaysLeft();
   if (daysLeft <= 1) return 1;
-  // Guarantees every active card is seen at least once in the final 2 weeks before the exam
-  if (daysLeft <= 14) {
+  // In the final 3 days, pull everything to at least 1-2 days out.
+  if (daysLeft <= 3) {
     return Math.max(1, daysLeft - 1);
+  }
+  // Keep weak/hesitant cards inside the final 2-week window, but let strong
+  // confident recalls (grade 3/4 with no recent miss) keep normal spacing.
+  if (daysLeft <= 14) {
+    if (hasRecentMiss || grade < 3) return Math.max(1, daysLeft - 1);
+    return Math.max(grade === 4 ? 5 : 3, Math.min(daysLeft, 14));
   }
   return Math.max(1, Math.min(daysLeft - 14, 45));
 }
@@ -3736,10 +3744,15 @@ function sr(q, isCorrect, confidence = 3, timeTakenMs = 10000) {
       v.leech = true;
     }
   } else {
+    const hadMissBefore = (v.missCount || 0) > 0;
     v.missCount = 0;
     delete v.confWrongRetest;
-    const intervalDays = Math.round(v.stab * Math.log(FSRS.target_r) / Math.log(0.9));
-    v.d = today() + Math.max(1, Math.min(intervalDays, getMaxInterval()));
+    let intervalDays = Math.round(v.stab * Math.log(FSRS.target_r) / Math.log(0.9));
+    // Prevent a recovered miss (tiny stability) from bouncing right back tomorrow
+    // when the user answers confidently.
+    if (grade === 4) intervalDays = Math.max(intervalDays, 5);
+    else if (grade === 3) intervalDays = Math.max(intervalDays, 3);
+    v.d = today() + Math.max(1, Math.min(intervalDays, getMaxInterval(grade, hadMissBefore)));
   }
 }
 
@@ -4928,7 +4941,7 @@ function deleteQuestionByN(n) {
 // Tombstone deletion so reloads and cloud merges cannot restore the question; linked flashcards remain independent.
 function deleteQuestionByQ(q) {
   if (!q) return;
-  if (!confirm('Delete this MCQ? Linked flashcards will be kept and will show as missing their source. This cannot be undone from history.')) return;
+  if (!confirm('Delete this MCQ? It will never appear in practice or mocks again, but a read-only copy will stay in Settings → Archive → Deleted. Linked flashcards will be kept.')) return;
   const uid = ensureQuestionUid(q);
   const oldQk = qk(q);
   const removedNs = new Set();
@@ -4984,7 +4997,21 @@ function deleteQuestionByQ(q) {
   removedNs.forEach(n => { delete R[n]; delete W[n]; });
   delete V[oldQk];
   delete QOV[oldQk];
-  QDELETED[uid] = Date.now();
+  const deletedAt = Date.now();
+  QDELETED[uid] = deletedAt;
+  QDELETED_ITEMS[uid] = {
+    uid,
+    q: q.q || '',
+    o: Array.isArray(q.o) ? q.o.slice() : [],
+    a: Number.isInteger(q.a) ? q.a : null,
+    e: q.e || '',
+    s: q.s || '',
+    u: q.u || '',
+    topic_id: q.topic_id || '',
+    level: effLevel(q),
+    code: Array.isArray(q.code) ? q.code.slice() : (q.code || null),
+    deletedAt
+  };
   delete QEDITS[uid];
   invalidateQuestionCaches();
   if (removedSession) P = Math.min(Math.max(0, P - removedBeforeP), Math.max(0, Q.length - 1));
@@ -7448,10 +7475,11 @@ function getConceptGapsList(limit = 5) {
       }
     }
 
-    // Prioritize Tier A and B subjects
+    // Prioritize Tier A and B subjects, with a gentle syllabus-level bonus (L0 before L3)
     const tier = subjectTier(q.s);
     if (tier === 'A') score += 15;
     else if (tier === 'B') score += 10;
+    score += (3 - effLevel(q)) * 5;
 
     if (score > 0) {
       candidates.push({ q, k, uid: questionUid(q) || k, v, score, reason, type, tier });
@@ -8509,22 +8537,32 @@ function buildRevisionSession(limit = 12) {
     return q ? qk(q) : null;
   }).filter(Boolean));
 
+  const t = today();
+  const nowMs = Date.now();
   const candidates = [...questions.entries()]
     .map(([key, item]) => {
       if (!practiceQueueEligible(item.q)) return null;
       if (wasAnsweredToday(item.q, doneToday)) return null;
-      const history = V[key] && Array.isArray(V[key].history) ? V[key].history : [];
+      const v = V[key];
+      const history = v && Array.isArray(v.history) ? v.history : [];
       if (!history.length) return null;
       const correct = history.filter(h => h.ok).length;
       const subject = subjectData[canonSubj(item.q.s)];
       const subjectAccuracy = subject && subject.c + subject.w + subject.k
         ? subject.c / (subject.c + subject.w + subject.k)
         : 1;
+      const pInfo = duePriorityInfo(item.q, v || {}, t, nowMs);
+      const tier = subjectTier(item.q.s);
+      const tierRank = tier === 'A' ? 0 : tier === 'B' ? 1 : 2;
       return {
         key: item.key,
         q: item.q,
         due: due.has(key),
-        missed: currentMisses.has(key) || (V[key].missCount || 0) > 0,
+        prio: pInfo.prio,
+        lvl: pInfo.lvl,
+        tierRank,
+        isLeech: !!(v && v.missCount >= 3),
+        missed: currentMisses.has(key) || (v && (v.missCount || 0) > 0),
         subjectAccuracy,
         accuracy: correct / history.length,
         lastAttempt: history[history.length - 1].t || 0
@@ -8540,13 +8578,26 @@ function buildRevisionSession(limit = 12) {
   candidates
     .sort((a, b) =>
       Number(b.due) - Number(a.due) ||
-      Number(b.missed) - Number(a.missed) ||
+      b.prio - a.prio ||
+      a.tierRank - b.tierRank ||
+      a.lvl - b.lvl ||
       a.subjectAccuracy - b.subjectAccuracy ||
       a.accuracy - b.accuracy ||
       a.lastAttempt - b.lastAttempt
     );
 
-  return groupQuestionBlocks(candidates.slice(0, limit).map(item => item.key));
+  // Cap leeches at 3 per session so stuck items don't crowd out other high-value reviews.
+  const picked = [];
+  let leechCount = 0;
+  for (const item of candidates) {
+    if (picked.length >= limit) break;
+    if (item.isLeech) {
+      if (leechCount >= 3) continue;
+      leechCount++;
+    }
+    picked.push(item.key);
+  }
+  return groupQuestionBlocks(picked);
 }
 
 function startCommuteQuick() {
@@ -11605,7 +11656,7 @@ function compact() {
     ...(SETBANK !== null && SETI >= 0 ? { bankId: SETBANK, bi: SETI } : {}),
     errs: D.filter(q => R[q.n] === 'w' || R[q.n] === 's').map(q => ({
       n: q.n, id: q.id, _sid: q._sid, uid: questionUid(q), u: q.u, s: q.s, q: q.q, code: q.code, o: q.o, a: q.a, e: q.e,
-      p: W[q.n] ?? -1, r: R[q.n], fx: 0, quick: effQuick(q), level: effLevel(q), _orig: q._orig
+      p: W[q.n] ?? -1, ch: W[q.n] ?? -1, r: R[q.n], fx: 0, quick: effQuick(q), level: effLevel(q), _orig: q._orig
     }))
   };
 }
@@ -11874,10 +11925,11 @@ function exportLog(copy) {
       const q = findQuestionByRecord(rec);
       if (!q) return;
       const id = questionUid(q) || recordIdentity(rec) || qk(q);
-      const isSkip = rec.ch < 0 || rec.skipped || rec.ch === -2;
+      const isSkipKnown = rec.ch === -2 || rec.skipKnown === true;
+      const isSkip = !isSkipKnown && (rec.ch === -1 || rec.skipped === true || (Number.isInteger(rec.ch) && rec.ch < 0));
       if (isSkip) {
         addResult(q, 's', 'log', rec.cf, id, rec, ts);
-      } else if (rec.ok === false) {
+      } else if (!isSkipKnown && rec.ok === false) {
         addResult(q, 'w', 'log', rec.cf, id, rec, ts);
       }
       if (!isSkip && (rec.cf === 1 || rec.cf === 2)) addResult(q, 'ug', 'log', rec.cf, id, rec, ts);
@@ -11907,7 +11959,16 @@ function exportLog(copy) {
     }
   });
   
-  const unique = [...worstByIdentity.values()];
+  const unique = [...worstByIdentity.values()].filter(r => {
+    const latest = latestRecordByIdentity.get(r.identity);
+    if (!latest) return true;
+    const latestTs = recordTs(latest);
+    const latestIsSkip = latest.ch === -1 || latest.skipped === true;
+    const latestIsResolved = latest.ok === true && latest.cf === 3 && !latestIsSkip && latest.ch !== -2 && !latest.skipKnown;
+    // Drop historical errors/skips once a newer confident correct answer resolves the question.
+    if (latestIsResolved && latestTs >= (r.ts || 0)) return false;
+    return true;
+  });
 
   function questionStudyMetadata(q) {
     const subjectName = canonSubj(q && q.s);
@@ -12023,9 +12084,14 @@ function exportLog(copy) {
       const meta = questionStudyMetadata(q);
       const rec = r.rec || {};
       const answer = q && Array.isArray(q.o) && q.a != null ? `${'ABCD'[q.a]}) ${q.o[q.a]}` : 'Unavailable';
-      const chosen = Number.isInteger(rec.ch) && rec.ch >= 0 && Array.isArray(q.o) && q.o[rec.ch] != null
-        ? `${'ABCD'[rec.ch]}) ${q.o[rec.ch]}`
-        : 'Unavailable';
+      const chosenIdx = Number.isInteger(rec.ch) ? rec.ch : (Number.isInteger(rec.p) ? rec.p : null);
+      const chosen = chosenIdx != null && chosenIdx >= 0 && Array.isArray(q.o) && q.o[chosenIdx] != null
+        ? `${'ABCD'[chosenIdx]}) ${q.o[chosenIdx]}`
+        : (chosenIdx === -2 || rec.skipKnown === true)
+          ? 'Skipped (marked known)'
+          : (chosenIdx === -1 || rec.skipped === true)
+            ? 'Don\'t know / Skipped'
+            : 'Unavailable';
       const questionLevel = Number.isInteger(rec.lvl) ? rec.lvl : (Number.isInteger(rec.level) ? rec.level : effLevel(q));
       const target = Math.round(subjectTarget(meta.subjectName) * 100);
       const topicMetadata = meta.topic
@@ -12190,17 +12256,54 @@ function archiveQuestionBadges(q) {
 function renderSettingsArchiveContentHTML() {
   const groups = excludedQuestionGroups();
   const all = practiceScopeExcludedQuestions();
+  const deletedItemsMap = (QDELETED_ITEMS && typeof QDELETED_ITEMS === 'object') ? QDELETED_ITEMS : {};
+  const deletedEntries = Object.values(deletedItemsMap)
+    .filter(item => item && typeof item === 'object')
+    .sort((a, b) => (Number(b.deletedAt) || 0) - (Number(a.deletedAt) || 0));
+  const deletedCount = Object.keys(QDELETED || {}).length;
   const filters = [
     ['all', 'All', all.length],
     ['outOfScope', 'Out of scope', groups.outOfScope.length],
     ['tooHard', 'Too hard', groups.tooHard.length],
     ['cold', 'Cold', groups.cold.length],
     ['quarantined', 'Quarantined', groups.quarantined.length],
-    ['l3', 'Level 3', groups.l3.length]
+    ['l3', 'Level 3', groups.l3.length],
+    ['deleted', 'Deleted', deletedCount]
   ];
+  if (ARCHIVE_FILTER === 'deleted') {
+    const shownDeleted = deletedEntries.slice(0, 200);
+    const legacyTombstones = Math.max(0, deletedCount - deletedEntries.length);
+    const deletedRows = shownDeleted.map(item => {
+      const ansIdx = Number.isInteger(item.a) ? item.a : -1;
+      const ansText = ansIdx >= 0 && Array.isArray(item.o) && item.o[ansIdx] != null
+        ? `${'ABCD'[ansIdx] || (ansIdx + 1)}) ${item.o[ansIdx]}`
+        : 'Unavailable';
+      const deletedWhen = item.deletedAt ? new Date(item.deletedAt).toLocaleString() : 'Unknown date';
+      return `
+        <div style="border:1px solid var(--bd);border-radius:10px;padding:10px;background:var(--card)">
+          <div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
+            <div class="mu sm"><b>${esc(item.s || 'Unknown subject')}</b>${item.u ? ` · ${esc(item.u)}` : ''} · <span class="chip" style="font-size:10px">L${Number.isInteger(item.level) ? item.level : 0}</span> <span class="chip c-no" style="font-size:10px">Deleted</span></div>
+            <span class="mu sm">${esc(deletedWhen)}</span>
+          </div>
+          <div style="margin-top:6px">${esc(item.q || '(no stem text)')}</div>
+          <div class="mu sm" style="margin-top:6px"><b>Correct:</b> ${esc(ansText)}</div>
+          ${item.e ? `<div class="mu sm" style="margin-top:4px">${esc(String(item.e).slice(0, 280))}${String(item.e).length > 280 ? '…' : ''}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+    return `
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">
+        ${filters.map(([key, label, count]) =>
+          `<button class="sm ${ARCHIVE_FILTER === key ? 'p' : ''}" onclick="setArchiveFilter('${key}')">${label} (${count})</button>`
+        ).join('')}
+      </div>
+      <p class="mu sm" style="margin:10px 0 0">${deletedEntries.length} saved deleted question(s)${shownDeleted.length < deletedEntries.length ? ` · showing first ${shownDeleted.length}` : ''}. These never appear in practice, mocks, or drills.</p>
+      ${legacyTombstones ? `<p class="mu sm" style="margin:4px 0 0">${legacyTombstones} older tombstone(s) were deleted before snapshots were enabled and only store their ID.</p>` : ''}
+      ${deletedRows ? `<div style="margin-top:10px;display:grid;gap:8px">${deletedRows}</div>` : '<p class="mu sm">No saved deleted questions yet.</p>'}
+    `;
+  }
   const questions = archiveQuestionsForFilter(ARCHIVE_FILTER);
   const shown = questions.slice(0, 200);
-  const deletedCount = Object.keys(QDELETED || {}).length;
   const rows = shown.map(q => {
     const id = String(questionUid(q) || qk(q));
     const idJson = esc(JSON.stringify(id));
@@ -12238,7 +12341,7 @@ function renderSettingsArchiveContentHTML() {
       <button class="sm p" onclick="startArchivedFilterReview()" ${questions.length ? '' : 'disabled'}>Review filtered (${questions.length})</button>
     </div>
     ${rows ? `<div style="margin-top:10px;display:grid;gap:8px">${rows}</div>` : '<p class="mu sm">No questions in this view.</p>'}
-    ${deletedCount ? `<p class="mu sm">Deleted tombstones: ${deletedCount}. Deleted questions were removed from banks and cannot be previewed or restored here.</p>` : ''}
+    ${deletedCount ? `<p class="mu sm">Deleted questions: ${deletedCount} — open the <b>Deleted</b> tab above to view saved snapshots.</p>` : ''}
   `;
 }
 
@@ -12715,7 +12818,7 @@ function saveSettings() {
 // Initialization
 window.AppState = {
   // Keep D available to cloud sync; local saves omit it only when BANKS can rebuild it.
-  get: () => ({ D, R, W, Q, QRESULTS, P, S, A, L, V, BANKS, SETBANK, SETI, EXAM_DATE, lastBackup, lastFreshSetDay, gemVars, todayMins, QOV, QEDITS, QDELETED, CARDS, CARD_TOMBSTONES, RESOURCE_MARKS, FIX_DAYS, GAP_DONE_TODAY: normalizeGapDoneToday(GAP_DONE_TODAY), DIAGNOSTIC_DONE, QUIET_MODE, PB_MOCK_SCORE, WEEKLY_MOCK: (WEEKLY_MOCK && typeof WEEKLY_MOCK === 'object') ? WEEKLY_MOCK : {}, COLD_QS: (COLD_QS && typeof COLD_QS === 'object') ? COLD_QS : {}, CODE_TRACE: normalizeCodeTrace(CODE_TRACE), schemaVer: SCHEMA_VER }),
+  get: () => ({ D, R, W, Q, QRESULTS, P, S, A, L, V, BANKS, SETBANK, SETI, EXAM_DATE, lastBackup, lastFreshSetDay, gemVars, todayMins, QOV, QEDITS, QDELETED, QDELETED_ITEMS, CARDS, CARD_TOMBSTONES, RESOURCE_MARKS, FIX_DAYS, GAP_DONE_TODAY: normalizeGapDoneToday(GAP_DONE_TODAY), DIAGNOSTIC_DONE, QUIET_MODE, PB_MOCK_SCORE, WEEKLY_MOCK: (WEEKLY_MOCK && typeof WEEKLY_MOCK === 'object') ? WEEKLY_MOCK : {}, COLD_QS: (COLD_QS && typeof COLD_QS === 'object') ? COLD_QS : {}, CODE_TRACE: normalizeCodeTrace(CODE_TRACE), schemaVer: SCHEMA_VER }),
   apply: (s, opts = {}) => {
     const wasQ = (typeof view !== 'undefined' && view === 'q');
     const currentView = typeof view !== 'undefined' ? view : 'home';
@@ -12739,6 +12842,7 @@ window.AppState = {
     QOV = (s.QOV && typeof s.QOV === 'object') ? s.QOV : {};
     QEDITS = (s.QEDITS && typeof s.QEDITS === 'object' && !Array.isArray(s.QEDITS)) ? s.QEDITS : {};
     QDELETED = (s.QDELETED && typeof s.QDELETED === 'object' && !Array.isArray(s.QDELETED)) ? s.QDELETED : {};
+    QDELETED_ITEMS = (s.QDELETED_ITEMS && typeof s.QDELETED_ITEMS === 'object' && !Array.isArray(s.QDELETED_ITEMS)) ? s.QDELETED_ITEMS : {};
     CARDS = Array.isArray(s.CARDS) ? s.CARDS : storeGetJson('bitmcq_cards', []);
     CARD_TOMBSTONES = (s.CARD_TOMBSTONES && typeof s.CARD_TOMBSTONES === 'object' && !Array.isArray(s.CARD_TOMBSTONES)) ? s.CARD_TOMBSTONES : {};
     pruneCardTombstones();
