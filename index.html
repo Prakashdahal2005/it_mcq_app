@@ -1381,6 +1381,7 @@ let QOV = {};
 let QEDITS = {};
 let QDELETED = {};
 let QDELETED_ITEMS = {};
+let QAUDIT = {};
 let gemLast = 0;
 let genInProgress = false;
 let GEM_KEY = '';
@@ -1645,7 +1646,7 @@ function save() {
     const snapshot = JSON.parse(JSON.stringify({
       schemaVer: SCHEMA_VER,
       ...(hasBankBackedActiveSet() ? {} : { D }),
-      R, W, Q, QRESULTS, P, S, A: serializeArchivedAttempts(), L, V: serializeV(), BANKS, SETBANK, SETI, EXAM_DATE, lastBackup, lastFreshSetDay, gemVars, todayMins, QOV, QEDITS, QDELETED, QDELETED_ITEMS,
+      R, W, Q, QRESULTS, P, S, A: serializeArchivedAttempts(), L, V: serializeV(), BANKS, SETBANK, SETI, EXAM_DATE, lastBackup, lastFreshSetDay, gemVars, todayMins, QOV, QEDITS, QDELETED, QDELETED_ITEMS, QAUDIT,
       CARDS, CARD_TOMBSTONES, RESOURCE_MARKS, FIX_DAYS, GAP_DONE_TODAY: normalizeGapDoneToday(GAP_DONE_TODAY), DIAGNOSTIC_DONE, QUIET_MODE, PB_MOCK_SCORE, COLD_QS, WEEKLY_MOCK,
       CODE_TRACE: normalizeCodeTrace(CODE_TRACE)
     }));
@@ -1736,6 +1737,7 @@ function load() {
       QEDITS = (s.QEDITS && typeof s.QEDITS === 'object' && !Array.isArray(s.QEDITS)) ? s.QEDITS : {};
       QDELETED = (s.QDELETED && typeof s.QDELETED === 'object' && !Array.isArray(s.QDELETED)) ? s.QDELETED : {};
       QDELETED_ITEMS = (s.QDELETED_ITEMS && typeof s.QDELETED_ITEMS === 'object' && !Array.isArray(s.QDELETED_ITEMS)) ? s.QDELETED_ITEMS : {};
+      QAUDIT = normalizeQAudit(s.QAUDIT);
       recallFirst = true;
       CARDS = Array.isArray(s.CARDS) ? s.CARDS : storeGetJson('bitmcq_cards', []);
       CARD_TOMBSTONES = (s.CARD_TOMBSTONES && typeof s.CARD_TOMBSTONES === 'object' && !Array.isArray(s.CARD_TOMBSTONES)) ? s.CARD_TOMBSTONES : {};
@@ -4447,6 +4449,7 @@ function generateLocalFamilyVariant(rawQ) {
     date: Date.now()
   };
   vRec._useOriginal = false;
+  recordQuestionAudit(rawQ, 'variant', vRec._variant, { source: 'calc_family', fam_id: gen.fam_id || '' });
   save();
   return vRec._variant;
 }
@@ -4846,6 +4849,7 @@ function saveQuestionEditor() {
       editedAt: Date.now()
     });
     vRec._useOriginal = false;
+    recordQuestionAudit(target, 'variant_edit', vRec._variant);
     for (let i = 0; i < sessionHistory.length; i++) {
       if (sessionHistory[i] && sessionHistory[i].qKey === oldQk) sessionHistory[i] = null;
     }
@@ -4873,6 +4877,7 @@ function saveQuestionEditor() {
   const quickProbe = { ...target, ...patch };
   delete quickProbe.quick;
   patch.quick = isQuickQuestion(quickProbe);
+  recordQuestionAudit(target, 'edit', { ...target, ...patch });
   QEDITS[stableUid] = { ...(QEDITS[stableUid] || {}), ...patch };
   updateQuestionCopies(stableUid, { ...patch, _sid: stableUid });
   const newQk = qk(target);
@@ -4945,12 +4950,128 @@ function deleteQuestionByN(n) {
   if (q) deleteQuestionByQ(q);
 }
 
+// Per-question audit history (local IndexedDB + backup import/export only; cloud-sync is unused).
+function normalizeQAudit(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out = {};
+  Object.keys(raw).forEach(uid => {
+    const entry = raw[uid];
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return;
+    out[uid] = {
+      uid: entry.uid || uid,
+      original: (entry.original && typeof entry.original === 'object') ? entry.original : null,
+      history: Array.isArray(entry.history) ? entry.history.filter(h => h && typeof h === 'object') : [],
+      ...(entry.deleted && typeof entry.deleted === 'object' ? { deleted: entry.deleted } : {})
+    };
+  });
+  return out;
+}
+
+function qAuditSnapshot(qObj) {
+  if (!qObj || typeof qObj !== 'object') return null;
+  return {
+    q: qObj.q || '',
+    o: Array.isArray(qObj.o) ? qObj.o.slice() : [],
+    a: Number.isInteger(qObj.a) ? qObj.a : null,
+    e: qObj.e || '',
+    s: qObj.s || '',
+    u: qObj.u || '',
+    topic_id: qObj.topic_id || '',
+    code: Array.isArray(qObj.code) ? qObj.code.slice() : (qObj.code || null)
+  };
+}
+
+function recordQuestionAudit(q, type, nextObj, meta = {}) {
+  try {
+    if (!q || typeof q !== 'object') return;
+    const uid = ensureQuestionUid(q);
+    if (!uid) return;
+    const now = Date.now();
+    const rec = QAUDIT[uid] || (QAUDIT[uid] = {
+      uid,
+      original: { ...qAuditSnapshot(q), capturedAt: now },
+      history: []
+    });
+    if (!rec.original) rec.original = { ...qAuditSnapshot(q), capturedAt: now };
+    if (!Array.isArray(rec.history)) rec.history = [];
+    const nextSnap = qAuditSnapshot(nextObj || q);
+    rec.history.push({
+      type: String(type || 'update'),
+      at: now,
+      ...nextSnap,
+      ...(meta && typeof meta === 'object' ? meta : {})
+    });
+  } catch (e) {
+    console.warn('recordQuestionAudit failed:', e);
+  }
+}
+
+function mergeQAudit(localAudit, remoteAudit) {
+  const a = normalizeQAudit(localAudit);
+  const b = normalizeQAudit(remoteAudit);
+  const out = {};
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  keys.forEach(uid => {
+    const la = a[uid];
+    const rb = b[uid];
+    if (!la) { out[uid] = rb; return; }
+    if (!rb) { out[uid] = la; return; }
+    const orig = (la.original && rb.original)
+      ? ((la.original.capturedAt || Infinity) <= (rb.original.capturedAt || Infinity) ? la.original : rb.original)
+      : (la.original || rb.original || null);
+    const seen = new Set();
+    const history = [];
+    [...(la.history || []), ...(rb.history || [])]
+      .sort((x, y) => (x.at || 0) - (y.at || 0))
+      .forEach(item => {
+        const sig = `${item.type || ''}|${item.at || 0}|${String(item.q || '').slice(0, 120)}`;
+        if (seen.has(sig)) return;
+        seen.add(sig);
+        history.push(item);
+      });
+    const deleted = (la.deleted && rb.deleted)
+      ? ((la.deleted.at || 0) >= (rb.deleted.at || 0) ? la.deleted : rb.deleted)
+      : (la.deleted || rb.deleted || null);
+    out[uid] = { uid, original: orig, history, ...(deleted ? { deleted } : {}) };
+  });
+  return out;
+}
+
+function exportQuestionAuditLog() {
+  const entries = Object.values(normalizeQAudit(QAUDIT));
+  const payload = {
+    format: 'it-mcq-question-audit',
+    schemaVersion: 1,
+    exportedAt: new Date().toISOString(),
+    count: entries.length,
+    audit: QAUDIT,
+    deletedItems: QDELETED_ITEMS
+  };
+  saveFile('bitmcq-question-audit.json', JSON.stringify(payload, null, 2), 'application/json');
+  showToast(`Exported audit history for ${entries.length} question(s).`, 'success');
+}
+
 // Tombstone deletion so reloads and cloud merges cannot restore the question; linked flashcards remain independent.
 function deleteQuestionByQ(q) {
   if (!q) return;
   if (!confirm('Delete this MCQ? It will never appear in practice or mocks again, but a read-only copy will stay in Settings → Archive → Deleted. Linked flashcards will be kept.')) return;
   const uid = ensureQuestionUid(q);
   const oldQk = qk(q);
+  const vBefore = V[oldQk] || null;
+  const lastHist = vBefore && Array.isArray(vBefore.history) && vBefore.history.length
+    ? vBefore.history[vBefore.history.length - 1]
+    : null;
+  const preDeleteStats = vBefore ? {
+    missCount: vBefore.missCount || 0,
+    lapses: vBefore.lapses || 0,
+    stab: typeof vBefore.stab === 'number' ? vBefore.stab : null,
+    d: typeof vBefore.d === 'number' ? vBefore.d : null,
+    historyLen: Array.isArray(vBefore.history) ? vBefore.history.length : 0,
+    lastOk: lastHist ? !!lastHist.ok : null,
+    lastCf: lastHist && lastHist.cf != null ? lastHist.cf : null,
+    lastAt: lastHist && lastHist.t ? lastHist.t : null
+  } : null;
+  const activeVariantSnap = vBefore && vBefore._variant ? qAuditSnapshot(vBefore._variant) : null;
   const removedNs = new Set();
   const matches = item => !!item && (questionUid(item) === uid || qk(item) === oldQk);
   const collect = arr => {
@@ -5005,6 +5126,17 @@ function deleteQuestionByQ(q) {
   delete V[oldQk];
   delete QOV[oldQk];
   const deletedAt = Date.now();
+  recordQuestionAudit(q, 'delete', q, {
+    ...(preDeleteStats ? { stats: preDeleteStats } : {}),
+    ...(activeVariantSnap ? { activeVariant: activeVariantSnap } : {})
+  });
+  if (QAUDIT[uid]) {
+    QAUDIT[uid].deleted = {
+      at: deletedAt,
+      ...(preDeleteStats ? { stats: preDeleteStats } : {}),
+      ...(activeVariantSnap ? { activeVariant: activeVariantSnap } : {})
+    };
+  }
   QDELETED[uid] = deletedAt;
   QDELETED_ITEMS[uid] = {
     uid,
@@ -5017,7 +5149,10 @@ function deleteQuestionByQ(q) {
     topic_id: q.topic_id || '',
     level: effLevel(q),
     code: Array.isArray(q.code) ? q.code.slice() : (q.code || null),
-    deletedAt
+    deletedAt,
+    ...(QAUDIT[uid] && QAUDIT[uid].original ? { original: QAUDIT[uid].original } : {}),
+    ...(preDeleteStats ? { stats: preDeleteStats } : {}),
+    ...(activeVariantSnap ? { activeVariant: activeVariantSnap } : {})
   };
   delete QEDITS[uid];
   invalidateQuestionCaches();
@@ -10476,6 +10611,8 @@ async function rewriteQuestionWithGemini(targetQ, opts = {}) {
       date: Date.now()
     };
     vRec._useOriginal = false;
+    const auditType = isCorrection ? 'correction' : (isSharpen ? 'sharpen' : (isCold ? 'sibling' : 'variant'));
+    recordQuestionAudit(targetQ, auditType, vRec._variant, { modelUsed: genResult.modelUsed || '' });
     save();
 
     if (!opts.background) {
@@ -11758,6 +11895,8 @@ function restore(f) {
         preferRemoteActive: true,
         preferRemoteQuestions: true
       });
+      // Merge local-only question audit history without modifying cloud-sync.js.
+      merged.appState.QAUDIT = mergeQAudit(local.QAUDIT, x.QAUDIT);
       restoredFromBackup = true;
       defaultBankFetchSeq++;
       loadMode = 0;
@@ -12608,6 +12747,7 @@ function renderSettingsArchiveHTML() {
         <label class="mu sm" style="display:flex;gap:5px;align-items:center;cursor:pointer">
           <input type="checkbox" ${INCLUDE_TOO_HARD ? 'checked' : ''} onchange="setPracticeScopePref('tooHard', this.checked)"> Include too-hard
         </label>
+        <button class="sm" onclick="exportQuestionAuditLog()" title="Export original, edited, sharpened, variant, and deleted MCQ snapshots">🧾 Export Audit Log (${Object.keys(QAUDIT || {}).length})</button>
       </div>
       <div id="settings-archive">${renderSettingsArchiveContentHTML()}</div>
     </div>
@@ -12884,7 +13024,7 @@ function saveSettings() {
 // Initialization
 window.AppState = {
   // Keep D available to cloud sync; local saves omit it only when BANKS can rebuild it.
-  get: () => ({ D, R, W, Q, QRESULTS, P, S, A, L, V, BANKS, SETBANK, SETI, EXAM_DATE, lastBackup, lastFreshSetDay, gemVars, todayMins, QOV, QEDITS, QDELETED, QDELETED_ITEMS, CARDS, CARD_TOMBSTONES, RESOURCE_MARKS, FIX_DAYS, GAP_DONE_TODAY: normalizeGapDoneToday(GAP_DONE_TODAY), DIAGNOSTIC_DONE, QUIET_MODE, PB_MOCK_SCORE, WEEKLY_MOCK: (WEEKLY_MOCK && typeof WEEKLY_MOCK === 'object') ? WEEKLY_MOCK : {}, COLD_QS: (COLD_QS && typeof COLD_QS === 'object') ? COLD_QS : {}, CODE_TRACE: normalizeCodeTrace(CODE_TRACE), schemaVer: SCHEMA_VER }),
+  get: () => ({ D, R, W, Q, QRESULTS, P, S, A, L, V, BANKS, SETBANK, SETI, EXAM_DATE, lastBackup, lastFreshSetDay, gemVars, todayMins, QOV, QEDITS, QDELETED, QDELETED_ITEMS, QAUDIT, CARDS, CARD_TOMBSTONES, RESOURCE_MARKS, FIX_DAYS, GAP_DONE_TODAY: normalizeGapDoneToday(GAP_DONE_TODAY), DIAGNOSTIC_DONE, QUIET_MODE, PB_MOCK_SCORE, WEEKLY_MOCK: (WEEKLY_MOCK && typeof WEEKLY_MOCK === 'object') ? WEEKLY_MOCK : {}, COLD_QS: (COLD_QS && typeof COLD_QS === 'object') ? COLD_QS : {}, CODE_TRACE: normalizeCodeTrace(CODE_TRACE), schemaVer: SCHEMA_VER }),
   apply: (s, opts = {}) => {
     const wasQ = (typeof view !== 'undefined' && view === 'q');
     const currentView = typeof view !== 'undefined' ? view : 'home';
@@ -12909,6 +13049,7 @@ window.AppState = {
     QEDITS = (s.QEDITS && typeof s.QEDITS === 'object' && !Array.isArray(s.QEDITS)) ? s.QEDITS : {};
     QDELETED = (s.QDELETED && typeof s.QDELETED === 'object' && !Array.isArray(s.QDELETED)) ? s.QDELETED : {};
     QDELETED_ITEMS = (s.QDELETED_ITEMS && typeof s.QDELETED_ITEMS === 'object' && !Array.isArray(s.QDELETED_ITEMS)) ? s.QDELETED_ITEMS : {};
+    QAUDIT = normalizeQAudit(s.QAUDIT);
     CARDS = Array.isArray(s.CARDS) ? s.CARDS : storeGetJson('bitmcq_cards', []);
     CARD_TOMBSTONES = (s.CARD_TOMBSTONES && typeof s.CARD_TOMBSTONES === 'object' && !Array.isArray(s.CARD_TOMBSTONES)) ? s.CARD_TOMBSTONES : {};
     pruneCardTombstones();
