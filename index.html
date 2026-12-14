@@ -5178,14 +5178,12 @@ async function drainBackgroundQuestionAiQueue() {
         delayNext = 4000;
       } else {
         if (V[k]) delete V[k]._sharpenQueued;
-        setQuestionColdState(job.q, true);
         save();
-        console.warn(`Background sharpen failed after 3 attempts for ${job.key}; marked cold:`, err);
-        showToast(`🧊 Q${job.q.n != null ? job.q.n : ''} could not be sharpened after 3 attempts; marked cold so it won't appear in practice.`, 'warn');
+        console.warn(`Background sharpen failed after 3 attempts for ${job.key}; leaving cold mark untouched:`, err);
+        showToast(`⚠️ Q${job.q.n != null ? job.q.n : ''} could not be sharpened after 3 attempts. Original question kept unchanged.`, 'warn');
         const isCurrentActiveView = typeof view !== 'undefined' && view === 'q';
         const currentRaw = isCurrentActiveView ? ((CURRENT_Q && CURRENT_Q.origQ) ? CURRENT_Q.origQ : (typeof byN === 'function' && typeof P === 'number' && Q && Q[P] != null ? byN(Q[P]) : null)) : null;
         if (isCurrentActiveView && currentRaw && (questionUid(currentRaw) || qk(currentRaw)) === (questionUid(job.q) || qk(job.q))) {
-          updateColdButtonUI(job.q);
           updateSharpenButtonUI(job.q);
         }
       }
@@ -11809,6 +11807,7 @@ function exportUI() {
       <select id="xs" style="flex:1;min-width:200px">
         <option value="all">All Categories: Mistakes + Skipped + Unsure/Guessed</option>
         <option value="study">Study Pack: Errors + Weak Syllabus Concepts</option>
+        <option value="rescue">Error Rescue (Active Concept Gaps)</option>
         <option value="w">Mistakes Only</option>
         <option value="s">Skipped Only</option>
         <option value="ug">Unsure & Guessed (Confidence 1 & 2)</option>
@@ -11845,8 +11844,12 @@ function exportLog(copy) {
   if (!checkpoint || typeof checkpoint !== 'object') checkpoint = { lastAt: 0, lastTs: 0 };
 
   let cutoff = 0;
-  let rangeLabel = scope === 'unseen' ? 'All unseen questions in active practice scope' : 'All history';
-  if (scope !== 'unseen') {
+  let rangeLabel = scope === 'unseen'
+    ? 'All unseen questions in active practice scope'
+    : scope === 'rescue'
+      ? 'Active Error Rescue queue (excluding today\'s resolved/attempted)'
+      : 'All history';
+  if (scope !== 'unseen' && scope !== 'rescue') {
     if (rangeMode === 'since') {
       cutoff = Math.max(Number(checkpoint.lastTs) || 0, Number(checkpoint.lastAt) || 0);
       rangeLabel = cutoff ? `Since last ${scope === 'weak' ? 'weak-topics' : 'export'} on ${new Date(cutoff).toLocaleString()}` : 'All history (no prior export for this category)';
@@ -11860,9 +11863,11 @@ function exportLog(copy) {
     ? `# Study Pack - ${todayStr}`
     : scope === 'weak'
       ? `# Weak Topics - ${todayStr}`
-      : scope === 'unseen'
-        ? `# Unseen Questions - ${todayStr}`
-        : `# Recall Error Log - ${todayStr}`) +
+      : scope === 'rescue'
+        ? `# Error Rescue Queue - ${todayStr}`
+        : scope === 'unseen'
+          ? `# Unseen Questions - ${todayStr}`
+          : `# Recall Error Log - ${todayStr}`) +
     `\nRange: ${rangeLabel}\n\n`;
   const results = [];
   const latestRecordByIdentity = new Map();
@@ -12027,8 +12032,48 @@ function exportLog(copy) {
   const unseenQuestions = scope === 'unseen'
     ? bankQuestionPool().filter(q => practiceQueueEligible(q) && !hasPracticeAttempt(q, latestPracticeRecordMap()))
     : [];
+  const rescueItems = scope === 'rescue'
+    ? getConceptGapsList(Infinity)
+    : [];
 
-  if (scope === 'unseen') {
+  if (scope === 'rescue') {
+    text += `## Active Concept Gaps (${rescueItems.length})\n\n`;
+    if (!rescueItems.length) {
+      text += 'No active Error Rescue concepts are available right now.\n\n';
+    } else {
+      rescueItems.forEach((item, idx) => {
+        const q = item.q;
+        const v = item.v || {};
+        const meta = questionStudyMetadata(q);
+        const questionLevel = effLevel(q);
+        const answer = q && Array.isArray(q.o) && q.a != null ? `${'ABCD'[q.a]}) ${q.o[q.a]}` : 'Unavailable';
+        const topicMetadata = meta.topic
+          ? `Topic: ${meta.topic.name} · Topic level: L${meta.topic.level} · Importance: ${meta.topic.importance}/10 · Type: ${meta.topic.type}\n`
+          : `Topic: Not mapped exactly · ${meta.mapping}\n`;
+        const optionsText = Array.isArray(q.o) && q.o.length
+          ? q.o.map((opt, oi) => `${'ABCD'[oi] || (oi + 1)}) ${opt}`).join('\n') + '\n'
+          : '';
+        const hist = Array.isArray(v.history) ? v.history : [];
+        const last = hist.length ? hist[hist.length - 1] : null;
+        const lastLine = last
+          ? `Last attempt: ${last.ok ? 'Correct' : 'Incorrect'} · Confidence: ${last.cf == null ? 'Unavailable' : `${last.cf}/3`}${last.t ? ` · ${new Date(last.t).toLocaleString()}` : ''}\n`
+          : '';
+        const lapses = v.lapses || 0;
+        const misses = v.missCount || 0;
+        text += `### ${q.n != null ? 'Q' + q.n : `Question ${idx + 1}`} — ${item.reason}\n` +
+          `Subject: ${meta.subjectName} · Tier ${item.tier}` +
+          ` · Unit: ${meta.unitNumber == null ? 'Unmapped' : `U${meta.unitNumber}${meta.unit && meta.unit.name ? ` · ${meta.unit.name}` : ''}`}` +
+          ` · Question level: L${questionLevel} · Priority score: ${item.score}` +
+          `${(lapses || misses) ? ` · Lapses: ${lapses} · Misses: ${misses}` : ''}\n` +
+          topicMetadata +
+          lastLine +
+          `${q.q || ''}\n` +
+          optionsText +
+          `Correct answer: ${answer}\n` +
+          (q.e ? `Explanation: ${q.e}\n` : '') + '\n';
+      });
+    }
+  } else if (scope === 'unseen') {
     text += `## Unseen Questions (${unseenQuestions.length})\n\n`;
     if (!unseenQuestions.length) {
       text += 'No unseen questions remain in the active practice scope.\n\n';
@@ -12188,8 +12233,20 @@ function exportLog(copy) {
       storeSet(ckptKey, { lastAt: nowTs, lastTs: nowTs, scope: scope, range: rangeMode, at: new Date().toISOString() });
     } catch(e){}
     if (m) {
-      const label = scope === 'study' ? 'study pack' : scope === 'weak' ? 'weak topics' : scope === 'unseen' ? 'unseen questions' : 'error log';
-      const count = scope === 'unseen' ? unseenQuestions.length : unique.length + weakConcepts.length;
+      const label = scope === 'study'
+        ? 'study pack'
+        : scope === 'weak'
+          ? 'weak topics'
+          : scope === 'rescue'
+            ? 'error rescue'
+            : scope === 'unseen'
+              ? 'unseen questions'
+              : 'error log';
+      const count = scope === 'unseen'
+        ? unseenQuestions.length
+        : scope === 'rescue'
+          ? rescueItems.length
+          : unique.length + weakConcepts.length;
       m.textContent = `${copy ? 'Copied' : 'Downloaded'} ${label} · ${count} entr${count === 1 ? 'y' : 'ies'}${scope === 'study' ? ` (${unique.length} MCQs + ${weakConcepts.length} concepts)` : ''} · ${rangeLabel}.`;
     }
   };
@@ -12199,9 +12256,11 @@ function exportLog(copy) {
       ? `study-pack-${todayStr}.${isMd ? 'md' : 'txt'}`
       : scope === 'weak'
         ? `weak-topics-${todayStr}.${isMd ? 'md' : 'txt'}`
-        : scope === 'unseen'
-          ? `unseen-questions-${todayStr}.${isMd ? 'md' : 'txt'}`
-          : `recall-error-log-${todayStr}.${isMd ? 'md' : 'txt'}`;
+        : scope === 'rescue'
+          ? `error-rescue-${todayStr}.${isMd ? 'md' : 'txt'}`
+          : scope === 'unseen'
+            ? `unseen-questions-${todayStr}.${isMd ? 'md' : 'txt'}`
+            : `recall-error-log-${todayStr}.${isMd ? 'md' : 'txt'}`;
     saveFile(fname, text, isMd ? 'text/markdown' : 'text/plain');
     finishExport();
   } else if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -12927,7 +12986,7 @@ function resumePendingSharpenJobs() {
     const pool = bankQuestionPool();
     pool.forEach(q => {
       const k = qk(q);
-      if (V[k] && V[k]._sharpenQueued && !effWellMade(q) && !isColdQuestion(q)) {
+      if (V[k] && V[k]._sharpenQueued && !effWellMade(q)) {
         enqueueBackgroundQuestionAi('sharpen', q);
       }
     });
