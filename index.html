@@ -1372,7 +1372,8 @@ let D = null, R = {}, W = {}, Q = [], QRESULTS = [], P = 0, S = 1, A = [], loadM
 let MOCK_D = [];
 let WEEKLY_MOCK = {};
 let sessionHistory = [];
-let EXAM_DATE = '';
+const DEFAULT_EXAM_DATE = '2027-01-09'; // Poush 25, 2083 BS
+let EXAM_DATE = DEFAULT_EXAM_DATE;
 let lastBackup = 0;
 let lastFreshSetDay = null;
 let gemVars = [];
@@ -3567,8 +3568,8 @@ function sessionKeyForQuestion(q) {
 }
 
 function getDaysLeft() {
-  if (!EXAM_DATE) {
-    EXAM_DATE = '2026-10-31';
+  if (!EXAM_DATE || EXAM_DATE === '2026-10-31') {
+    EXAM_DATE = DEFAULT_EXAM_DATE;
     save();
   }
   const examMs = new Date(EXAM_DATE + 'T23:59:59').getTime();
@@ -3581,7 +3582,8 @@ const FSRS = {
   init_stab: { 1: 0.5, 2: 1.2, 3: 3.5, 4: 8.0 }
 };
 
-function getMaxInterval(grade = 3, hasRecentMiss = false) {
+function getMaxInterval(grade = 3, hasRecentMiss = false, opts = {}) {
+  if (opts && opts.ignoreExamDate) return 45;
   if (!EXAM_DATE) return 45;
   const daysLeft = getDaysLeft();
   if (daysLeft <= 1) return 1;
@@ -3681,6 +3683,8 @@ function sr(q, isCorrect, confidence = 3, timeTakenMs = 10000) {
     grade = 3;
   }
 
+  const prevHistoryEntry = v.history.length ? v.history[v.history.length - 1] : null;
+  const prevHistoryTs = prevHistoryEntry && typeof prevHistoryEntry.t === 'number' && prevHistoryEntry.t > 0 ? prevHistoryEntry.t : 0;
   v.history.push({ t: Date.now(), ok: effectiveOk, cf: confidence, tm: Math.round(timeTakenMs / 1000) });
 
   // Cold / Too Easy maintenance tier:
@@ -3717,7 +3721,9 @@ function sr(q, isCorrect, confidence = 3, timeTakenMs = 10000) {
     }
     v.diff = Math.max(1, Math.min(10, 5 - (grade - 3) * 0.4));
   } else {
-    const elapsedDays = Math.max(0.1, today() - (v.d - Math.round(v.stab || 1)));
+    const elapsedDays = prevHistoryTs
+      ? Math.max(0.1, (Date.now() - prevHistoryTs) / DAY_MS)
+      : Math.max(0.1, today() - (v.d - Math.round(v.stab || 1)));
     const retrievability = Math.exp(-elapsedDays / Math.max(0.5, v.stab));
     v.diff = Math.max(1, Math.min(10, (v.diff || 5) - 0.18 * (grade - 3)));
 
@@ -3752,7 +3758,8 @@ function sr(q, isCorrect, confidence = 3, timeTakenMs = 10000) {
     // when the user answers confidently.
     if (grade === 4) intervalDays = Math.max(intervalDays, 5);
     else if (grade === 3) intervalDays = Math.max(intervalDays, 3);
-    v.d = today() + Math.max(1, Math.min(intervalDays, getMaxInterval(grade, hadMissBefore)));
+    const ignoreExamDate = typeof isIndependentSubject === 'function' && isIndependentSubject(q && q.s);
+    v.d = today() + Math.max(1, Math.min(intervalDays, getMaxInterval(grade, hadMissBefore, { ignoreExamDate })));
   }
 }
 
