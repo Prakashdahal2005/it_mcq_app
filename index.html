@@ -8384,7 +8384,7 @@ function home(preserveScroll = false) {
   const codeTraceCount = tracePool.length;
   const codeTraceDue = codeTraceDueQuestions(tracePool).length;
   const showCodeTraceReminder = codeTraceDue > 0 && codeTraceReminderDue();
-  const freshCount = bankQuestionPool().filter(q => practiceQueueEligible(q) && !hasPracticeAttempt(q, latestPractice)).length;
+  const freshCount = bankQuestionPool().filter(q => practiceQueueEligible(q) && !isIndependentSubject(q.s) && !hasPracticeAttempt(q, latestPractice)).length;
   const freshButtonText = `✨ Practice Unseen Questions (${freshCount} available)`;
   const coldQuestionCount = bankQuestionPool().filter(q => isColdQuestion(q) && !isQuestionDeleted(q)).length;
   const outOfScopeQuestionCount = bankQuestionPool().filter(q =>
@@ -8766,7 +8766,7 @@ function startQuickMode() {
   const due = pool.filter(q => dueOrder.has(keyOf(q)))
     .sort((a, b) => dueOrder.get(keyOf(a)) - dueOrder.get(keyOf(b)));
   const dueIds = new Set(due.map(keyOf));
-  const unseen = pool.filter(q => !dueIds.has(keyOf(q)) && !hasPracticeAttempt(q, latestPractice));
+  const unseen = pool.filter(q => !dueIds.has(keyOf(q)) && !isIndependentSubject(q.s) && !hasPracticeAttempt(q, latestPractice));
   const unseenOrdered = pickCoverageQuestions(unseen, unseen.length, calculateUnitCoverage(), {
     maxPerUnit: Math.max(1, unseen.length),
     includeUnmapped: true,
@@ -8812,7 +8812,7 @@ function startFreshSet() {
   const requestedCount = countInput ? parseInt(countInput.value, 10) : 0;
   const latestPractice = latestPracticeRecordMap();
   // Strictly unseen: never attempted, skipped, or don't-know'd
-  const pool = bankQuestionPool().filter(q => practiceQueueEligible(q) && !hasPracticeAttempt(q, latestPractice));
+  const pool = bankQuestionPool().filter(q => practiceQueueEligible(q) && !isIndependentSubject(q.s) && !hasPracticeAttempt(q, latestPractice));
   if (!pool.length) {
     alert('You have attempted every question in the active practice scope at least once. Use Today’s Mission or Due Review to keep things sharp.');
     return;
@@ -12177,7 +12177,7 @@ function exportLog(copy) {
   );
 
   const unseenQuestions = scope === 'unseen'
-    ? bankQuestionPool().filter(q => practiceQueueEligible(q) && !hasPracticeAttempt(q, latestPracticeRecordMap()))
+    ? bankQuestionPool().filter(q => practiceQueueEligible(q) && !isIndependentSubject(q.s) && !hasPracticeAttempt(q, latestPracticeRecordMap()))
     : [];
   const rescueItems = scope === 'rescue'
     ? getConceptGapsList(Infinity)
