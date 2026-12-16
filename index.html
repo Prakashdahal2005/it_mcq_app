@@ -1433,7 +1433,7 @@ let COLD_QS = {}; // uid (or legacy n) -> { cold: boolean, prettyCold?: boolean,
 const COLD_INIT_INTERVAL_DAYS = 30;
 const COLD_MAX_INTERVAL_DAYS = 365;
 const COLD_DUE_SESSION_CAP = 2;
-const PRETTY_COLD_INTERVAL_DAYS = 6;
+const PRETTY_COLD_INTERVAL_DAYS = 5;
 let CODE_TRACE = { lastAt: 0, lastDate: '', snoozedUntil: 0 };
 function normalizeCodeTrace(v) {
   const s = (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
@@ -3750,7 +3750,7 @@ function sr(q, isCorrect, confidence = 3, timeTakenMs = 10000) {
     }
     setQuestionPrettyColdState(q, false, true);
     if (typeof showToast === 'function') {
-      showToast('❄️ Restored from Pretty Cold to normal review.');
+      showToast('❄️ Restored from Pretty Easy to normal review.');
     }
   }
 
@@ -5245,10 +5245,10 @@ function updateColdButtonUI(q) {
   const pBtn = document.getElementById('pretty-cold-btn');
   if (pBtn && q) {
     const prettyCold = isPrettyColdQuestion(q);
-    pBtn.innerHTML = (prettyCold ? `❄️ Pretty cold · ${PRETTY_COLD_INTERVAL_DAYS}d (tap to restore)` : '❄️ Pretty cold') + ' <kbd class="kbd-badge sm">P</kbd>';
+    pBtn.innerHTML = (prettyCold ? `❄️ Pretty easy · ${PRETTY_COLD_INTERVAL_DAYS}d (tap to restore)` : '❄️ Pretty easy') + ' <kbd class="kbd-badge sm">P</kbd>';
     pBtn.title = prettyCold
       ? 'Restore to normal scheduling'
-      : `Check back every ${PRETTY_COLD_INTERVAL_DAYS} days without exponential growth or excluding from readiness (auto-restores if missed)`;
+      : `Mark as pretty easy — check back every ${PRETTY_COLD_INTERVAL_DAYS} days without exponential growth or excluding from readiness (auto-restores if missed)`;
     pBtn.style.background = prettyCold ? '#ecfeff' : '';
     pBtn.style.color = prettyCold ? '#0e7490' : '#555';
     pBtn.style.borderColor = prettyCold ? '#67e8f9' : '#bbb';
@@ -9464,8 +9464,8 @@ function show() {
           <button class="sm" id="cold-btn" style="padding:2px 8px;font-size:11px;${isColdQuestion(rawQ) ? 'background:#e8f4ff;color:#1971c2;border-color:#74c0fc' : 'color:#555;border-color:#bbb'}" onclick="toggleColdQuestion()" title="Mark as too easy — rare maintenance check (starts at ${COLD_INIT_INTERVAL_DAYS}d, pushed farther each correct answer; auto-restores if missed)">
             ${isColdQuestion(rawQ) ? '🧊 Cold (tap to restore)' : '🧊 Too easy'} <kbd class="kbd-badge sm">E</kbd>
           </button>
-          <button class="sm" id="pretty-cold-btn" style="padding:2px 8px;font-size:11px;${isPrettyColdQuestion(rawQ) ? 'background:#ecfeff;color:#0e7490;border-color:#67e8f9' : 'color:#555;border-color:#bbb'}" onclick="togglePrettyColdQuestion()" title="Check back every ${PRETTY_COLD_INTERVAL_DAYS} days without exponential growth or excluding from readiness (auto-restores if missed)">
-            ${isPrettyColdQuestion(rawQ) ? `❄️ Pretty cold · ${PRETTY_COLD_INTERVAL_DAYS}d (tap to restore)` : '❄️ Pretty cold'} <kbd class="kbd-badge sm">P</kbd>
+          <button class="sm" id="pretty-cold-btn" style="padding:2px 8px;font-size:11px;${isPrettyColdQuestion(rawQ) ? 'background:#ecfeff;color:#0e7490;border-color:#67e8f9' : 'color:#555;border-color:#bbb'}" onclick="togglePrettyColdQuestion()" title="Mark as pretty easy — check back every ${PRETTY_COLD_INTERVAL_DAYS} days without exponential growth or excluding from readiness (auto-restores if missed)">
+            ${isPrettyColdQuestion(rawQ) ? `❄️ Pretty easy · ${PRETTY_COLD_INTERVAL_DAYS}d (tap to restore)` : '❄️ Pretty easy'} <kbd class="kbd-badge sm">P</kbd>
           </button>
           <button class="sm" id="copy-q-btn" style="padding:2px 8px;font-size:11px" onclick="copyCurrentQuestion(this)" title="Copy question stem and options to clipboard (C)">
             📋 Copy <kbd class="kbd-badge sm">C</kbd>
