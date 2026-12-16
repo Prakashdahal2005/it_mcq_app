@@ -1387,7 +1387,7 @@ let genInProgress = false;
 let GEM_KEY = '';
 // Gemini Models Configuration
 let GEM_GEN_MODEL = 'gemini-3.8-flash';
-let GEM_FALLBACK_MODEL = 'gemini-2.5-flash-lite';
+let GEM_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
 let GEM_VERIFY_MODEL = 'gemini-3.8-flash';
 let GEM_MODEL = GEM_GEN_MODEL;
 let DAILY_API_LIMIT = 150;
@@ -1415,8 +1415,8 @@ function hydratePrefsFromStorage() {
   if (storedGen === 'gemini-2.0-flash-lite') storedGen = null;
   GEM_GEN_MODEL = storedGen || 'gemini-3.8-flash';
   let storedFallback = storeGet('bitmcq_gem_fallback');
-  if (storedFallback === 'gemini-2.0-flash-lite') storedFallback = null;
-  GEM_FALLBACK_MODEL = storedFallback || 'gemini-2.5-flash-lite';
+  if (storedFallback === 'gemini-2.0-flash-lite' || storedFallback === 'gemini-2.5-flash-lite') storedFallback = null;
+  GEM_FALLBACK_MODEL = storedFallback || 'gemini-3.5-flash-lite';
   let storedVerify = storeGet('bitmcq_gem_verify');
   if (storedVerify === 'gemini-2.0-flash-lite') storedVerify = null;
   GEM_VERIFY_MODEL = storedVerify || 'gemini-3.8-flash';
@@ -10255,14 +10255,14 @@ function extractJson(text) {
 }
 
 // Gemini Prompts A, B, C Implementation with Automatic Fallback (gemini_prompts.md)
-// Primary: gemini-3.8-flash. If exhausted (429) or errors -> automatically falls back to gemini-2.0-flash-lite
+// Primary: gemini-3.8-flash. If exhausted (429) or errors -> automatically falls back to GEM_FALLBACK_MODEL (default: gemini-3.5-flash-lite)
 async function fetchGeminiWithFallback(promptText, temp = 0.7, preferredModel = null, timeoutMs = 15000, jsonMode = false) {
   const models = [
     preferredModel || GEM_GEN_MODEL || 'gemini-3.8-flash',
-    GEM_FALLBACK_MODEL || 'gemini-2.5-flash-lite'
+    GEM_FALLBACK_MODEL || 'gemini-3.5-flash-lite'
   ].filter((m, i, a) => m && a.indexOf(m) === i);
 
-  let lastError = null;
+  const errors = [];
   for (const m of models) {
     try {
       recordApiCall();
@@ -10293,10 +10293,10 @@ async function fetchGeminiWithFallback(promptText, temp = 0.7, preferredModel = 
       return { text: txt, modelUsed: cleanM };
     } catch (err) {
       console.warn(`Model ${m} error or quota exhausted (${err.message}). Trying fallback if available...`);
-      lastError = err;
+      errors.push(`${m}: ${err.message || err}`);
     }
   }
-  throw lastError || new Error('All configured Gemini models failed.');
+  throw new Error(errors.length ? errors.join(' | ') : 'All configured Gemini models failed.');
 }
 
 async function fetchExplanationForCurrent() {
@@ -10472,7 +10472,7 @@ async function rewriteQuestionWithGemini(targetQ, opts = {}) {
 
     const blindPrompt = 'Solve this multiple choice question step by step without bias. Identify the single correct option index (0 for first, 1 for second, 2 for third, 3 for fourth; A-D is also accepted). Return ONLY valid JSON: {"answer":0,"why":"string"}';
     const genUsed = (genResult && genResult.modelUsed) ? genResult.modelUsed : (GEM_GEN_MODEL || '');
-    const verifyPref = (String(genUsed).includes('lite')) ? (GEM_FALLBACK_MODEL || 'gemini-2.5-flash-lite') : (GEM_VERIFY_MODEL || GEM_GEN_MODEL);
+    const verifyPref = (String(genUsed).includes('lite')) ? (GEM_FALLBACK_MODEL || 'gemini-3.5-flash-lite') : (GEM_VERIFY_MODEL || GEM_GEN_MODEL);
     const blindResultRaw = await fetchGeminiWithFallback(
       blindPrompt + '\n\nQuestion to solve:\n' + JSON.stringify({ stem: v.stem, code: v.code || [], options: generatedOptions }),
       0.2,
@@ -12776,7 +12776,7 @@ function openSettings() {
         </div>
         <div style="flex:1;min-width:200px">
           <label class="mu sm">Fallback Model (If primary quota exhausted/errors)</label>
-          <input type="text" id="gm_fb" value="${esc(GEM_FALLBACK_MODEL)}" placeholder="gemini-2.0-flash-lite" style="margin-top:4px;width:100%">
+          <input type="text" id="gm_fb" value="${esc(GEM_FALLBACK_MODEL)}" placeholder="gemini-3.5-flash-lite" style="margin-top:4px;width:100%">
         </div>
       </div>
 
