@@ -11006,6 +11006,13 @@ function mockPoolStatus(pool, half) {
 
 function pickMockLevelQuestions(pool, quota, latestPractice) {
   const practiceMap = latestPractice || (typeof latestPracticeRecordMap === 'function' ? latestPracticeRecordMap() : null);
+  const shuffleInPlace = (arr) => {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  };
   const sortBucketFreshFirst = (bucket) => {
     const unseen = [];
     const seen = [];
@@ -11014,8 +11021,8 @@ function pickMockLevelQuestions(pool, quota, latestPractice) {
       if (hasAttempt) seen.push(q);
       else unseen.push(q);
     });
-    unseen.sort(() => Math.random() - 0.5);
-    seen.sort(() => Math.random() - 0.5);
+    shuffleInPlace(unseen);
+    shuffleInPlace(seen);
     // Keep pop() taking unseen/newer questions first, then seen questions.
     return [...seen, ...unseen];
   };
@@ -11049,10 +11056,15 @@ function pickMockLevelQuestions(pool, quota, latestPractice) {
     return out.slice(0, need);
   };
 
-  // Prioritize non-cold questions; only fall back to cold questions if a subject lacks enough non-cold items.
-  const activePool = pool.filter(q => !isColdQuestion(q));
+  // Prioritize active (non-cold, non-pretty-cold) questions across the full pool,
+  // then pretty-cold, and only fall back to cold questions if a subject still lacks enough.
+  const activePool = pool.filter(q => !isColdQuestion(q) && !isPrettyColdQuestion(q));
+  const prettyColdPool = pool.filter(q => !isColdQuestion(q) && isPrettyColdQuestion(q));
   const coldPool = pool.filter(q => isColdQuestion(q));
   const picked = pickFromPool(activePool, quota);
+  if (picked.length < quota && prettyColdPool.length) {
+    picked.push(...pickFromPool(prettyColdPool, quota - picked.length));
+  }
   if (picked.length < quota && coldPool.length) {
     picked.push(...pickFromPool(coldPool, quota - picked.length));
   }
@@ -11060,16 +11072,11 @@ function pickMockLevelQuestions(pool, quota, latestPractice) {
 }
 
 function chooseMockSource(half) {
-  const current = mockPool(D || []);
-  const currentStatus = mockPoolStatus(current, half);
-  if (currentStatus.ok) return { pool: current, source: 'current set' };
-
   const bank = mockPool(bankQuestionPool());
   const bankStatus = mockPoolStatus(bank, half);
-  if (bankStatus.ok) return { pool: bank, source: 'saved question bank' };
+  if (bankStatus.ok) return { pool: bank, source: 'full question bank' };
 
-  const best = bankStatus.missing.length <= currentStatus.missing.length ? bankStatus : currentStatus;
-  const detail = best.missing
+  const detail = bankStatus.missing
     .map(m => `• ${m.subject}: need ${m.need}, have ${m.have}`)
     .join('\n');
   alert(`Cannot build a ${half ? 'half' : 'full'} mock: the available questions do not cover the guide blueprint.\n\n${detail}\n\nLoad a larger question bank or restore your saved banks, then try again.`);
