@@ -9883,7 +9883,7 @@ function pick(i, cfOverride) {
   if (ok) {
     if (rawQ._k) mark(rawQ._k, 1, origPickedIndex);
     else if (rawQ.n != null) { R[rawQ.n] = 'c'; delete W[rawQ.n]; }
-    bs[i].classList.add('ok');
+    if (bs[i]) bs[i].classList.add('ok');
     const isFastMastery = timeTakenMs < 15000;
     $('#fb').innerHTML = `
       <div class="exp" onmouseenter="cancelAutoAdvance()" ontouchstart="cancelAutoAdvance()">
@@ -10076,77 +10076,10 @@ function dontKnow() {
 }
 
 function skipKnown() {
-  // "I know it — just skipping": gives a small positive SR credit (grade 2, hesitant-correct).
-  // Schedules the question a few days out instead of resetting to tomorrow.
-  // Logged to L so it is excluded from the unseen pool, but does NOT penalise SR.
-  if (locked) return;
+  // "I know it — just skipping": treat identically to choosing the correct option with Confidence 3 (Sure).
+  if (locked || MK || !CURRENT_Q) return;
   if (recallWaiting) revealRecallOptions();
-  locked = true;
-
-  const rawQ = CURRENT_Q.origQ || byN(Q[P]);
-  QRESULTS[P] = 'k'; // 'k' = skip-known
-
-  const bs = [...document.querySelectorAll('.opt')];
-  bs.forEach(b => b.disabled = true);
-  if (bs[CURRENT_Q.displayA]) bs[CURRENT_Q.displayA].classList.add('ok');
-
-  let hist = sessionHistory[P];
-  if (!hist) hist = sessionHistory[P] = { qKey: qk(rawQ), CURRENT_Q };
-  hist.locked = true;
-  hist.chosenIdx = -2;
-  hist.ok = true;
-
-  if (!hist.recordedFirstAttempt) {
-    hist.recordedFirstAttempt = true;
-    const priorSr = V[qk(rawQ)];
-    REC = {
-      k: qk(rawQ),
-      uid: ensureQuestionUid(rawQ),
-      lvl: effLevel(rawQ),
-      t: Date.now(),
-      s: cl(rawQ.s),
-      u: rawQ.u || '',
-      q: rawQ.q.slice(0, 120),
-      ch: -2,          // -2 = "skip known" (distinct from -1 = don't know)
-      ok: true,        // counts as a correct attempt for the unseen pool
-      cf: 2,           // confidence 2 = hesitant
-      set: S,
-      skipKnown: true,
-      dueToday: priorSr && priorSr.d <= today() ? 1 : 0,
-      variant: !!(CURRENT_Q && CURRENT_Q.isShowingVariant)
-    };
-    L.push(REC);
-    // SR: grade 2 (hesitant correct) — schedules a few days out, does NOT reset interval
-    sr(rawQ, true, 2);
-  }
-
-  const nxBtn = document.getElementById('nx');
-  if (nxBtn) {
-    nxBtn.classList.add('p');
-    nxBtn.innerHTML = (P >= Q.length - 1) ? (MK ? 'Finish' : 'Complete Session →') : 'Continue → <kbd class="kbd-badge sm">Enter / N</kbd>';
-    nxBtn.onclick = () => fin();
-  }
-
-  $('#fb').innerHTML = `
-    <div class="exp">
-      <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-        <b style="color:var(--ac)">⏭ Skipped — rescheduled a few days out.</b>
-        <button class="p sm" onclick="fin()" style="font-weight:600">Continue → <kbd class="kbd-badge sm" style="background:rgba(255,255,255,0.25);color:inherit">Enter</kbd></button>
-      </div>
-      <div style="margin-top:6px">Correct answer: <b>${CURRENT_Q.displayA + 1}) ${esc(CURRENT_Q.displayOpts[CURRENT_Q.displayA])}</b></div>
-      <div id="current-exp-container" style="margin-top:6px">
-        ${rawQ.e && String(rawQ.e).trim() ? explanationHtml(rawQ.e, true) : `<button id="btn-fetch-exp" class="sm" onclick="fetchExplanationForCurrent()">💡 Why? (Explain with AI)</button>`}
-      </div>
-      <div class="mu sm" style="margin-top:6px">SR interval preserved — this won't count as a miss.</div>
-    </div>
-    <p class="row" style="margin-top:12px;gap:8px">
-      <button class="sm" onclick="navBack()" ${P <= 0 ? 'disabled' : ''}>← Back (B)</button>
-      <button class="p sm" onclick="fin()">Continue → (Enter or N)</button>
-    </p>
-  `;
-  hist.feedbackHtml = $('#fb').innerHTML;
-  typesetMath($('#fb'));
-  save();
+  pick(CURRENT_Q.displayA, 3);
 }
 
 function setEt(x) {
