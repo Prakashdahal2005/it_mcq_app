@@ -1429,10 +1429,11 @@ function hydratePrefsFromStorage() {
   const savedFontScale = storeGet('bitmcq_font_scale') || '1';
   document.documentElement.style.setProperty('--font-scale', String(savedFontScale));
 }
-let COLD_QS = {}; // uid (or legacy n) -> { cold: boolean, t: timestamp } or boolean
+let COLD_QS = {}; // uid (or legacy n) -> { cold: boolean, prettyCold?: boolean, t: timestamp } or boolean
 const COLD_INIT_INTERVAL_DAYS = 30;
 const COLD_MAX_INTERVAL_DAYS = 365;
 const COLD_DUE_SESSION_CAP = 2;
+const PRETTY_COLD_INTERVAL_DAYS = 6;
 let CODE_TRACE = { lastAt: 0, lastDate: '', snoozedUntil: 0 };
 function normalizeCodeTrace(v) {
   const s = (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
@@ -1455,6 +1456,20 @@ function isColdQuestion(q) {
     const v = COLD_QS[origN];
     if (v === true) return true;
     if (v && typeof v === 'object') return v.cold !== false;
+  }
+  return false;
+}
+function isPrettyColdQuestion(q) {
+  if (!q) return false;
+  const uid = (typeof questionUid === 'function' ? questionUid(q) : null) || (typeof qk === 'function' ? qk(q) : null);
+  if (uid && COLD_QS[uid] !== undefined) {
+    const vu = COLD_QS[uid];
+    if (vu && typeof vu === 'object') return vu.prettyCold === true && vu.cold !== true;
+  }
+  const origN = q._mockOrigN != null ? q._mockOrigN : q.n;
+  if (origN != null && Number(origN) < DRILL_N_BASE) {
+    const v = COLD_QS[origN];
+    if (v && typeof v === 'object') return v.prettyCold === true && v.cold !== true;
   }
   return false;
 }
@@ -3646,8 +3661,12 @@ function sr(q, isCorrect, confidence = 3, timeTakenMs = 10000) {
     if (snap.leech) v.leech = true; else delete v.leech;
     if (snap._coldSet) v._coldSet = true; else delete v._coldSet;
     if (snap._coldDays != null) v._coldDays = snap._coldDays; else delete v._coldDays;
+    if (snap._prettyColdSet) v._prettyColdSet = true; else delete v._prettyColdSet;
     if (snap.wasCold != null && isColdQuestion(q) !== snap.wasCold) {
       setQuestionColdState(q, snap.wasCold, true);
+    }
+    if (snap.wasPrettyCold != null && isPrettyColdQuestion(q) !== snap.wasPrettyCold) {
+      setQuestionPrettyColdState(q, snap.wasPrettyCold, true);
     }
   } else {
     v._srDay = dayKey;
@@ -3663,7 +3682,9 @@ function sr(q, isCorrect, confidence = 3, timeTakenMs = 10000) {
       leech: !!v.leech,
       _coldSet: !!v._coldSet,
       _coldDays: v._coldDays != null ? v._coldDays : null,
-      wasCold: isColdQuestion(q)
+      _prettyColdSet: !!v._prettyColdSet,
+      wasCold: isColdQuestion(q),
+      wasPrettyCold: isPrettyColdQuestion(q)
     };
   }
 
@@ -3710,6 +3731,26 @@ function sr(q, isCorrect, confidence = 3, timeTakenMs = 10000) {
     setQuestionColdState(q, false, true);
     if (typeof showToast === 'function') {
       showToast('🧊 Restored from Cold to normal review.');
+    }
+  }
+
+  // Pretty Cold tier:
+  // - Confident correct (grade 3/4): fixed gentle 6-day recheck (no exponential growth, stays in readiness & normal queue).
+  // - Wrong, lucky guess, or hesitant (grade 1/2): auto un-mark and return to normal FSRS scheduling.
+  const wasPrettyCold = isPrettyColdQuestion(q);
+  if (wasPrettyCold) {
+    if (grade >= 3) {
+      v.diff = Math.max(1, Math.min(10, (v.diff || 5) - 0.18 * (grade - 3)));
+      v.stab = Math.max(Number(v.stab) || 0, PRETTY_COLD_INTERVAL_DAYS);
+      v._prettyColdSet = true;
+      v.missCount = 0;
+      delete v.confWrongRetest;
+      v.d = today() + PRETTY_COLD_INTERVAL_DAYS;
+      return;
+    }
+    setQuestionPrettyColdState(q, false, true);
+    if (typeof showToast === 'function') {
+      showToast('❄️ Restored from Pretty Cold to normal review.');
     }
   }
 
@@ -5191,15 +5232,27 @@ function rerenderAfterQuestionChange() {
 
 function updateColdButtonUI(q) {
   const btn = document.getElementById('cold-btn');
-  if (!btn || !q) return;
-  const cold = isColdQuestion(q);
-  btn.textContent = cold ? '🧊 Cold (tap to restore)' : '🧊 Too easy';
-  btn.title = cold
-    ? 'Restore to normal scheduling'
-    : `Mark as too easy — rare maintenance check (starts at ${COLD_INIT_INTERVAL_DAYS}d, pushed farther each correct answer; auto-restores if missed)`;
-  btn.style.background = cold ? '#e8f4ff' : '';
-  btn.style.color = cold ? '#1971c2' : '#555';
-  btn.style.borderColor = cold ? '#74c0fc' : '#bbb';
+  if (btn && q) {
+    const cold = isColdQuestion(q);
+    btn.textContent = cold ? '🧊 Cold (tap to restore)' : '🧊 Too easy';
+    btn.title = cold
+      ? 'Restore to normal scheduling'
+      : `Mark as too easy — rare maintenance check (starts at ${COLD_INIT_INTERVAL_DAYS}d, pushed farther each correct answer; auto-restores if missed)`;
+    btn.style.background = cold ? '#e8f4ff' : '';
+    btn.style.color = cold ? '#1971c2' : '#555';
+    btn.style.borderColor = cold ? '#74c0fc' : '#bbb';
+  }
+  const pBtn = document.getElementById('pretty-cold-btn');
+  if (pBtn && q) {
+    const prettyCold = isPrettyColdQuestion(q);
+    pBtn.textContent = prettyCold ? `❄️ Pretty cold · ${PRETTY_COLD_INTERVAL_DAYS}d (tap to restore)` : '❄️ Pretty cold';
+    pBtn.title = prettyCold
+      ? 'Restore to normal scheduling'
+      : `Check back every ${PRETTY_COLD_INTERVAL_DAYS} days without exponential growth or excluding from readiness (auto-restores if missed)`;
+    pBtn.style.background = prettyCold ? '#ecfeff' : '';
+    pBtn.style.color = prettyCold ? '#0e7490' : '#555';
+    pBtn.style.borderColor = prettyCold ? '#67e8f9' : '#bbb';
+  }
 }
 
 function setQuestionColdState(q, cold, keepSchedule = false) {
@@ -5218,12 +5271,37 @@ function setQuestionColdState(q, cold, keepSchedule = false) {
       V[k]._coldDays = nextDays;
     }
     V[k]._coldSet = true;
+    delete V[k]._prettyColdSet;
   } else if (V[k]) {
     if (V[k]._coldSet && !keepSchedule) {
       V[k].d = today();
     }
     delete V[k]._coldSet;
     delete V[k]._coldDays;
+  }
+}
+
+function setQuestionPrettyColdState(q, prettyCold, keepSchedule = false) {
+  const n = q && (q._mockOrigN != null ? q._mockOrigN : q.n);
+  const uid = (typeof questionUid === 'function' ? questionUid(q) : null) || (typeof qk === 'function' ? qk(q) : null);
+  const value = prettyCold ? { cold: false, prettyCold: true, t: Date.now() } : { cold: false, t: Date.now() };
+  if (uid) COLD_QS[uid] = value;
+  if (n != null && Number(n) < DRILL_N_BASE) COLD_QS[n] = value;
+  const k = qk(q);
+  if (prettyCold) {
+    V[k] = V[k] || {};
+    if (!keepSchedule) {
+      V[k].d = today() + PRETTY_COLD_INTERVAL_DAYS;
+      V[k].stab = Math.max(Number(V[k].stab) || 0, PRETTY_COLD_INTERVAL_DAYS);
+    }
+    V[k]._prettyColdSet = true;
+    delete V[k]._coldSet;
+    delete V[k]._coldDays;
+  } else if (V[k]) {
+    if (V[k]._prettyColdSet && !keepSchedule) {
+      V[k].d = today();
+    }
+    delete V[k]._prettyColdSet;
   }
 }
 
@@ -5355,6 +5433,20 @@ function toggleColdQuestion() {
   save();
   updateColdButtonUI(rawQ);
   // Do NOT enqueue sibling generation — no AI replacement for cold questions
+}
+
+function togglePrettyColdQuestion() {
+  const rawQ = (CURRENT_Q && CURRENT_Q.origQ) ? CURRENT_Q.origQ : byN(Q[P]);
+  if (!rawQ) return;
+  if (isPrettyColdQuestion(rawQ)) {
+    setQuestionPrettyColdState(rawQ, false);
+    save();
+    updateColdButtonUI(rawQ);
+    return;
+  }
+  setQuestionPrettyColdState(rawQ, true);
+  save();
+  updateColdButtonUI(rawQ);
 }
 
 function deleteAllColdQuestions() {
@@ -9372,6 +9464,9 @@ function show() {
           <button class="sm" id="cold-btn" style="padding:2px 8px;font-size:11px;${isColdQuestion(rawQ) ? 'background:#e8f4ff;color:#1971c2;border-color:#74c0fc' : 'color:#555;border-color:#bbb'}" onclick="toggleColdQuestion()" title="Mark as too easy — rare maintenance check (starts at ${COLD_INIT_INTERVAL_DAYS}d, pushed farther each correct answer; auto-restores if missed)">
             ${isColdQuestion(rawQ) ? '🧊 Cold (tap to restore)' : '🧊 Too easy'} <kbd class="kbd-badge sm">E</kbd>
           </button>
+          <button class="sm" id="pretty-cold-btn" style="padding:2px 8px;font-size:11px;${isPrettyColdQuestion(rawQ) ? 'background:#ecfeff;color:#0e7490;border-color:#67e8f9' : 'color:#555;border-color:#bbb'}" onclick="togglePrettyColdQuestion()" title="Check back every ${PRETTY_COLD_INTERVAL_DAYS} days without exponential growth or excluding from readiness (auto-restores if missed)">
+            ${isPrettyColdQuestion(rawQ) ? `❄️ Pretty cold · ${PRETTY_COLD_INTERVAL_DAYS}d (tap to restore)` : '❄️ Pretty cold'}
+          </button>
           <button class="sm" id="copy-q-btn" style="padding:2px 8px;font-size:11px" onclick="copyCurrentQuestion(this)" title="Copy question stem and options to clipboard (C)">
             📋 Copy <kbd class="kbd-badge sm">C</kbd>
           </button>
@@ -12997,11 +13092,13 @@ window.AppState = {
     WEEKLY_MOCK = (s.WEEKLY_MOCK && typeof s.WEEKLY_MOCK === 'object') ? s.WEEKLY_MOCK : {};
     COLD_QS = (s.COLD_QS && typeof s.COLD_QS === 'object') ? s.COLD_QS : {};
     CODE_TRACE = normalizeCodeTrace(s.CODE_TRACE);
-    // Synchronize Leitner/FSRS V cold flags with the latest COLD_QS state (both UID and legacy numeric keys).
+    // Synchronize Leitner/FSRS V cold and pretty-cold flags with the latest COLD_QS state (both UID and legacy numeric keys).
     const coldKeys = new Set();
+    const prettyColdKeys = new Set();
     Object.entries(COLD_QS).forEach(([keyStr, val]) => {
       const isCold = (val === true || (val && typeof val === 'object' && val.cold !== false));
-      if (!isCold) return;
+      const isPrettyCold = !isCold && (val && typeof val === 'object' && val.prettyCold === true);
+      if (!isCold && !isPrettyCold) return;
       let qObj = null;
       if (/^\d+$/.test(keyStr)) {
         const num = Number(keyStr);
@@ -13009,17 +13106,27 @@ window.AppState = {
       } else if (typeof findQuestionByRawKey === 'function') {
         qObj = findQuestionByRawKey(keyStr);
       }
-      if (qObj) coldKeys.add(qk(qObj));
+      if (qObj) {
+        if (isCold) coldKeys.add(qk(qObj));
+        else prettyColdKeys.add(qk(qObj));
+      }
     });
     Object.keys(V).forEach(k => {
       if (V[k] && V[k]._coldSet && !coldKeys.has(k)) {
         delete V[k]._coldSet;
         delete V[k]._coldDays;
       }
+      if (V[k] && V[k]._prettyColdSet && !prettyColdKeys.has(k)) {
+        delete V[k]._prettyColdSet;
+      }
     });
     coldKeys.forEach(k => {
       if (!V[k]) V[k] = {};
       V[k]._coldSet = true;
+    });
+    prettyColdKeys.forEach(k => {
+      if (!V[k]) V[k] = {};
+      V[k]._prettyColdSet = true;
     });
     applyQuestionOverridesEverywhere();
     rehydrateArchivedAttempts();
