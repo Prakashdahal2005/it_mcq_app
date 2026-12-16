@@ -5245,7 +5245,7 @@ function updateColdButtonUI(q) {
   const pBtn = document.getElementById('pretty-cold-btn');
   if (pBtn && q) {
     const prettyCold = isPrettyColdQuestion(q);
-    pBtn.textContent = prettyCold ? `❄️ Pretty cold · ${PRETTY_COLD_INTERVAL_DAYS}d (tap to restore)` : '❄️ Pretty cold';
+    pBtn.innerHTML = (prettyCold ? `❄️ Pretty cold · ${PRETTY_COLD_INTERVAL_DAYS}d (tap to restore)` : '❄️ Pretty cold') + ' <kbd class="kbd-badge sm">P</kbd>';
     pBtn.title = prettyCold
       ? 'Restore to normal scheduling'
       : `Check back every ${PRETTY_COLD_INTERVAL_DAYS} days without exponential growth or excluding from readiness (auto-restores if missed)`;
@@ -9465,7 +9465,7 @@ function show() {
             ${isColdQuestion(rawQ) ? '🧊 Cold (tap to restore)' : '🧊 Too easy'} <kbd class="kbd-badge sm">E</kbd>
           </button>
           <button class="sm" id="pretty-cold-btn" style="padding:2px 8px;font-size:11px;${isPrettyColdQuestion(rawQ) ? 'background:#ecfeff;color:#0e7490;border-color:#67e8f9' : 'color:#555;border-color:#bbb'}" onclick="togglePrettyColdQuestion()" title="Check back every ${PRETTY_COLD_INTERVAL_DAYS} days without exponential growth or excluding from readiness (auto-restores if missed)">
-            ${isPrettyColdQuestion(rawQ) ? `❄️ Pretty cold · ${PRETTY_COLD_INTERVAL_DAYS}d (tap to restore)` : '❄️ Pretty cold'}
+            ${isPrettyColdQuestion(rawQ) ? `❄️ Pretty cold · ${PRETTY_COLD_INTERVAL_DAYS}d (tap to restore)` : '❄️ Pretty cold'} <kbd class="kbd-badge sm">P</kbd>
           </button>
           <button class="sm" id="copy-q-btn" style="padding:2px 8px;font-size:11px" onclick="copyCurrentQuestion(this)" title="Copy question stem and options to clipboard (C)">
             📋 Copy <kbd class="kbd-badge sm">C</kbd>
@@ -11511,6 +11511,11 @@ document.addEventListener('keydown', e => {
   if (k === 'e' && !e.shiftKey) {
     e.preventDefault();
     toggleColdQuestion();
+    return;
+  }
+  if (k === 'p' && !e.shiftKey) {
+    e.preventDefault();
+    togglePrettyColdQuestion();
     return;
   }
   if (k === 'l') {
