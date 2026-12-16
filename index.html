@@ -10965,11 +10965,21 @@ function localWeekKey(ts = Date.now()) {
   return String(dayIdx - offset);
 }
 
-// Derive whether the current local week has a completed or resumable mock from WEEKLY_MOCK.
+// Check whether a resumable active mock exists in local storage.
+function hasLocalResumableMock() {
+  try {
+    const parsed = storeGetJson('bitmcq_mock_state', null);
+    return !!(parsed && parsed.MK && Array.isArray(parsed.Q) && parsed.Q.length);
+  } catch (e) {
+    return false;
+  }
+}
+
+// Derive whether the current local week has a completed or locally resumable mock.
 function weeklyMockStatus() {
   const currentWeek = localWeekKey();
   const lastWeek = WEEKLY_MOCK.lastCompletedWeek || '';
-  const started = WEEKLY_MOCK.startedWeek === currentWeek && !!WEEKLY_MOCK.startedAt;
+  const started = WEEKLY_MOCK.startedWeek === currentWeek && !!WEEKLY_MOCK.startedAt && hasLocalResumableMock();
   return {
     currentWeek,
     completed: lastWeek === currentWeek,
@@ -11203,6 +11213,11 @@ function cancelActiveMock() {
     MOCK_D = [];
     MK_PAUSED = false;
     MK_REM = 0;
+    if (WEEKLY_MOCK && (WEEKLY_MOCK.startedWeek || WEEKLY_MOCK.startedAt)) {
+      delete WEEKLY_MOCK.startedWeek;
+      delete WEEKLY_MOCK.startedAt;
+      save();
+    }
     home();
   }
 }
@@ -11905,11 +11920,13 @@ function backup() {
   lastBackup = Date.now();
   save();
   const state = AppState.get();
+  const activeMock = storeGetJson('bitmcq_mock_state', null);
   const envelope = {
     format: 'it-mcq-trainer-backup',
     schemaVersion: 1,
     exportedAt: new Date().toISOString(),
-    appState: state
+    appState: state,
+    ...(activeMock && activeMock.MK ? { activeMock } : {})
   };
   saveFile('bitmcq-progress-backup.json', JSON.stringify(envelope, null, 2), 'application/json');
   home();
@@ -11938,6 +11955,19 @@ function restore(f) {
       });
       // Merge local-only question audit history without modifying cloud-sync.js.
       merged.appState.QAUDIT = mergeQAudit(local.QAUDIT, x.QAUDIT);
+      const importedMock = parsed && parsed.activeMock && parsed.activeMock.MK && Array.isArray(parsed.activeMock.MOCK_D) && Array.isArray(parsed.activeMock.Q)
+        ? parsed.activeMock
+        : null;
+      if (importedMock) {
+        const wm = merged.appState.WEEKLY_MOCK || {};
+        const alreadyCompleted = wm.lastCompletedWeek && importedMock.MK.weekKey === wm.lastCompletedWeek && (wm.lastCompletedAt || 0) >= (importedMock.MK.start || 0);
+        const localMock = storeGetJson('bitmcq_mock_state', null);
+        const localStart = (localMock && localMock.MK && localMock.MK.start) || 0;
+        const importedStart = importedMock.MK.start || 0;
+        if (!alreadyCompleted && (!localMock || !localMock.MK || importedStart >= localStart)) {
+          storeSet('bitmcq_mock_state', importedMock);
+        }
+      }
       restoredFromBackup = true;
       defaultBankFetchSeq++;
       loadMode = 0;
