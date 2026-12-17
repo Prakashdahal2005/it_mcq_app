@@ -12205,7 +12205,7 @@ function exportLog(copy) {
       } else if (!isSkipKnown && rec.ok === false) {
         addResult(q, 'w', 'log', rec.cf, id, rec, ts);
       }
-      if (!isSkip && (rec.cf === 1 || rec.cf === 2)) addResult(q, 'ug', 'log', rec.cf, id, rec, ts);
+      if (!isSkip && !isSkipKnown && (rec.cf === 1 || rec.cf === 2)) addResult(q, 'ug', 'log', rec.cf, id, rec, ts);
     } catch(e){}
   });
 
