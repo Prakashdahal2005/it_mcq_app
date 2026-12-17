@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Evidence-based MCQ trainer with spaced repetition and cloud sync (Upstash Redis & Vercel).">
+<meta name="description" content="Evidence-based offline-first MCQ trainer with spaced repetition, JSON backups, and local IndexedDB progress storage.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="pwa-icon.png">
@@ -991,7 +991,6 @@ body.quiet-mode .hide-quiet { display: none !important; }
 <body>
 <div id="app"></div>
 
-<script src="cloud-sync.js"></script>
 <script>
 window.MathJax = {
   tex: {
@@ -1015,7 +1014,7 @@ window.MathJax = {
  *   typed/free-response handlers, done().
  * Mocks: weeklyMockStatus(), mock(), mockEnd(), and persisted mock state.
  * Import/export/settings: Import & Bank Handling, Backup & Persistence, Settings.
- * Persistent or synced behavior may also need corresponding cloud-sync.js changes.
+ * Persistent behavior must stay aligned across save(), load(), AppState, and backup/restore.
  */
 const $ = s => document.querySelector(s);
 const KEY = 'bitmcq1';
@@ -1367,7 +1366,7 @@ function clearMath(element) {
 const SCHEMA_VER = 2;
 
 // Core State
-// Keep persisted fields aligned across save(), load(), AppState, backup, and cloud-sync normalization.
+// Keep persisted fields aligned across save(), load(), AppState, and backup/restore.
 let D = null, R = {}, W = {}, Q = [], QRESULTS = [], P = 0, S = 1, A = [], loadMode = 0, FOC = [], L = [], V = {}, ET = -1, REC = null, RA = new Set(), MK = null, TI = 0, REV = null, locked = false, view = 'home', tab = 'w', BANKS = [], SETBANK = null, SETI = -1, impMode = 0, AUTO_ADVANCE_TIMER = null;
 let MOCK_D = [];
 let WEEKLY_MOCK = {};
@@ -1649,11 +1648,11 @@ function serializeV() {
 }
 
 // Persist the complete app state into IndexedDB; keep serialization aligned with load() and AppState.
-// Note: CloudSync is currently outdated/unused; backups are handled locally via JSON export/import.
+// App state is persisted locally with IndexedDB; backups are handled locally via JSON export/import.
 function save() {
   let saved = false;
 
-  // Keep L and backups bounded in size (cloud-sync _validateBackup enforces a 20 MB cap on imports).
+  // Keep attempt logs bounded in size while preserving recent history.
   if (Array.isArray(L) && L.length > 1500) trimAttemptLog();
 
   try {
@@ -3012,7 +3011,7 @@ function syncFlashcardSourceLinks() {
   });
 }
 
-// Enforce saved question edits/deletions when banks or synced state are loaded.
+// Enforce saved question edits/deletions when banks or restored state are loaded.
 function applyQuestionOverridesEverywhere() {
   const prepare = arr => {
     if (!Array.isArray(arr)) return;
@@ -3183,31 +3182,46 @@ const TPL = JSON.stringify([{
 }], null, 2);
 
 function parseJson(a) {
-  if (!Array.isArray(a)) a = a.questions || [a];
+  if (!Array.isArray(a)) a = a && Array.isArray(a.questions) ? a.questions : [a];
   const seen = new Set(), out = [];
   a.forEach((x, i) => {
-    if (!x || !x.stem || seen.has(x.stem)) return;
-    seen.add(x.stem);
-    const an = typeof x.answer === 'string' ? 'ABCD'.indexOf(x.answer.trim().toUpperCase()) : +x.answer;
-    if (!Array.isArray(x.options) || x.options.length !== 4 || !(an >= 0 && an < 4)) {
-      throw new Error('Bad question at index ' + i + ': need 4 options and answer index 0-3 or A-D');
+    if (!x || typeof x !== 'object') return;
+    const stem = x.stem != null ? x.stem : x.question;
+    if (!stem || !String(stem).trim()) {
+      throw new Error('Bad question at index ' + i + ': missing "stem" or "question".');
     }
+    let opts = null;
+    if (Array.isArray(x.options) && x.options.length === 4) {
+      opts = x.options.map(v => String(v ?? '').trim());
+    } else if (x.options && typeof x.options === 'object' && !Array.isArray(x.options)) {
+      opts = ['A', 'B', 'C', 'D'].map(k => x.options[k] != null ? String(x.options[k]).trim() : '');
+    }
+    const an = typeof x.answer === 'string'
+      ? 'ABCD'.indexOf(x.answer.trim().toUpperCase())
+      : (Number.isInteger(x.answer) ? x.answer : -1);
+    if (!opts || opts.some(v => !v) || !(an >= 0 && an < 4)) {
+      throw new Error('Bad question at index ' + i + ': need 4 non-empty options and answer 0-3 or A-D.');
+    }
+    const codeArr = x.code ? (Array.isArray(x.code) ? x.code.map(String) : String(x.code).split('\n')) : [];
+    const dedupKey = String(stem).trim() + '|' + codeArr.join('\n').trim() + '|' + opts.join('|');
+    if (seen.has(dedupKey)) return;
+    seen.add(dedupKey);
+    const why = x.why != null ? x.why : (x.explanation != null ? x.explanation : (x.reason != null ? x.reason : ''));
     const qObj = {
       n: out.length + 1,
       id: x.id,
       s: canonSubj(x.subject || 'General'),
-      u: x.unit || '',
+      u: x.unit != null ? String(x.unit) : '',
       unit: x.unit,
       t: x.tag || '',
-      q: String(x.stem),
-      code: x.code ? (Array.isArray(x.code) ? x.code : String(x.code).split('\n')) : [],
-      o: x.options.map(String),
+      q: String(stem),
+      code: codeArr,
+      o: opts,
       a: an,
-      e: (x.tag ? '[' + x.tag + '] ' : '') + (x.why || ''),
+      e: (x.tag ? '[' + x.tag + '] ' : '') + String(why),
       quick: x.quick,
       regeneratable: typeof x.regeneratable === 'boolean' ? x.regeneratable : undefined,
       level: Number.isInteger(x.level) && x.level >= 0 && x.level <= 3 ? x.level : undefined,
-      unit: x.unit,
       topic_id: typeof x.topic_id === 'string' ? x.topic_id.trim() : '',
       unit_name: typeof x.unit_name === 'string' ? x.unit_name : '',
       calc: x.calc,
@@ -3216,7 +3230,7 @@ function parseJson(a) {
     qObj.quick = isQuickQuestion(qObj);
     out.push(qObj);
   });
-  if (!out.length) throw new Error('No valid questions found');
+  if (!out.length) throw new Error('No valid questions found in JSON.');
   return out;
 }
 
@@ -3351,6 +3365,7 @@ function canonSubj(s) {
   if (l.includes('calculus') || l.includes('functions')) return 'Basic Mathematics: Calculus & Functions';
   if (l.includes('linear algebra') || l.includes('abstract algebra')) return 'Linear & Abstract Algebra';
   if (l.includes('statistics')) return 'Basic Statistics';
+  if (l === 'gk' || l === 'general knowledge') return 'GK';
   return str;
 }
 const cl = s => canonSubj(s);
@@ -4991,7 +5006,7 @@ function deleteQuestionByN(n) {
   if (q) deleteQuestionByQ(q);
 }
 
-// Per-question audit history (local IndexedDB + backup import/export only; cloud-sync is unused).
+// Per-question audit history (local IndexedDB + backup import/export only).
 function normalizeQAudit(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const out = {};
@@ -5092,7 +5107,7 @@ function exportQuestionAuditLog() {
   showToast(`Exported audit history for ${entries.length} question(s).`, 'success');
 }
 
-// Tombstone deletion so reloads and cloud merges cannot restore the question; linked flashcards remain independent.
+// Tombstone deletion so reloads and backup restores cannot restore the question; linked flashcards remain independent.
 function deleteQuestionByQ(q) {
   if (!q) return;
   if (!confirm('Delete this MCQ? It will never appear in practice or mocks again, but a read-only copy will stay in Settings → Archive → Deleted. Linked flashcards will be kept.')) return;
@@ -6952,7 +6967,7 @@ function agg() {
   Object.entries(cur).forEach(([k, v]) => add(k, ...v));
 
   // Non-destructive Attempt Recovery:
-  // If historical attempts in A were truncated by older cloud-sync deduplication,
+  // If historical attempts in A were truncated by an older data migration,
   // reconcile with the immutable question-level log L so the user's authentic attempt progress is restored!
   if (Array.isArray(L) && L.length > 0) {
     const logCounts = {};
@@ -7022,7 +7037,8 @@ function isProvisionalSubject(subject) {
 // kept rare in daily practice, and tracked with their own standalone score.
 const INDEPENDENT_SUBJECTS = new Set([
   'Computer Operator',
-  'General Reasoning'
+  'General Reasoning',
+  'GK'
 ]);
 
 function isIndependentSubject(subject) {
@@ -7907,33 +7923,6 @@ function milestoneSubjectSignals(existingStats = null) {
   return rows;
 }
 
-function syncStatusChip() {
-  const st = window.CloudSync && CloudSync._state;
-  if (!st) return '';
-  const age = st.lastSync ? (Date.now() - st.lastSync) : 0;
-  const stale = !!st.lastSync && age > 24 * 60 * 60 * 1000;
-  let label = '', cls = '';
-  if (st.status === 'syncing') {
-    label = 'Syncing...';
-    cls = 'c-sk';
-  } else if (st.status === 'offline') {
-    label = 'Offline';
-    cls = 'c-sk';
-  } else if (st.status === 'unauthorized') {
-    label = 'Sync locked';
-    cls = 'c-no';
-  } else if (st.status === 'error') {
-    label = 'Sync error';
-    cls = 'c-no';
-  } else if (st.status === 'synced') {
-    label = stale ? 'Sync stale' : 'Connected';
-    cls = stale ? 'c-no' : 'c-ok';
-  } else {
-    return '';
-  }
-  return `<button id="dashboard-sync-chip" class="chip ${cls}" style="cursor:pointer" onclick="openSettings()" title="${esc(st.message || label)}">${label}</button>`;
-}
-
 function renderReadinessMeter(existingStats = null) {
   if (!(D && D.length) && !bankQuestionPool().length) return '';
   const TARGET_MARK = Number(storeGet('bitmcq_target_mark')) || 80;
@@ -8430,32 +8419,28 @@ function home(preserveScroll = false) {
   if (document.body) document.body.classList.toggle('quiet-mode', !!QUIET_MODE);
 
   if (!D || loadMode) {
-    const B = impMode === 1;
     $('#app').innerHTML = `
       <h1>🧠 Recall</h1>
       <div class="card">
-        <div class="row" style="margin-bottom:12px">
-          <button class="${B ? '' : 'p'}" onclick="impMode=0;home()">① Quick Text Import</button>
-          <button class="${B ? 'p' : ''}" onclick="impMode=1;home()">② Question bank import</button>
-        </div>
-        <p>${B ? 'Add a full <b>question bank</b> JSON. It is organized into balanced sections across every subject.' : 'Load your practice questions or click below to launch the built-in 80-question foundation deck.'}</p>
+        <h3 style="margin-top:0">Import Questions (JSON)</h3>
+        <p class="mu">Upload or paste valid JSON (an array of questions, <code>{"questions":[...]}</code>, or <code>{"subjects":[...]}</code>). New questions are merged safely without overwriting existing progress or duplicates.</p>
         ${defaultBankLoading ? '<p class="mu">Loading the default question bank…</p>' : ''}
         ${defaultBankLoadError ? `<p class="c-no">${esc(defaultBankLoadError)}</p>` : ''}
-        ${!B ? `<p><button class="p" onclick="$('#t').value=LV1;doLoad()">📘 Load built-in deck: Level 1 (80 Q, trap-dense)</button> <button onclick="tpl()">{ } JSON template</button></p>` : ''}
-        <input type="file" id="f" accept=".txt,.md,.json,text/plain,text/markdown,application/json">
-        <p class="mu">or paste the content below:</p>
-        <textarea id="t" placeholder="${B ? 'Paste question-bank JSON here' : 'Paste practice questions text or Markdown here'}"></textarea>
+        <p><button onclick="tpl()">{ } JSON template</button></p>
+        <input type="file" id="f" accept=".json,application/json">
+        <p class="mu">or paste JSON below:</p>
+        <textarea id="t" placeholder="Paste valid JSON here"></textarea>
         <p class="row" style="margin-top:12px">
-          <button class="p" onclick="doLoad()">${B ? '📥 Import bank & split' : 'Load questions'}</button>
+          <button class="p" onclick="doLoad()">📥 Import JSON</button>
           ${D ? '<button onclick="loadMode=0;home()">Cancel</button>' : ''}
         </p>
         <div id="err" class="c-no"></div>
         <p class="mu">Have an existing backup? <input type="file" accept=".json" onchange="restore(this.files[0])"></p>
       </div>
-      ${window.CloudSync ? `<p class="mu" style="margin-top:14px">Already have progress in the cloud? Connect Cloud Sync below and it will restore automatically — no backup file needed.</p>${CloudSync.settingsHTML()}` : ''}
       ${BANKS.length ? bankCard() : ''}
     `;
     $('#f').onchange = e => {
+      if (!e.target.files || !e.target.files[0]) return;
       const r = new FileReader();
       r.onload = () => { $('#t').value = r.result; doLoad(); };
       r.readAsText(e.target.files[0]);
@@ -8545,7 +8530,6 @@ function home(preserveScroll = false) {
       <h1>🧠 Recall</h1>
       <div class="row" style="gap:6px">
         <button class="sm" onclick="openExportModal()" title="Export Error Log &amp; Study Pack">📥 Export</button>
-        ${window.CloudSync ? '<button class="sm" onclick="CloudSync.syncNow()" title="Sync progress with the cloud now">🔄 Sync Now</button>' : ''}
         <button class="sm" onclick="toggleQuietMode()" title="Toggle quiet mode without streak/advice">${QUIET_MODE ? '🤫 Quiet' : '🔔 Normal'}</button>
         <button class="sm" onclick="openSettings()">⚙</button>
       </div>
@@ -8575,7 +8559,6 @@ function home(preserveScroll = false) {
           ${dailyDueRemaining > 0 ? `<button class="chip c-ok" style="cursor:pointer" onclick="startDueReview()" title="Today's prioritized due MCQs (up to ${DUE_REVIEW_CAP}/day, lowest level &amp; oldest revised first)">MCQs due: <b>${dailyDueRemaining}</b>${dueDone ? ` <span class="mu" style="font-size:10px">· ${dueDone} done today</span>` : ''}${hiddenDue ? ` <span class="mu" style="font-size:10px">· ${hiddenDue} hidden</span>` : ''}</button>` : ''}
           ${codeTraceDue ? `<button class="chip c-sk" style="cursor:pointer" onclick="startCodeTraceSession(true)">Code trace due: <b>${codeTraceDue}</b></button>` : ''}
           ${weeklyMock.completed ? `<span class="chip c-ok">📅 Weekly mock: <b>done</b></span>` : (weeklyMock.started ? `<button class="chip c-sk" style="cursor:pointer" onclick="resumeActiveMock()">📅 Weekly mock: <b>resume</b></button>` : `<button class="chip c-sk" style="cursor:pointer" onclick="mock(100,false)">📅 Weekly mock: <b>start (full)</b></button>`)}
-          ${syncStatusChip()}
         </div>
       </div>
 
@@ -11612,70 +11595,71 @@ function tpl() { $('#t').value = TPL; }
 function doLoad() {
   try {
     const t = $('#t').value.trim();
-    if (!t) throw new Error('Nothing to load yet.');
-    let x = null;
-    if (/^\s*[\[{]/.test(t)) {
-      try { x = JSON.parse(t); } catch (e) {
-        if (impMode === 1) throw new Error('Bank import expects valid JSON.');
-      }
+    if (!t) throw new Error('Nothing to import yet.');
+    let x;
+    try {
+      x = JSON.parse(t);
+    } catch (e) {
+      throw new Error('Invalid JSON: ' + e.message);
     }
-    const bank = !!x && !Array.isArray(x) && Array.isArray(x.subjects);
-    if (impMode === 1 && !bank) throw new Error('Not a question-bank file. Expected JSON shaped like {"subjects":[...]}.');
-    if (bank) {
-      const imported = importBank(x);
-      const id = imported.id;
-      loadMode = 0; impMode = 0;
-      let saved;
-      if (!D) saved = loadSet(id, 0);
-      else { saved = save(); home(); }
-      const message = saved
-        ? `Question bank "${imported.name}" imported: ${imported.q.length} questions in ${imported.sets.length} sets.`
-        : `Question bank "${imported.name}" imported for this session, but couldn't be saved locally. Check browser storage and back up your progress.`;
-      showToast(message, saved ? 'success' : 'warn');
-      return;
-    }
-    const nd = parse(t);
-    if (D && Object.keys(R).length) { A.push(compact()); S = A.length + 1; }
-    else S = A.length + 1;
-    D = nd; R = {}; W = {}; Q = []; QRESULTS = []; P = 0; SETBANK = null; SETI = -1; loadMode = 0;
-    const saved = save();
-    home();
-    showToast(
-      saved
-        ? `${nd.length} questions loaded. Ready to practice.`
-        : `${nd.length} questions loaded for this session, but couldn't be saved locally. Check browser storage and back up your progress.`,
-      saved ? 'success' : 'warn'
-    );
+    const isValidShape = Array.isArray(x) || (x && typeof x === 'object');
+    if (!isValidShape) throw new Error('Import expects a JSON array or object.');
+    const imported = importBank(x, 'Custom Imports', false);
+    const stats = imported._lastImportStats || { added: imported.q.length, skipped: 0 };
+    delete imported._lastImportStats;
+    loadMode = 0; impMode = 0;
+    let saved;
+    if (!D && imported.sets.length) saved = loadSet(imported.id, 0);
+    else { saved = save(); home(); }
+    const summary = `${stats.added} new question${stats.added === 1 ? '' : 's'} added` +
+      (stats.skipped ? `, ${stats.skipped} duplicate${stats.skipped === 1 ? '' : 's'} skipped` : '');
+    const message = saved
+      ? `Imported into "${imported.name}": ${summary}.`
+      : `Imported into "${imported.name}" (${summary}) for this session, but couldn't be saved locally. Check browser storage and back up your progress.`;
+    showToast(message, saved ? 'success' : 'warn');
   } catch (e) {
     $('#err').textContent = e.message;
   }
 }
 
 function bankQuestionKey(q) {
-  return q && q.id != null ? `${q.u || q.s}|${q.id}` : `${q.u || q.s}|${q.q}|${(q.o || []).join('|')}`;
+  if (!q) return '';
+  if (q._sid) return String(q._sid);
+  return q.id != null ? `${q.u || q.s}|${q.id}` : `${q.u || q.s}|${q.q}|${(q.o || []).join('|')}`;
 }
 
-function importBank(x, defaultName, replaceExisting = false) {
-  const r = parseBank(x);
-  r.qs = r.qs
-    .filter(q => q && !isQuestionDeleted(q))
-    .map(q => {
-      ensureQuestionUid(q);
-      return applyQuestionOverride(q);
-    });
-  const requestedName = x.name || x.title || defaultName || '';
-  let bank = requestedName
-    ? BANKS.find(item => String(item.name || '').trim().toLowerCase() === String(requestedName).trim().toLowerCase())
-    : null;
-  if (!bank) {
-    const incomingKeys = new Set(r.qs.map(bankQuestionKey));
-    const minimumOverlap = Math.max(1, Math.min(5, Math.ceil(r.qs.length * 0.1)));
-    bank = BANKS.find(item => {
-      let overlap = 0;
-      item.q.forEach(q => { if (incomingKeys.has(bankQuestionKey(q))) overlap++; });
-      return overlap >= minimumOverlap;
-    }) || null;
+function normalizeQuestionContentKey(q) {
+  if (!q) return '';
+  const origOpts = (q._orig && q._orig.o) || q.origO || q.o || [];
+  const stem = String((q._orig && q._orig.q) || q.q || '').trim();
+  const code = (q.code || []).join('\n').trim();
+  return `${canonSubj(q.s || 'General')}|${stem}|${code}|${origOpts.map(v => String(v).trim()).join('|')}`;
+}
+
+function makeImportedSid(q, usedSids) {
+  const raw = normalizeQuestionContentKey(q);
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 = Math.imul(h2 ^ ch, 0x85ebca6b);
   }
+  const base = `imp:${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36)}`;
+  let sid = base;
+  let suffix = 2;
+  while (usedSids && usedSids.has(sid)) {
+    sid = `${base}_${suffix++}`;
+  }
+  return sid;
+}
+
+function importBank(x, defaultName = 'Custom Imports', replaceExisting = false) {
+  const isBankShape = !!x && !Array.isArray(x) && Array.isArray(x.subjects);
+  const parsedQs = isBankShape ? parseBank(x).qs : parseJson(x);
+  const requestedName = (!Array.isArray(x) && x && (x.name || x.title)) || defaultName || 'Custom Imports';
+  let bank = BANKS.find(item => String(item.name || '').trim().toLowerCase() === String(requestedName).trim().toLowerCase()) || null;
   const name = requestedName || (bank && bank.name) || `Question bank ${BANKS.length + 1}`;
   if (!bank) {
     const id = BANKS.reduce((n, item) => Math.max(n, item.id), 0) + 1;
@@ -11683,27 +11667,53 @@ function importBank(x, defaultName, replaceExisting = false) {
     BANKS.push(bank);
   }
 
+  let added = 0;
+  let skipped = 0;
+
   if (replaceExisting) {
-    bank.q = r.qs;
+    bank.q = parsedQs
+      .filter(q => q && !isQuestionDeleted(q))
+      .map(q => {
+        ensureQuestionUid(q);
+        return applyQuestionOverride(q);
+      });
+    added = bank.q.length;
   } else {
-    const byKey = new Map(bank.q.map((q, index) => [bankQuestionKey(q), index]));
-    r.qs.forEach(q => {
-      const key = bankQuestionKey(q);
-      const existingIndex = byKey.get(key);
-      if (existingIndex === undefined) {
-        byKey.set(key, bank.q.length);
-        bank.q.push(q);
-      } else {
-        const stableId = bank.q[existingIndex]._sid || q._sid;
-        bank.q[existingIndex] = { ...q, ...(stableId ? { _sid: stableId } : {}) };
+    const usedSids = new Set();
+    BANKS.forEach(b => (b && Array.isArray(b.q) ? b.q : []).forEach(q => {
+      if (q && q._sid) usedSids.add(String(q._sid));
+    }));
+    const existingByContent = new Map();
+    bank.q.forEach(q => {
+      if (!q) return;
+      const ck = normalizeQuestionContentKey(q);
+      if (!existingByContent.has(ck)) existingByContent.set(ck, q);
+    });
+
+    parsedQs.forEach(rawQ => {
+      if (!rawQ) return;
+      const ck = normalizeQuestionContentKey(rawQ);
+      if (existingByContent.has(ck)) {
+        skipped++;
+        return;
       }
+      const sid = makeImportedSid(rawQ, usedSids);
+      usedSids.add(sid);
+      const q = { ...rawQ, _sid: sid };
+      if (isQuestionDeleted(q)) return;
+      applyQuestionOverride(q);
+      existingByContent.set(ck, q);
+      bank.q.push(q);
+      added++;
     });
   }
+
   bank.name = name;
   if (name === 'Question bank') bank.isBundled = true;
   bank.q = bank.q.filter(q => q && !isQuestionDeleted(q));
   bank.q.forEach(q => { ensureQuestionUid(q); applyQuestionOverride(q); });
   bank.sets = genSets(bank.q);
+  bank._lastImportStats = { added, skipped };
 
   if (SETBANK === bank.id && SETI >= 0 && D && view !== 'q') {
     const progress = new Map(D.map(q => [bankQuestionKey(q), { status: R[q.n], confidence: W[q.n] }]));
@@ -11933,33 +11943,45 @@ function backup() {
 }
 
 function restore(f) {
-  if (!f || !confirm('Merge this backup with progress on this device? Both devices’ study history will be kept; the imported bank version and active deck will take precedence.')) return;
+  if (!f || !confirm('Restore this backup on this device? Your current attempt history and question audit log will be merged; the backup deck and progress will be applied.')) return;
   const r = new FileReader();
   r.onload = async () => {
     try {
       const parsed = JSON.parse(r.result);
-      const syncHelper = window.CloudSync || window.DriveSync;
-      if (!syncHelper || !syncHelper._validateBackup || !syncHelper._mergeAppStates) {
-        throw new Error('Backup merge support is unavailable in this app version.');
+      const x = (parsed && parsed.format === 'it-mcq-trainer-backup' && parsed.appState && typeof parsed.appState === 'object')
+        ? parsed.appState
+        : parsed;
+      if (!x || typeof x !== 'object' || !('D' in x || 'BANKS' in x || 'A' in x || 'R' in x || 'V' in x || 'CARDS' in x)) {
+        throw new Error('Invalid backup file.');
       }
-      const x = syncHelper._validateBackup(parsed).appState;
       const local = AppState.get();
-      local.A = (local.A || []).slice();
+      const localA = (local.A || []).slice();
       if (local.D && local.D.length && Object.keys(local.R || {}).length) {
-        local.A.push(compact());
-        local.S = local.A.length + 1;
+        localA.push(compact());
       }
-      const merged = syncHelper._mergeAppStates(local, x, genSets, {
-        preferRemoteActive: true,
-        preferRemoteQuestions: true
+      const seenA = new Set();
+      const mergedA = [];
+      [...(Array.isArray(x.A) ? x.A : []), ...localA].forEach(a => {
+        if (!a || typeof a !== 'object') return;
+        const k = a.id || `${a.t || 0}|${a.no || 0}|${a.total || 0}`;
+        if (seenA.has(k)) return;
+        seenA.add(k);
+        mergedA.push(a);
       });
-      // Merge local-only question audit history without modifying cloud-sync.js.
-      merged.appState.QAUDIT = mergeQAudit(local.QAUDIT, x.QAUDIT);
+      mergedA.sort((a, b) => (a.t || 0) - (b.t || 0));
+      const nextState = {
+        ...local,
+        ...x,
+        D: 'D' in x ? x.D : null,
+        A: mergedA,
+        S: Math.max(Number(x.S) || 1, mergedA.length + 1),
+        QAUDIT: mergeQAudit(local.QAUDIT, x.QAUDIT)
+      };
       const importedMock = parsed && parsed.activeMock && parsed.activeMock.MK && Array.isArray(parsed.activeMock.MOCK_D) && Array.isArray(parsed.activeMock.Q)
         ? parsed.activeMock
         : null;
       if (importedMock) {
-        const wm = merged.appState.WEEKLY_MOCK || {};
+        const wm = nextState.WEEKLY_MOCK || {};
         const alreadyCompleted = wm.lastCompletedWeek && importedMock.MK.weekKey === wm.lastCompletedWeek && (wm.lastCompletedAt || 0) >= (importedMock.MK.start || 0);
         const localMock = storeGetJson('bitmcq_mock_state', null);
         const localStart = (localMock && localMock.MK && localMock.MK.start) || 0;
@@ -11971,7 +11993,7 @@ function restore(f) {
       restoredFromBackup = true;
       defaultBankFetchSeq++;
       loadMode = 0;
-      AppState.apply(merged.appState);
+      AppState.apply(nextState);
       const flushed = await AppStorage.flush();
       if (flushed) {
         showToast('Backup restored and saved to IndexedDB.', 'success');
@@ -12998,7 +13020,6 @@ function openSettings() {
     </div>
     ${renderSettingsBankSearchHTML()}
     ${renderSettingsArchiveHTML()}
-    ${window.CloudSync ? CloudSync.settingsHTML() : ''}
   `;
   if (navigator.storage && typeof navigator.storage.estimate === 'function') {
     navigator.storage.estimate().then(async est => {
@@ -13094,14 +13115,14 @@ function saveSettings() {
 
 // Initialization
 window.AppState = {
-  // Keep D available to cloud sync; local saves omit it only when BANKS can rebuild it.
+  // Keep D in state snapshots; local saves omit it only when BANKS can rebuild it.
   get: () => ({ D, R, W, Q, QRESULTS, P, S, A, L, V, BANKS, SETBANK, SETI, EXAM_DATE, lastBackup, lastFreshSetDay, gemVars, todayMins, QOV, QEDITS, QDELETED, QDELETED_ITEMS, QAUDIT, CARDS, CARD_TOMBSTONES, RESOURCE_MARKS, FIX_DAYS, GAP_DONE_TODAY: normalizeGapDoneToday(GAP_DONE_TODAY), DIAGNOSTIC_DONE, QUIET_MODE, PB_MOCK_SCORE, WEEKLY_MOCK: (WEEKLY_MOCK && typeof WEEKLY_MOCK === 'object') ? WEEKLY_MOCK : {}, COLD_QS: (COLD_QS && typeof COLD_QS === 'object') ? COLD_QS : {}, CODE_TRACE: normalizeCodeTrace(CODE_TRACE), schemaVer: SCHEMA_VER }),
   apply: (s, opts = {}) => {
     const wasQ = (typeof view !== 'undefined' && view === 'q');
     const currentView = typeof view !== 'undefined' ? view : 'home';
     const prevP = P;
     const prevKey = (wasQ && Array.isArray(Q) && typeof P === 'number' && Q[P] != null) ? Q[P] : null;
-    // A background sync must never swap the set or session the user is currently answering.
+    // A silent state apply must not swap the set or session the user is currently answering.
     if (opts && opts.silent && (currentView === 'q' || (typeof MK !== 'undefined' && MK))) {
       s = Object.assign({}, s, { D, Q, QRESULTS, P, S, SETBANK, SETI, lastFreshSetDay });
     }
@@ -13173,7 +13194,6 @@ window.AppState = {
     applyQuestionOverridesEverywhere();
     rehydrateArchivedAttempts();
     save();
-    if (window.CloudSync) CloudSync.refreshUI();
     if (opts && opts.silent) return;
     if (wasQ) {
       const nowKey = (Array.isArray(Q) && typeof P === 'number' && P >= 0 && Q[P] != null) ? Q[P] : null;
@@ -13239,7 +13259,7 @@ async function bootApp() {
   }
   resumePendingSharpenJobs();
   retryMitSyllabusLoad();
-  // CloudSync is outdated/unused; load the bundled default bank directly without waiting on remote sync.
+  // Load the bundled default bank directly; startup does not depend on a remote state service.
   loadDefaultBank();
 }
 bootApp();

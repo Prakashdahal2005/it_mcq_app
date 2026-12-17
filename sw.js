@@ -1,8 +1,7 @@
-var CACHE_NAME = 'bitmcq-v24';
+var CACHE_NAME = 'bitmcq-v25';
 var STATIC_ASSETS = [
   './',
   './index.html',
-  './cloud-sync.js',
   './question_bank.json',
   './mit_entrance_syllabus.json',
   './manifest.json',

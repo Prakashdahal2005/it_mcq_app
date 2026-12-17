@@ -18,8 +18,5 @@
   "bugs": {
     "url": "https://github.com/Prakashdahal2005/it_mcq_app/issues"
   },
-  "homepage": "https://github.com/Prakashdahal2005/it_mcq_app#readme",
-  "dependencies": {
-    "@upstash/redis": "^1.40.0"
-  }
+  "homepage": "https://github.com/Prakashdahal2005/it_mcq_app#readme"
 }

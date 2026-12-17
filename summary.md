@@ -60,7 +60,7 @@ The 19 syllabus subjects are grouped into calibrated target readiness thresholds
 - **Bidirectional Question-Card Linking**: Turn any challenging MCQ into a dedicated concept card with one click. Flashcards maintain a persistent pointer (`sourceQuestionId`) to their origin question.
 - **Dedicated Spaced Review**: Concept flashcards have their own spaced repetition schedule independent of MCQ attempts.
 - **Rapid Hands-on-Keyboard Review**: High-throughput keyboard navigation: <kbd>Space</kbd> / <kbd>Enter</kbd> to reveal the back, <kbd>1</kbd>–<kbd>4</kbd> to rate recall quality (`Again`, `Hard`, `Good`, `Easy`), and <kbd>B</kbd>/<kbd>N</kbd> (or arrow keys) to navigate.
-- **Tombstone Sync Safety**: Deleted cards are recorded in `CARD_TOMBSTONES` to prevent accidental resurrection during multi-device synchronization.
+- **Tombstone Persistence Safety**: Deleted cards are recorded in `CARD_TOMBSTONES` to prevent accidental resurrection during reloads or backup restores.
 
 ### 1.7. Timed Mock Exam Simulation
 - **Full Exam Simulation**: 100-question timed mocks with realistic subject weight distribution mirroring the TU IOST entrance format.
@@ -76,22 +76,21 @@ The 19 syllabus subjects are grouped into calibrated target readiness thresholds
 
 ---
 
-## 2. Data Persistence & Synchronization Architecture
+## 2. Data Persistence & Backup Architecture
 
-Recall operates as an offline-first Progressive Web App (PWA) with multi-device state synchronization:
+Recall operates as an offline-first Progressive Web App (PWA) with IndexedDB persistence and portable JSON backups:
 
 ```mermaid
 flowchart TD
-    UI[Recall Browser UI - index.html] --> LS[LocalStorage: AppState, V, Flashcards, Settings]
+    UI[Recall Browser UI - index.html] --> LS[IndexedDB & LocalStorage: AppState, V, Flashcards, Settings]
     UI --> SW[Service Worker & Cache: Offline PWA]
-    LS --> CS[cloud-sync.js: Normalization & Merge Engine]
-    CS -->|Bidirectional Sync| API[api/state.js: Vercel Serverless Function]
-    API -->|Encrypted REST| REDIS[(Upstash Redis Cloud Store)]
+    LS --> BK[JSON Backup Export]
+    BK -->|Manual Restore| LS
 ```
 
 - **Local Storage (`AppState`)**: Stores attempts history (`V`), spaced repetition metadata, concept flashcards, question overrides, mock histories, and custom settings.
-- **Non-Destructive Merge**: `cloud-sync.js` performs a conflict-free merge of question histories (`V`), taking the union of attempts, latest review dates, and max intervals.
-- **Tombstone Synchronization**: Explicit deletion tombstones (`CARD_TOMBSTONES`, deleted question hashes) ensure that removals on one device are propagated correctly without resurrection.
+- **Backup Restore Merge**: Restoring a JSON backup merges local and imported attempt history and question audit data while applying the backup's deck and progress state. The current active/mock session behavior follows the existing restore safeguards.
+- **Tombstone Persistence**: Explicit deletion tombstones (`CARD_TOMBSTONES`, deleted question hashes) ensure that removed items stay removed across reloads and restores.
 - **1-Click Error Log & Study Pack Exports**: Quick export available directly from the header navigation and session complete screens, generating formatted markdown study packs and error logs without navigating nested drawers.
 - **JSON Backup & Restore**: Full system state can be exported to or restored from a portable JSON snapshot at any time.
 
@@ -114,10 +113,8 @@ flowchart TD
 | `question_bank.json` | Bundled repository of 1,957 curated MCQs with verified answers, explanations, syllabus `topic_id` tags, and priority levels. |
 | `mit_entrance_syllabus.json` | Canonical syllabus database: 19 subjects, 160 units, 1,036 topics with calculated weights and study guidance. |
 | `MIT_Entrance_Scope_Guide.md` | Strategic handbook: Exam structure, preparation roadmap, recall webs, confusable pairs, and authoring guidelines. |
-| `cloud-sync.js` | State normalization, bi-directional 3-way merge logic, and cloud synchronization client. |
-| `api/state.js` | Vercel serverless function managing secure cloud read/write operations against Upstash Redis. |
 | `sw.js` & `manifest.json` | Service Worker caching and PWA manifest for 100% offline functionality. |
-| `package.json` | Node dependencies (@upstash/redis) and dev runner scripts (`vercel dev`). |
+| `package.json` | Local static-server scripts and package metadata. |
 | `AGENTS.md` | AI pairing instructions, architectural map, and safe-change rules. |
 
 ---
@@ -127,5 +124,5 @@ flowchart TD
 1. **Single-File Integrity**: All application UI and logic reside intentionally within `index.html`. Do not arbitrarily split the codebase into external modules.
 2. **Preserve User History**: Never wipe or break the shape of `V` (question attempt history). State transformations must always be additive, backwards-compatible, and non-destructive.
 3. **Exact Syllabus IDs**: Only tag questions with verified `topic_id` values from `mit_entrance_syllabus.json`. Never hallucinate or infer loose topic tags.
-4. **Tombstone Safety**: Always register question and card deletions in their respective tombstone registries to maintain consistency across cloud sync.
-5. **No Blind Tests on Production Port**: Port 8080 is reserved for live local user study connected to Upstash Redis. Never restart or execute intrusive automated tests against active sessions.
+4. **Tombstone Safety**: Always register question and card deletions in their respective tombstone registries to prevent resurrection during reloads or restores.
+5. **No Blind Tests on Production Port**: Port 8080 is for the local static server and live user study. Never restart or execute intrusive automated tests against active sessions.
