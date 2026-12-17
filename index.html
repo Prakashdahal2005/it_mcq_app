@@ -12187,7 +12187,7 @@ function exportLog(copy) {
       const q = findQuestionByRecord(rec) || rec;
       const id = questionUid(q) || recordIdentity(rec) || qk(q) || `archive:${ai}:${qi}`;
       const status = rec.r || (rec.skipped || rec.ch < 0 ? 's' : 'w');
-      addResult(q, status === 's' ? 's' : 'w', 'archive', rec.cf != null ? rec.cf : rec.p, id, rec, ts);
+      addResult(q, status === 's' ? 's' : 'w', 'archive', rec.cf != null ? rec.cf : null, id, rec, ts);
     });
   });
 
@@ -12263,6 +12263,59 @@ function exportLog(copy) {
     };
   }
 
+  function resolveExportQuestionPayload(q, rec) {
+    if (!q) return { stem: '', opts: [], ans: null, exp: '', qType: 'mcq', expectedAnswer: '' };
+    const vRec = V[qk(q)];
+    const variant = (vRec && vRec._variant) ? vRec._variant : q._variant;
+    const recTime = rec ? recordTs(rec) : 0;
+    const useVariant = !!(
+      variant && (
+        (rec && rec.variant === true) ||
+        (!rec && !(vRec && vRec._useOriginal != null ? vRec._useOriginal : q._useOriginal)) ||
+        (rec && rec.variant == null && !(vRec && vRec._useOriginal != null ? vRec._useOriginal : q._useOriginal) && (!variant.date || !recTime || recTime >= variant.date))
+      )
+    );
+    const source = useVariant ? variant : q;
+    const qType = (q.qType || q.type || source.qType || source.type || 'mcq').toString().toLowerCase();
+    if (qType === 'tf') {
+      return {
+        stem: source.q || q.q || '',
+        opts: (source.tfOptions || source.trueFalseOptions || ['True', 'False']).slice(),
+        ans: source.tfAnswer !== undefined ? source.tfAnswer : source.a,
+        exp: source.e || q.e || '',
+        qType: 'tf',
+        expectedAnswer: source.expectedAnswer || source.answerText || ''
+      };
+    }
+    if (qType === 'fr' || qType === 'free' || qType === 'free_response' || qType === 'written') {
+      return {
+        stem: source.q || q.q || '',
+        opts: [],
+        ans: null,
+        exp: source.e || q.e || '',
+        qType: 'fr',
+        expectedAnswer: source.expectedAnswer || source.answerText || source.ans || source.answer || ''
+      };
+    }
+    return {
+      stem: source.q || q.q || '',
+      opts: Array.isArray(source.o) ? source.o : (Array.isArray(q.o) ? q.o : []),
+      ans: source.a != null ? source.a : q.a,
+      exp: source.e || q.e || '',
+      qType: 'mcq',
+      expectedAnswer: source.expectedAnswer || source.answerText || ''
+    };
+  }
+
+  function formatExportCorrectAnswer(payload) {
+    if (!payload) return 'Unavailable';
+    if (payload.qType === 'fr') return payload.expectedAnswer || 'Unavailable';
+    if (Array.isArray(payload.opts) && payload.ans != null && payload.opts[payload.ans] != null) {
+      return `${'ABCD'[payload.ans] || (payload.ans + 1)}) ${payload.opts[payload.ans]}`;
+    }
+    return payload.expectedAnswer || 'Unavailable';
+  }
+
   // Filter weak concepts: must have attempted 2+ questions with <70% accuracy
   // This excludes unpracticed topics and topics already mastered
   const weakConcepts = scope === 'study' && coverage && coverage.topics
@@ -12313,13 +12366,14 @@ function exportLog(copy) {
         const q = item.q;
         const v = item.v || {};
         const meta = questionStudyMetadata(q);
+        const payload = resolveExportQuestionPayload(q, null);
         const questionLevel = effLevel(q);
-        const answer = q && Array.isArray(q.o) && q.a != null ? `${'ABCD'[q.a]}) ${q.o[q.a]}` : 'Unavailable';
+        const answer = formatExportCorrectAnswer(payload);
         const topicMetadata = meta.topic
           ? `Topic: ${meta.topic.name} · Topic level: L${meta.topic.level} · Importance: ${meta.topic.importance}/10 · Type: ${meta.topic.type}\n`
           : `Topic: Not mapped exactly · ${meta.mapping}\n`;
-        const optionsText = Array.isArray(q.o) && q.o.length
-          ? q.o.map((opt, oi) => `${'ABCD'[oi] || (oi + 1)}) ${opt}`).join('\n') + '\n'
+        const optionsText = Array.isArray(payload.opts) && payload.opts.length
+          ? payload.opts.map((opt, oi) => `${'ABCD'[oi] || (oi + 1)}) ${opt}`).join('\n') + '\n'
           : '';
         const hist = Array.isArray(v.history) ? v.history : [];
         const last = hist.length ? hist[hist.length - 1] : null;
@@ -12335,10 +12389,10 @@ function exportLog(copy) {
           `${(lapses || misses) ? ` · Lapses: ${lapses} · Misses: ${misses}` : ''}\n` +
           topicMetadata +
           lastLine +
-          `${q.q || ''}\n` +
+          `${payload.stem}\n` +
           optionsText +
           `Correct answer: ${answer}\n` +
-          (q.e ? `Explanation: ${q.e}\n` : '') + '\n';
+          (payload.exp ? `Explanation: ${payload.exp}\n` : '') + '\n';
       });
     }
   } else if (scope === 'unseen') {
@@ -12348,23 +12402,24 @@ function exportLog(copy) {
     } else {
       unseenQuestions.forEach((q, idx) => {
         const meta = questionStudyMetadata(q);
+        const payload = resolveExportQuestionPayload(q, null);
         const questionLevel = effLevel(q);
-        const answer = q && Array.isArray(q.o) && q.a != null ? `${'ABCD'[q.a]}) ${q.o[q.a]}` : 'Unavailable';
+        const answer = formatExportCorrectAnswer(payload);
         const topicMetadata = meta.topic
           ? `Topic: ${meta.topic.name} · Topic level: L${meta.topic.level} · Importance: ${meta.topic.importance}/10 · Type: ${meta.topic.type}\n`
           : `Topic: Not mapped exactly · ${meta.mapping}\n`;
-        const optionsText = Array.isArray(q.o) && q.o.length
-          ? q.o.map((opt, oi) => `${'ABCD'[oi] || (oi + 1)}) ${opt}`).join('\n') + '\n'
+        const optionsText = Array.isArray(payload.opts) && payload.opts.length
+          ? payload.opts.map((opt, oi) => `${'ABCD'[oi] || (oi + 1)}) ${opt}`).join('\n') + '\n'
           : '';
         text += `### ${q.n != null ? 'Q' + q.n : `Question ${idx + 1}`}\n` +
           `Subject: ${meta.subjectName} · Tier ${subjectTier(meta.subjectName)}` +
           ` · Unit: ${meta.unitNumber == null ? 'Unmapped' : `U${meta.unitNumber}${meta.unit && meta.unit.name ? ` · ${meta.unit.name}` : ''}`}` +
           ` · Question level: L${questionLevel}\n` +
           topicMetadata +
-          `${q.q || ''}\n` +
+          `${payload.stem}\n` +
           optionsText +
           `Correct answer: ${answer}\n` +
-          (q.e ? `Explanation: ${q.e}\n` : '') + '\n';
+          (payload.exp ? `Explanation: ${payload.exp}\n` : '') + '\n';
       });
     }
   } else if (scope === 'weak') {
@@ -12382,8 +12437,9 @@ function exportLog(copy) {
       text += `## ${s} — Misses: ${x.w}, Skipped: ${x.s}, Unsure/Guessed: ${x.ug}\n\n`;
       x.list.forEach(r => {
         const q = r.q;
-        const answer = q && Array.isArray(q.o) && q.a != null ? `${'ABCD'[q.a]}) ${q.o[q.a]}` : 'Unavailable';
-        text += `- Q${q.n != null ? q.n : '?'}: ${String(q.q||'').replace(/\n/g,' ')} | Correct: ${answer}\n`;
+        const payload = resolveExportQuestionPayload(q, r.rec || null);
+        const answer = formatExportCorrectAnswer(payload);
+        text += `- Q${q.n != null ? q.n : '?'}: ${String(payload.stem||'').replace(/\n/g,' ')} | Correct: ${answer}\n`;
       });
       text += '\n';
     });
@@ -12396,21 +12452,22 @@ function exportLog(copy) {
       const q = r.q;
       const meta = questionStudyMetadata(q);
       const rec = r.rec || {};
-      const answer = q && Array.isArray(q.o) && q.a != null ? `${'ABCD'[q.a]}) ${q.o[q.a]}` : 'Unavailable';
+      const payload = resolveExportQuestionPayload(q, rec);
+      const answer = formatExportCorrectAnswer(payload);
       const chosenIdx = Number.isInteger(rec.ch) ? rec.ch : (Number.isInteger(rec.p) ? rec.p : null);
-      const chosen = chosenIdx != null && chosenIdx >= 0 && Array.isArray(q.o) && q.o[chosenIdx] != null
-        ? `${'ABCD'[chosenIdx]}) ${q.o[chosenIdx]}`
+      const chosen = chosenIdx != null && chosenIdx >= 0 && Array.isArray(payload.opts) && payload.opts[chosenIdx] != null
+        ? `${'ABCD'[chosenIdx] || (chosenIdx + 1)}) ${payload.opts[chosenIdx]}`
         : (chosenIdx === -2 || rec.skipKnown === true)
           ? 'Skipped (marked known)'
           : (chosenIdx === -1 || rec.skipped === true)
-            ? 'Don\'t know / Skipped'
+            ? (payload.qType === 'fr' && rec.ok === false ? 'Free response (incorrect)' : (payload.qType === 'fr' && rec.ok === true ? 'Free response (correct)' : 'Don\'t know / Skipped'))
             : 'Unavailable';
       const questionLevel = Number.isInteger(rec.lvl) ? rec.lvl : (Number.isInteger(rec.level) ? rec.level : effLevel(q));
       const target = Math.round(subjectTarget(meta.subjectName) * 100);
       const topicMetadata = meta.topic
         ? `Topic: ${meta.topic.name} · Topic level: L${meta.topic.level} · Importance: ${meta.topic.importance}/10 · Type: ${meta.topic.type}\n`
         : `Topic: Not mapped exactly · ${meta.mapping}\n`;
-      const confidence = r.cf != null ? r.cf : (rec.cf != null ? rec.cf : rec.p);
+      const confidence = r.cf != null ? r.cf : (rec.cf != null ? rec.cf : null);
       return `### ${q.n != null ? 'Q' + q.n : 'Question'} — ${r.type === 'w' ? 'Mistake' : r.type === 's' ? 'Skipped' : 'Unsure/guessed'}\n` +
         `Subject: ${meta.subjectName} · Tier ${subjectTier(meta.subjectName)} · Target: ${target}%` +
         `${meta.subject && meta.subject.importance != null ? ` · Subject importance: ${meta.subject.importance}/10` : ''}` +
@@ -12418,10 +12475,10 @@ function exportLog(copy) {
         `Unit: ${meta.unitNumber == null ? 'Unmapped' : `U${meta.unitNumber}${meta.unit && meta.unit.name ? ` · ${meta.unit.name}` : ''}`}` +
         `${meta.unit && meta.unit.importance != null ? ` · Unit importance: ${meta.unit.importance}/10` : ''} · Question level: L${questionLevel}\n` +
         topicMetadata +
-        `${q.q || ''}\nYour answer: ${chosen}\nCorrect answer: ${answer}\n` +
+        `${payload.stem}\nYour answer: ${chosen}\nCorrect answer: ${answer}\n` +
         (showConfidence ? `Confidence: ${confidence == null ? 'Unavailable' : `${confidence}/3`}\n` : '') +
         (showTimestamp && r.ts ? `Recorded: ${new Date(r.ts).toLocaleString()}\n` : '') +
-        (q.e ? `Explanation: ${q.e}\n` : '') + '\n';
+        (payload.exp ? `Explanation: ${payload.exp}\n` : '') + '\n';
     }
 
     if (scope === 'study') {
