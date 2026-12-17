@@ -3812,10 +3812,11 @@ function sr(q, isCorrect, confidence = 3, timeTakenMs = 10000) {
     v.missCount = 0;
     delete v.confWrongRetest;
     let intervalDays = Math.round(v.stab * Math.log(FSRS.target_r) / Math.log(0.9));
-    // Prevent a recovered miss (tiny stability) from bouncing right back tomorrow
-    // when the user answers confidently.
+    // Prevent a recovered miss (tiny stability) from bouncing right back tomorrow.
+    // Guess (grade 1) stays at +1d; Unsure (grade 2) waits at least 2 days.
     if (grade === 4) intervalDays = Math.max(intervalDays, 5);
     else if (grade === 3) intervalDays = Math.max(intervalDays, 3);
+    else if (grade === 2) intervalDays = Math.max(intervalDays, 2);
     const ignoreExamDate = typeof isIndependentSubject === 'function' && isIndependentSubject(q && q.s);
     v.d = today() + Math.max(1, Math.min(intervalDays, getMaxInterval(grade, hadMissBefore, { ignoreExamDate })));
   }
@@ -8770,18 +8771,33 @@ function buildRevisionSession(limit = 12) {
       const pInfo = duePriorityInfo(item.q, v || {}, t, nowMs);
       const tier = subjectTier(item.q.s);
       const tierRank = tier === 'A' ? 0 : tier === 'B' ? 1 : 2;
+      const lastAttempt = history[history.length - 1].t || 0;
+      const daysSinceAttempt = lastAttempt > 0 ? Math.max(0, (nowMs - lastAttempt) / 864e5) : 90;
+      const daysOverdue = Math.max(0, t - (v && v.d != null ? v.d : t));
+      const isMissed = currentMisses.has(key) || (v && (v.missCount || 0) > 0);
+      // Prioritize highest subject tier & longest-unattempted due items,
+      // with a soft penalty for L2/L3 and lower tiers instead of hard exclusion.
+      const tierBonus = tier === 'A' ? 60 : (tier === 'B' ? 30 : 0);
+      const levelBonus = pInfo.lvl === 0 ? 20 : (pInfo.lvl === 1 ? 15 : (pInfo.lvl === 2 ? 0 : -15));
+      const revScore = tierBonus +
+        Math.min(108, daysSinceAttempt * 1.2) +
+        levelBonus +
+        Math.min(15, daysOverdue * 0.5) +
+        (isMissed ? 8 : 0);
       return {
         key: item.key,
         q: item.q,
         due: due.has(key),
+        isCold: isColdQuestion(item.q),
+        revScore,
         prio: pInfo.prio,
         lvl: pInfo.lvl,
         tierRank,
         isLeech: !!(v && v.missCount >= 3),
-        missed: currentMisses.has(key) || (v && (v.missCount || 0) > 0),
+        missed: isMissed,
         subjectAccuracy,
         accuracy: correct / history.length,
-        lastAttempt: history[history.length - 1].t || 0
+        lastAttempt
       };
     })
     .filter(Boolean);
@@ -8793,13 +8809,13 @@ function buildRevisionSession(limit = 12) {
   ));
   candidates
     .sort((a, b) =>
+      Number(a.isCold) - Number(b.isCold) ||
       Number(b.due) - Number(a.due) ||
-      b.prio - a.prio ||
+      b.revScore - a.revScore ||
       a.tierRank - b.tierRank ||
+      a.lastAttempt - b.lastAttempt ||
       a.lvl - b.lvl ||
-      a.subjectAccuracy - b.subjectAccuracy ||
-      a.accuracy - b.accuracy ||
-      a.lastAttempt - b.lastAttempt
+      a.accuracy - b.accuracy
     );
 
   // Cap leeches at 3 per session so stuck items don't crowd out other high-value reviews.
