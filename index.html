@@ -7653,7 +7653,7 @@ function getConceptGapsList(limit = 5) {
   const todayKey = localDateKey();
 
   pool.forEach(q => {
-    if (!q || isQuestionDeleted(q) || !practiceQueueEligible(q)) return;
+    if (!q || isQuestionDeleted(q) || isPrettyColdQuestion(q) || !practiceQueueEligible(q)) return;
     const k = qk(q);
     const uid = questionUid(q) || k;
     if (GAP_DONE_TODAY[uid] === todayKey) return;
@@ -9779,6 +9779,16 @@ function updateConfidence(cf) {
     if (fbEl) hist.feedbackHtml = fbEl.innerHTML;
   }
   save();
+  if (!MK && REC.ok && cf === 2) {
+    const expEl = document.querySelector('#fb .exp');
+    const isHovered = !!(expEl && typeof expEl.matches === 'function' && expEl.matches(':hover'));
+    if (!isHovered) {
+      AUTO_ADVANCE_TIMER = setTimeout(() => {
+        AUTO_ADVANCE_TIMER = null;
+        fin();
+      }, 3000);
+    }
+  }
 }
 
 function toggleCalcPanel() {
