@@ -3912,14 +3912,31 @@ function dueKeys(quickOnly = false) {
   const preferredIds = new Set(preferredPracticeQuestions(
     [...byIdentity.values()].map(item => item.q)
   ).map(q => questionUid(q) || qk(q)));
-  const sorted = [...byIdentity.values()]
-    .filter(item => preferredIds.has(questionUid(item.q) || qk(item.q)))
-    .sort((a, b) =>
-      b.prio - a.prio ||
-      a.lvl - b.lvl ||
-      a.lastRevised - b.lastRevised ||
-      a.stab - b.stab
-    );
+  const itemComparator = (a, b) =>
+    b.prio - a.prio ||
+    a.lvl - b.lvl ||
+    a.lastRevised - b.lastRevised ||
+    a.stab - b.stab;
+  const groupSubjectwise = items => {
+    const bySubj = new Map();
+    items.forEach(item => {
+      const subj = canonSubj(item.q && item.q.s) || 'General';
+      if (!bySubj.has(subj)) bySubj.set(subj, []);
+      bySubj.get(subj).push(item);
+    });
+    const groups = [...bySubj.values()].map(list => {
+      list.sort(itemComparator);
+      return { top: list[0], list };
+    });
+    groups.sort((a, b) => itemComparator(a.top, b.top));
+    return groups.flatMap(g => g.list);
+  };
+  const eligibleItems = [...byIdentity.values()]
+    .filter(item => preferredIds.has(questionUid(item.q) || qk(item.q)));
+  const sorted = [
+    ...groupSubjectwise(eligibleItems.filter(item => item.lvl < 2)),
+    ...groupSubjectwise(eligibleItems.filter(item => item.lvl >= 2))
+  ];
   let coldCount = 0;
   return sorted
     .filter(item => {
@@ -7654,6 +7671,7 @@ function getConceptGapsList(limit = 5) {
 
   pool.forEach(q => {
     if (!q || isQuestionDeleted(q) || isPrettyColdQuestion(q) || !practiceQueueEligible(q)) return;
+    if (effLevel(q) >= 2) return;
     const k = qk(q);
     const uid = questionUid(q) || k;
     if (GAP_DONE_TODAY[uid] === todayKey) return;
@@ -8452,7 +8470,7 @@ function home(preserveScroll = false) {
   const maxCap = getMaxInterval();
   const due = dueKeys();
   const dueDone = dueDoneToday();
-  const dailyDueRemaining = Math.max(0, Math.min(due.length, DUE_REVIEW_CAP - dueDone));
+  const dailyDueRemaining = due.length;
   const hiddenDue = hiddenScopeDueCount();
   const excludedCount = practiceScopeExcludedCount();
   const latestPractice = latestPracticeRecordMap();
@@ -8557,7 +8575,7 @@ function home(preserveScroll = false) {
         </div>
         <div class="row hide-quiet">
           <span class="chip">🔥 ${streak()}d streak</span>
-          ${dailyDueRemaining > 0 ? `<button class="chip c-ok" style="cursor:pointer" onclick="startDueReview()" title="Today's prioritized due MCQs (up to ${DUE_REVIEW_CAP}/day, lowest level &amp; oldest revised first)">MCQs due: <b>${dailyDueRemaining}</b>${dueDone ? ` <span class="mu" style="font-size:10px">· ${dueDone} done today</span>` : ''}${hiddenDue ? ` <span class="mu" style="font-size:10px">· ${hiddenDue} hidden</span>` : ''}</button>` : ''}
+          ${dailyDueRemaining > 0 ? `<button class="chip c-ok" style="cursor:pointer" onclick="startDueReview()" title="All due MCQs: L0/L1 grouped by subject first, L2 subjectwise last">MCQs due: <b>${dailyDueRemaining}</b>${dueDone ? ` <span class="mu" style="font-size:10px">· ${dueDone} done today</span>` : ''}${hiddenDue ? ` <span class="mu" style="font-size:10px">· ${hiddenDue} hidden</span>` : ''}</button>` : ''}
           ${codeTraceDue ? `<button class="chip c-sk" style="cursor:pointer" onclick="startCodeTraceSession(true)">Code trace due: <b>${codeTraceDue}</b></button>` : ''}
           ${weeklyMock.completed ? `<span class="chip c-ok">📅 Weekly mock: <b>done</b></span>` : (weeklyMock.started ? `<button class="chip c-sk" style="cursor:pointer" onclick="resumeActiveMock()">📅 Weekly mock: <b>resume</b></button>` : `<button class="chip c-sk" style="cursor:pointer" onclick="mock(100,false)">📅 Weekly mock: <b>start (full)</b></button>`)}
         </div>
@@ -8968,23 +8986,7 @@ function startDueReview() {
       : 'No MCQs are due right now. You are all caught up!');
     return;
   }
-  const dueDone = dueDoneToday();
-  const remainingCap = Math.max(0, DUE_REVIEW_CAP - dueDone);
-  if (remainingCap === 0) {
-    if (confirm(`You've already completed today's ${DUE_REVIEW_CAP}-MCQ due goal! Want to do a bonus 15-question review batch?`)) {
-      start(due.slice(0, 15));
-    }
-    return;
-  }
-  const sessionCount = Math.min(due.length, remainingCap);
-  if (sessionCount > 25) {
-    const promptMsg = `Start today's due review (${sessionCount} questions)? (Prioritized by lowest level & oldest revised. Click Cancel for a quick 15 Q chunk)`;
-    if (!confirm(promptMsg)) {
-      start(due.slice(0, 15));
-      return;
-    }
-  }
-  start(due.slice(0, sessionCount));
+  start(due);
 }
 
 function setSettingsDueCount(count) {
