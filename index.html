@@ -542,44 +542,239 @@ input[type=text] { width: 100%; font: inherit; color: var(--tx); background: var
 }
 
 /* Flashcard Review Interface */
+.fc-session-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.fc-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--bd);
+}
+.fc-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
 .fc-card {
-  perspective: 1000px;
-  min-height: 240px;
+  perspective: 1200px;
+  margin: 14px 0 0;
   cursor: pointer;
-  margin: 16px 0;
+  user-select: text;
 }
 .fc-inner {
-  border: 2px solid var(--bd);
+  border: 1.5px solid var(--bd);
   border-radius: 16px;
   background: var(--card);
-  padding: 24px;
-  min-height: 220px;
+  padding: 22px 24px 20px;
+  min-height: 260px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.06);
-  transition: transform 0.2s ease, border-color 0.2s ease;
+  justify-content: space-between;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.14s ease;
 }
 .fc-inner:hover {
-  border-color: var(--ac);
+  border-color: color-mix(in srgb, var(--ac) 65%, var(--bd) 35%);
+  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.09);
+}
+.fc-inner.is-revealed {
+  border-color: color-mix(in srgb, var(--ac) 50%, var(--bd) 50%);
+}
+.fc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
 }
 .fc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  padding: 3px 8px;
-  border-radius: 6px;
-  margin-bottom: 12px;
+  letter-spacing: 0.45px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--bd);
+  background: var(--bg);
+}
+.fc-badge.is-leech {
+  background: var(--no-bg);
+  color: var(--no);
+  border-color: var(--no-bd);
+}
+.fc-badge.is-standalone {
+  background: var(--ac-bg);
+  color: var(--ac);
+  border-color: color-mix(in srgb, var(--ac) 35%, var(--bd) 65%);
+}
+.fc-front-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: left;
+  padding: 6px 2px 10px;
+}
+.fc-section-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mu);
+  margin-bottom: 8px;
+}
+.fc-concept-title {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--tx);
+  margin-bottom: 10px;
+}
+.fc-prompt-text {
+  font-size: 16.5px;
+  line-height: 1.6;
+  color: var(--tx);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.fc-reveal-wrap {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--bd);
+  display: flex;
+  justify-content: center;
 }
 .fc-back-content {
-  border-top: 1px solid var(--bd);
+  border-top: 1.5px solid var(--bd);
   margin-top: 16px;
   padding-top: 16px;
   width: 100%;
   text-align: left;
+  animation: fcReveal 0.18s ease-out;
+}
+@keyframes fcReveal {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fc-answer-text {
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--tx);
+  background: color-mix(in srgb, var(--bg) 72%, var(--card) 28%);
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  padding: 14px 16px;
+  word-break: break-word;
+}
+.fc-callout {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  border: 1px solid var(--bd);
+}
+.fc-callout.is-trap {
+  background: var(--no-bg);
+  border-color: var(--no-bd);
+}
+.fc-callout.is-hook {
+  background: var(--ac-bg);
+  border-color: color-mix(in srgb, var(--ac) 30%, var(--bd) 70%);
+}
+.fc-rate-panel {
+  margin-top: 14px;
+  background: var(--card);
+  border: 1.5px solid var(--bd);
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+.fc-rate-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .fc-rate-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.fc-rate-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 10px 8px;
+  border-radius: 11px;
+  border: 1.5px solid var(--bd);
+  background: var(--card);
+  color: var(--tx);
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 13.5px;
+  transition: transform 0.1s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.fc-rate-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+}
+.fc-rate-btn.is-active {
+  box-shadow: 0 0 0 2px var(--ac);
+}
+.fc-rate-btn .fc-rate-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.fc-rate-btn .fc-rate-int {
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.fc-rate-btn.g1 { background: var(--no-bg); color: var(--no); border-color: var(--no-bd); }
+.fc-rate-btn.g2 { background: var(--sk-bg); color: var(--sk); border-color: var(--sk-bd); }
+.fc-rate-btn.g3 { background: var(--ac-bg); color: var(--ac); border-color: var(--ac); }
+.fc-rate-btn.g4 { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-bd); }
+.fc-footer-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: color-mix(in srgb, var(--card) 96%, var(--bg) 4%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  padding: 10px 14px;
+  margin-top: 14px;
+  border: 1px solid var(--bd);
+  border-radius: 14px;
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.05);
+}
+.fc-import-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--bd);
+  padding-bottom: 10px;
 }
 
 /* Session Recap Card */
@@ -6119,10 +6314,316 @@ function createCardForMissed(rawQ, chosenOptIndex = -1) {
   return result && result.card && !result.duplicate ? result.card : null;
 }
 
+// Pure FSRS-style schedule calculation for flashcards (shared by rating & button previews).
+function computeFlashcardSchedule(card, grade, nowMs = Date.now(), todayTs = today()) {
+  const g = Math.max(1, Math.min(4, parseInt(grade, 10) || 3));
+  const c = card || {};
+  const hasHistory = Array.isArray(c.history) && c.history.length > 0;
+  const prevEntry = hasHistory ? c.history[c.history.length - 1] : null;
+  const prevTs = prevEntry && typeof prevEntry.t === 'number' && prevEntry.t > 0
+    ? prevEntry.t
+    : (typeof c.lastReviewed === 'number' && c.lastReviewed > 0 ? c.lastReviewed : 0);
+
+  let stab = typeof c.stab === 'number' && c.stab > 0 ? c.stab : null;
+  let diff = typeof c.diff === 'number' && c.diff >= 1 ? c.diff : 5.0;
+  let lapses = Number(c.lapses) || 0;
+  let consecOk = Number(c.consecOk) || 0;
+  let missCount = Number(c.missCount) || 0;
+  let leech = !!c.leech;
+  let grad = !!c.grad;
+
+  const isFirstReview = !hasHistory && !c.lastReviewed;
+  if (isFirstReview || stab == null) {
+    stab = (typeof FSRS !== 'undefined' && FSRS.init_stab && FSRS.init_stab[g]) || [0, 0.5, 1.2, 3.5, 8.0][g];
+    diff = Math.max(1, Math.min(10, 5 - (g - 3) * 0.4));
+  } else {
+    const elapsedDays = prevTs
+      ? Math.max(0.1, (nowMs - prevTs) / (typeof DAY_MS === 'number' ? DAY_MS : 864e5))
+      : Math.max(0.1, todayTs - ((Number(c.due) || todayTs) - Math.round(stab)));
+    const retrievability = Math.exp(-elapsedDays / Math.max(0.5, stab));
+    diff = Math.max(1, Math.min(10, diff - 0.18 * (g - 3)));
+    if (g === 1) {
+      stab = Math.max(0.5, stab * 0.25);
+    } else {
+      const bonus = g === 4 ? 1.3 : (g === 2 ? 0.85 : 1.0);
+      const growth = Math.exp(0.75 * (g - 3)) * Math.pow(Math.max(0.1, retrievability), -0.3) + 1.15;
+      stab = Math.max(1, stab * growth * bonus);
+    }
+  }
+
+  let dueDays = 1;
+  if (g === 1) {
+    lapses += 1;
+    consecOk = 0;
+    missCount += 1;
+    if (lapses >= 3 || missCount >= 3) leech = true;
+    grad = false;
+    dueDays = 1;
+  } else {
+    const hadMissBefore = missCount > 0 || lapses > 0;
+    consecOk += 1;
+    missCount = 0;
+    const targetR = (typeof FSRS !== 'undefined' && FSRS.target_r) ? FSRS.target_r : 0.87;
+    let intervalDays = Math.round(stab * Math.log(targetR) / Math.log(0.9));
+    if (g === 4) intervalDays = Math.max(intervalDays, 5);
+    else if (g === 3) intervalDays = Math.max(intervalDays, 3);
+    else intervalDays = Math.max(intervalDays, 2);
+    const ignoreExamDate = typeof isIndependentSubject === 'function' && isIndependentSubject(c.subject);
+    const maxInt = typeof getMaxInterval === 'function'
+      ? getMaxInterval(g, hadMissBefore, { ignoreExamDate })
+      : 45;
+    dueDays = Math.max(1, Math.min(intervalDays, maxInt));
+    if (consecOk >= 4 && stab >= 45 && g >= 3) grad = true;
+  }
+
+  return {
+    stab: Math.round(stab * 100) / 100,
+    diff: Math.round(diff * 100) / 100,
+    dueDays,
+    due: todayTs + dueDays,
+    lapses,
+    consecOk,
+    missCount,
+    leech,
+    grad
+  };
+}
+
+function flashcardPriorityScore(c, todayTs = today()) {
+  if (!c) return -9999;
+  let score = 0;
+  const isNew = !Array.isArray(c.history) || c.history.length === 0;
+  const lapses = Number(c.lapses) || 0;
+  const overdue = Math.max(0, todayTs - (Number(c.due) || todayTs));
+  if (c.leech || lapses >= 3) score += 5000;
+  if ((Number(c.missCount) || 0) > 0) score += 2500;
+  score += Math.min(600, overdue * 20);
+  if (isNew && !c.lastReviewed) score += 450;
+  score += Math.min(200, Math.max(0, 60 - (Number(c.stab) || 1)) * 2);
+  return score;
+}
+
+const FLASHCARD_IMPORT_TPL = JSON.stringify([
+  {
+    subject: 'DBMS',
+    concept: '3NF vs BCNF',
+    front: 'What is the key difference between 3NF and BCNF?',
+    back: 'BCNF requires every determinant to be a superkey. 3NF allows a non-superkey determinant if the dependent attribute is prime (part of a candidate key).',
+    trap: 'Confusing a candidate key with any individual prime attribute.',
+    memoryHook: 'BCNF = Every arrow left side MUST be a superkey.'
+  },
+  {
+    subject: 'Operating Systems',
+    concept: 'Thrashing',
+    front: 'What causes thrashing and how do you fix it?',
+    back: 'Thrashing happens when processes do not have enough frames to hold their working set, so the CPU spends most time paging instead of executing. Fix it by reducing multiprogramming degree or using working-set allocation.',
+    trap: 'Increasing multiprogramming when CPU utilization drops actually makes thrashing worse.',
+    memoryHook: 'More processes != more work when RAM is full.'
+  }
+], null, 2);
+
+function parseStandaloneFlashcards(rawText, defaultSubject = 'General') {
+  const text = String(rawText || '').trim();
+  if (!text) throw new Error('Nothing to import yet.');
+  const fallbackSubj = canonSubj(defaultSubject || 'General');
+  const normCard = (item) => {
+    if (!item || typeof item !== 'object') return null;
+    const front = String(item.front ?? item.frontText ?? item.question ?? item.prompt ?? item.q ?? '').trim();
+    const back = String(item.back ?? item.backText ?? item.answer ?? item.explanation ?? item.a ?? '').trim();
+    if (!front || !back) return null;
+    const concept = String(item.concept ?? item.title ?? item.topic ?? '').trim() ||
+      front.replace(/\s+/g, ' ').slice(0, 48).replace(/[?.!,;:]+$/, '').trim() || 'Core concept';
+    const subject = canonSubj(String(item.subject ?? item.deck ?? item.s ?? '').trim() || fallbackSubj);
+    const trap = String(item.trap ?? item.common_trap ?? item.commonTrap ?? '').trim();
+    const memoryHook = String(item.memoryHook ?? item.memory_hook ?? item.hook ?? '').trim();
+    return { concept, subject, front, back, trap, memoryHook };
+  };
+
+  // 1) JSON array or object { cards: [...] } / { flashcards: [...] }
+  if (text.startsWith('[') || text.startsWith('{')) {
+    let parsed;
+    try { parsed = JSON.parse(text); } catch (e) { throw new Error('Invalid JSON: ' + e.message); }
+    const arr = Array.isArray(parsed)
+      ? parsed
+      : (parsed && (parsed.cards || parsed.flashcards || parsed.items));
+    if (!Array.isArray(arr)) throw new Error('JSON must be an array of cards or an object with a "cards" array.');
+    const cards = arr.map(normCard).filter(Boolean);
+    if (!cards.length) throw new Error('No valid flashcards found. Each card needs at least "front" and "back".');
+    return cards;
+  }
+
+  // 2) Q:/A: or Front:/Back: text blocks separated by blank lines or ---
+  if (/(^|\n)\s*(front|q|question)\s*:/i.test(text) && /(^|\n)\s*(back|a|answer)\s*:/i.test(text)) {
+    const blocks = text.split(/\n\s*---+\s*\n|\n{2,}/).map(b => b.trim()).filter(Boolean);
+    const cards = [];
+    for (const block of blocks) {
+      const mFront = block.match(/(?:^|\n)\s*(?:front|q|question)\s*:\s*([\s\S]*?)(?=\n\s*(?:back|a|answer|concept|subject|trap|hook)\s*:|$)/i);
+      const mBack = block.match(/(?:^|\n)\s*(?:back|a|answer)\s*:\s*([\s\S]*?)(?=\n\s*(?:concept|subject|trap|hook)\s*:|$)/i);
+      if (!mFront || !mBack) continue;
+      const mConcept = block.match(/(?:^|\n)\s*concept\s*:\s*(.+)/i);
+      const mSubj = block.match(/(?:^|\n)\s*subject\s*:\s*(.+)/i);
+      const mTrap = block.match(/(?:^|\n)\s*trap\s*:\s*(.+)/i);
+      const mHook = block.match(/(?:^|\n)\s*hook\s*:\s*(.+)/i);
+      const c = normCard({
+        front: mFront[1].trim(),
+        back: mBack[1].trim(),
+        concept: mConcept ? mConcept[1].trim() : '',
+        subject: mSubj ? mSubj[1].trim() : fallbackSubj,
+        trap: mTrap ? mTrap[1].trim() : '',
+        memoryHook: mHook ? mHook[1].trim() : ''
+      });
+      if (c) cards.push(c);
+    }
+    if (cards.length) return cards;
+  }
+
+  // 3) TSV / CSV lines (Front\tBack or Front,Back,Concept,Subject,Trap,Hook)
+  const splitCsvLine = (line, delim) => {
+    if (delim === '\t') return line.split('\t').map(s => s.trim());
+    const out = [];
+    let cur = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+        else inQ = !inQ;
+      } else if (ch === delim && !inQ) {
+        out.push(cur.trim()); cur = '';
+      } else cur += ch;
+    }
+    out.push(cur.trim());
+    return out;
+  };
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const firstLine = lines[0] || '';
+  const delim = firstLine.includes('\t') ? '\t' : (firstLine.includes(',') ? ',' : null);
+  if (delim) {
+    const rows = lines.map(l => splitCsvLine(l, delim)).filter(r => r.length >= 2);
+    if (rows.length) {
+      const header = rows[0].map(h => h.toLowerCase().replace(/[^a-z_]/g, ''));
+      const hasHeader = header.some(h => ['front', 'question', 'prompt', 'back', 'answer'].includes(h));
+      const idx = (names, def) => {
+        if (!hasHeader) return def;
+        const found = header.findIndex(h => names.includes(h));
+        return found >= 0 ? found : -1;
+      };
+      const iFront = idx(['front', 'question', 'prompt', 'q'], 0);
+      const iBack = idx(['back', 'answer', 'explanation', 'a'], 1);
+      const iConcept = idx(['concept', 'title', 'topic'], 2);
+      const iSubj = idx(['subject', 'deck', 's'], 3);
+      const iTrap = idx(['trap', 'common_trap', 'commontrap'], 4);
+      const iHook = idx(['hook', 'memory_hook', 'memoryhook'], 5);
+      const dataRows = hasHeader ? rows.slice(1) : rows;
+      const cards = dataRows.map(r => normCard({
+        front: iFront >= 0 ? r[iFront] : '',
+        back: iBack >= 0 ? r[iBack] : '',
+        concept: iConcept >= 0 ? r[iConcept] : '',
+        subject: iSubj >= 0 && r[iSubj] ? r[iSubj] : fallbackSubj,
+        trap: iTrap >= 0 ? r[iTrap] : '',
+        memoryHook: iHook >= 0 ? r[iHook] : ''
+      })).filter(Boolean);
+      if (cards.length) return cards;
+    }
+  }
+
+  throw new Error('Could not parse flashcards. Paste JSON, TSV/CSV (Front, Back), or Q:/A: blocks.');
+}
+
+function importStandaloneFlashcards(rawText, defaultSubject = 'General', makeDueNow = true) {
+  const items = parseStandaloneFlashcards(rawText, defaultSubject);
+  const now = Date.now();
+  const todayDate = localDateKey();
+  const todayTs = today();
+  const normFront = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const existingKeys = new Set((CARDS || []).filter(c => !c.grad).map(c =>
+    conceptKeyFor(c.subject, c.concept) + '||' + normFront(flashcardPlainText(c, 'front'))
+  ));
+
+  let added = 0;
+  let skipped = 0;
+  for (const data of items) {
+    const dedupeKey = conceptKeyFor(data.subject, data.concept) + '||' + normFront(data.front);
+    if (existingKeys.has(dedupeKey)) {
+      skipped++;
+      continue;
+    }
+    const html = conceptCardHtml(data);
+    const card = {
+      id: 'fc_' + now + '_' + added + '_' + Math.random().toString(36).slice(2, 7),
+      qk: '',
+      sourceQk: '',
+      qId: '',
+      subject: canonSubj(data.subject || 'General'),
+      type: 'concept',
+      concept: data.concept,
+      conceptKey: conceptKeyFor(data.subject, data.concept),
+      origin: 'import',
+      frontText: data.front,
+      backText: data.back,
+      trap: data.trap || '',
+      memoryHook: data.memoryHook || '',
+      front: html.front,
+      back: html.back,
+      stab: 1.0,
+      diff: 5.0,
+      due: makeDueNow ? todayTs : todayTs + 1,
+      lapses: 0,
+      consecOk: 0,
+      missCount: 0,
+      leech: false,
+      history: [],
+      grad: false,
+      created: now,
+      createdDate: todayDate,
+      updatedAt: now
+    };
+    CARDS.push(card);
+    existingKeys.add(dedupeKey);
+    added++;
+  }
+  const saved = save();
+  return { added, skipped, total: items.length, saved };
+}
+
+function fillFlashcardImportTemplate(targetId = 'fcimp_text') {
+  const el = document.getElementById(targetId);
+  if (el) el.value = FLASHCARD_IMPORT_TPL;
+}
+
+function importStandaloneFlashcardsFromUI(prefix = 'fcimp') {
+  const errEl = document.getElementById(prefix + '_err');
+  const txtEl = document.getElementById(prefix + '_text');
+  const subjEl = document.getElementById(prefix + '_subject');
+  const dueEl = document.getElementById(prefix + '_due_now');
+  if (errEl) errEl.textContent = '';
+  try {
+    const raw = txtEl ? txtEl.value : '';
+    const subj = subjEl ? subjEl.value : 'General';
+    const dueNow = dueEl ? !!dueEl.checked : true;
+    const res = importStandaloneFlashcards(raw, subj, dueNow);
+    const msg = `Imported ${res.added} standalone flashcard${res.added === 1 ? '' : 's'}` +
+      (res.skipped ? `, ${res.skipped} duplicate${res.skipped === 1 ? '' : 's'} skipped` : '') + '.';
+    if (typeof showToast === 'function') showToast(msg, res.saved ? 'success' : 'warn');
+    if (txtEl) txtEl.value = '';
+    if (view === 'cardmgr') {
+      renderCardManagerView();
+    } else {
+      loadMode = 0; impMode = 0;
+      if (D) home();
+      else renderCardManagerView();
+    }
+  } catch (e) {
+    if (errEl) errEl.textContent = e.message || String(e);
+    else alert(e.message || String(e));
+  }
+}
+
 // Snapshot due card IDs for this session so navigation remains stable as cards are rated or edited.
 function startFlashcardReview() {
   const todayTs = today();
-  const due = CARDS.filter(c => !c.grad && (c.due || 0) <= todayTs);
+  const due = CARDS
+    .filter(c => !c.grad && (c.due || 0) <= todayTs)
+    .sort((a, b) => flashcardPriorityScore(b, todayTs) - flashcardPriorityScore(a, todayTs));
   if (!due.length) {
     alert('No flashcards are currently due for review. Great work!');
     ACTIVE_FC_SESSION_IDS = [];
@@ -6147,31 +6648,74 @@ function startFlashcardReview() {
   renderFlashcardView();
 }
 
-// Management view for searching, editing, deleting, and generating cards.
+// Management view for searching, editing, deleting, importing, and generating cards.
 function renderCardManagerView(){
   view = 'cardmgr';
   const subjects = Array.from(new Set((CARDS||[]).map(c=>c.subject).filter(Boolean)));
   let filter = window._cardmgrFilter || 'all';
   let search = (window._cardmgrSearch||'').toLowerCase();
   let list = (CARDS||[]).slice();
-  if(filter !== 'all') list = list.filter(c=>c.subject===filter);
+  if(filter === 'due') list = list.filter(c=>!c.grad && (c.due||0)<=today());
+  else if(filter === 'leech') list = list.filter(c=>!c.grad && (c.leech || (c.lapses||0)>=3));
+  else if(filter === 'standalone') list = list.filter(c=>!c.sourceQk && !c.qk);
+  else if(filter !== 'all') list = list.filter(c=>c.subject===filter);
   if(search) list = list.filter(c=>{
-    const t = ((c.concept||'') + ' ' + (c.front||'') + ' ' + (c.back||'')).toLowerCase();
+    const t = ((c.concept||'') + ' ' + (c.front||'') + ' ' + (c.back||'') + ' ' + (c.subject||'')).toLowerCase();
     return t.includes(search);
   });
-  const due = list.filter(c=>!c.grad && (c.due||0)<=today()).length;
-  const learning = list.filter(c=>!c.grad && (c.due||0)>today()).length;
-  const grad = list.filter(c=>c.grad).length;
+  const due = (CARDS||[]).filter(c=>!c.grad && (c.due||0)<=today()).length;
+  const learning = (CARDS||[]).filter(c=>!c.grad && (c.due||0)>today()).length;
+  const leechCount = (CARDS||[]).filter(c=>!c.grad && (c.leech || (c.lapses||0)>=3)).length;
+  const standaloneCount = (CARDS||[]).filter(c=>!c.sourceQk && !c.qk).length;
+  const grad = (CARDS||[]).filter(c=>c.grad).length;
   const legacyCount = (CARDS||[]).filter(c=>!c.conceptKey).length;
+  const showImport = !!window._cardmgrShowImport;
   $('#app').innerHTML = `
-    <div class="top"><div class="row" style="justify-content:space-between"><b>🃏 Manage Flashcards</b><button onclick="home()">← Dashboard</button></div></div>
+    <div class="top"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <b>🃏 Manage Flashcards</b>
+      <div class="row" style="gap:6px;flex-wrap:wrap">
+        ${due ? `<button class="sm p" onclick="startFlashcardReview()">▶ Review due (${due})</button>` : ''}
+        <button class="sm ${showImport?'p':''}" onclick="window._cardmgrShowImport=!window._cardmgrShowImport;renderCardManagerView()">📥 Import</button>
+        <button class="sm" onclick="home()">← Dashboard</button>
+      </div>
+    </div></div>
     <div class="card">
       <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">
         <button class="sm ${filter==='all'?'p':''}" onclick="window._cardmgrFilter='all';renderCardManagerView()">All (${CARDS.length})</button>
+        <button class="sm ${filter==='due'?'p':''}" onclick="window._cardmgrFilter='due';renderCardManagerView()">Due (${due})</button>
+        ${leechCount ? `<button class="sm ${filter==='leech'?'p':''}" onclick="window._cardmgrFilter='leech';renderCardManagerView()" style="color:var(--no);border-color:var(--no-bd)">Leech (${leechCount})</button>` : ''}
+        ${standaloneCount ? `<button class="sm ${filter==='standalone'?'p':''}" onclick="window._cardmgrFilter='standalone';renderCardManagerView()">Standalone (${standaloneCount})</button>` : ''}
         ${subjects.map(s=>`<button class="sm ${filter===s?'p':''}" onclick="window._cardmgrFilter='${esc(s).replace(/'/g,'\\\'')}';renderCardManagerView()">${esc(cl(s))} (${CARDS.filter(c=>c.subject===s).length})</button>`).join('')}
         ${legacyCount ? `<button class="sm" onclick="convertAllLegacyFlashcards()">🧠 AI convert legacy (${legacyCount})</button>` : ''}
       </div>
-      <input type="text" id="cardmgr-search" placeholder="Search cards..." value="${esc(window._cardmgrSearch||'')}" oninput="window._cardmgrSearch=this.value;renderCardManagerView()">
+      <input type="text" id="cardmgr-search" placeholder="Search concept, front, back, or subject..." value="${esc(window._cardmgrSearch||'')}" oninput="window._cardmgrSearch=this.value;renderCardManagerView()">
+
+      ${showImport ? `
+      <div class="card" style="margin-top:12px;background:var(--bg);border:1.5px solid var(--ac)">
+        <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <b class="sm">📥 Import Standalone Flashcards (no MCQ link required)</b>
+          <button class="sm" onclick="fillFlashcardImportTemplate('fcimp_text')">{ } Sample JSON</button>
+        </div>
+        <p class="mu sm" style="margin:6px 0 8px">Accepts <b>JSON</b> (<code>[{subject,concept,front,back,trap,memoryHook}]</code>), <b>TSV/CSV</b> (<code>Front, Back</code>), or <b>Q:/A:</b> blocks separated by blank lines.</p>
+        <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:center">
+          <input type="file" id="fcimp_file" accept=".json,.csv,.tsv,.txt,application/json,text/plain,text/csv">
+          <select id="fcimp_subject" style="min-width:170px">
+            <option value="General">Default subject: General</option>
+            ${CANONICAL_SUBJECTS.map(s => `<option value="${esc(s)}" ${filter === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+          </select>
+          <label class="sm" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer">
+            <input type="checkbox" id="fcimp_due_now" checked> Ready to review now
+          </label>
+        </div>
+        <textarea id="fcimp_text" rows="5" placeholder="Paste JSON array, CSV/TSV lines, or Q: / A: blocks here..." style="width:100%;margin-bottom:8px"></textarea>
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          <button class="p sm" onclick="importStandaloneFlashcardsFromUI('fcimp')">📥 Import Flashcards</button>
+          <button class="sm" onclick="window._cardmgrShowImport=false;renderCardManagerView()">Close</button>
+        </div>
+        <div id="fcimp_err" class="c-no sm" style="margin-top:6px"></div>
+      </div>
+      ` : ''}
+
       <div class="card" style="margin-top:12px;background:var(--bg);border:1px dashed var(--bd)">
         <b class="sm">Generate cards from a prompt</b>
         <textarea id="fcgen_prompt" rows="2" placeholder="e.g. normalization forms with examples, or common OS deadlock mistakes" style="margin:6px 0;width:100%"></textarea>
@@ -6188,26 +6732,53 @@ function renderCardManagerView(){
       <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
         <span class="chip" title="${due} cards due; review sessions capped at 60 to prevent burnout">Due: <b>${Math.min(due, 60)}</b>${due > 60 ? ` <span class="mu" style="font-size:10px">(of ${due})</span>` : ''}</span>
         <span class="chip">Learning: <b>${learning}</b></span>
+        ${leechCount ? `<span class="chip" style="color:var(--no)">Leech: <b>${leechCount}</b></span>` : ''}
+        <span class="chip">Standalone: <b>${standaloneCount}</b></span>
         <span class="chip">Graduated: <b>${grad}</b></span>
       </div>
       <div style="margin-top:12px">
-        ${list.slice(0,100).map(c=>`
+        ${list.slice(0,100).map(c=>{
+          const isStandalone = !c.sourceQk && !c.qk;
+          const isLeech = !c.grad && (c.leech || (c.lapses||0)>=3);
+          const stabLabel = c.stab ? `${Math.round(c.stab)}d stab` : 'New';
+          return `
           <div class="item" style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">
             <div style="flex:1;min-width:200px">
-              <div><b>${esc(cl(c.subject||''))}</b> ${c.concept ? `<span class="badge-unverified">${esc(c.concept)}</span>` : '<span class="badge-unverified">Legacy Q&amp;A</span>'} ${c.origin==='ai' ? '<span class="chip" style="padding:1px 6px;font-size:10px">AI</span>' : ''} ${c.grad?'<span class="badge-unverified">Graduated</span>':''} <span class="mu sm">Due: ${c.due||0}</span></div>
-              <div class="mu sm" style="margin-top:4px">${esc((c.front||'').replace(/<[^>]+>/g,' ')).slice(0,100)}...</div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <b>${esc(cl(c.subject||''))}</b>
+                ${c.concept ? `<span class="badge-unverified">${esc(c.concept)}</span>` : '<span class="badge-unverified">Legacy Q&amp;A</span>'}
+                ${isStandalone ? '<span class="chip" style="padding:1px 6px;font-size:10px">Standalone</span>' : ''}
+                ${c.origin==='ai' ? '<span class="chip" style="padding:1px 6px;font-size:10px">AI</span>' : (c.origin==='import' ? '<span class="chip" style="padding:1px 6px;font-size:10px">Imported</span>' : '')}
+                ${isLeech ? '<span class="chip" style="padding:1px 6px;font-size:10px;color:var(--no);border-color:var(--no-bd)">Leech</span>' : ''}
+                ${c.grad?'<span class="badge-unverified">Graduated</span>':''}
+                <span class="mu sm">${stabLabel} · Due: ${c.due<=today()?'Now':('+'+(c.due-today())+'d')}</span>
+              </div>
+              <div class="mu sm" style="margin-top:4px">${esc(flashcardPlainText(c,'front')).slice(0,120)}${flashcardPlainText(c,'front').length>120?'…':''}</div>
             </div>
             <div class="row" style="gap:6px">
-              ${!c.conceptKey ? `<button class="sm" onclick="convertFlashcardToConcept('${esc(c.id)}')">🧠 Concept</button>` : ''}
+              ${!c.conceptKey && !isStandalone ? `<button class="sm" onclick="convertFlashcardToConcept('${esc(c.id)}')">🧠 Concept</button>` : ''}
               <button class="sm" onclick="regenerateFlashcard('${esc(c.id)}')">✨ AI refresh</button>
               <button class="sm" onclick="editFlashcard('${esc(c.id)}')">✏️ Edit</button>
               <button class="sm" style="color:var(--no)" onclick="deleteFlashcard('${esc(c.id)}')">🗑 Delete</button>
             </div>
-          </div>
-        `).join('') || '<p class="mu">No cards found.</p>'}
+          </div>`;
+        }).join('') || '<p class="mu">No cards found.</p>'}
       </div>
     </div>
   `;
+  const fileEl = document.getElementById('fcimp_file');
+  if (fileEl) {
+    fileEl.onchange = e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const txt = document.getElementById('fcimp_text');
+        if (txt) txt.value = r.result;
+      };
+      r.readAsText(f);
+    };
+  }
 }
 
 function applyRegeneratedCard(card, data) {
@@ -6442,13 +7013,16 @@ function saveFlashcardEdits(id){
 function renderFlashcardView() {
   const todayTs = today();
   if(!Array.isArray(ACTIVE_FC_SESSION_IDS) || !ACTIVE_FC_SESSION_IDS.length){
-    const dueInit = CARDS.filter(c => !c.grad && (c.due || 0) <= todayTs);
+    const dueInit = CARDS
+      .filter(c => !c.grad && (c.due || 0) <= todayTs)
+      .sort((a, b) => flashcardPriorityScore(b, todayTs) - flashcardPriorityScore(a, todayTs));
     if(!dueInit.length){
       $('#app').innerHTML = `
         <div class="card" style="text-align:center;padding:36px">
           <h2>Flashcard Review Complete</h2>
           <p class="mu">No due flashcards right now.</p>
           <div class="row" style="justify-content:center;gap:8px;margin-top:20px;flex-wrap:wrap">
+            <button class="big-btn" style="background:var(--card);border:2px solid var(--bd)" onclick="window._cardmgrShowImport=true;renderCardManagerView()">📥 Import Flashcards</button>
             <button class="big-btn" style="background:var(--card);border:2px solid var(--bd)" onclick="renderCardManagerView()">Manage Flashcards</button>
             <button class="p big-btn" onclick="home()">Back to Dashboard</button>
           </div>
@@ -6456,9 +7030,9 @@ function renderFlashcardView() {
       `;
       return;
     }
-    ACTIVE_FC_SESSION_IDS = dueInit.map(c=>c.id);
+    ACTIVE_FC_SESSION_IDS = dueInit.slice(0, 60).map(c=>c.id);
     ACTIVE_FC_INDEX = 0;
-    FC_SESSION_TOTAL = dueInit.length;
+    FC_SESSION_TOTAL = ACTIVE_FC_SESSION_IDS.length;
     ACTIVE_FC_RATED = new Set();
     ACTIVE_FC_SHOW_BACK_MAP = ACTIVE_FC_SHOW_BACK_MAP || {};
     ACTIVE_FC_RATED_MAP = ACTIVE_FC_RATED_MAP || {};
@@ -6479,59 +7053,121 @@ function renderFlashcardView() {
     else renderFlashcardView();
     return;
   }
+
   const sessionLen = ACTIVE_FC_SESSION_IDS.length;
   const sourceQuestion = findSourceQuestionForCard(curCard);
-  ACTIVE_FC_SHOW_BACK_MAP = ACTIVE_FC_SHOW_BACK_MAP || {};
-  ACTIVE_FC_SHOW_BACK = !!ACTIVE_FC_SHOW_BACK_MAP[curCard.id];
+  const isStandalone = !curCard.sourceQk && !curCard.qk;
+  const isLeech = !!(curCard.leech || (curCard.lapses || 0) >= 3);
+  const ratedGrade = typeof ACTIVE_FC_RATED_MAP[curCard.id] === 'number' ? ACTIVE_FC_RATED_MAP[curCard.id] : 0;
+  const frontText = flashcardPlainText(curCard, 'front');
+  const backText = flashcardPlainText(curCard, 'back');
+  const showStructured = !!(curCard.concept || curCard.frontText || curCard.backText);
+  const nowMs = Date.now();
+  const baseCard = (curCard._fcDay === localDateKey() && curCard._fcSnapshot)
+    ? { ...curCard, ...curCard._fcSnapshot, history: Array.isArray(curCard.history) ? curCard.history.slice(0, curCard._fcSnapshot.historyLen) : [] }
+    : curCard;
+  const prev1 = computeFlashcardSchedule(baseCard, 1, nowMs, todayTs);
+  const prev2 = computeFlashcardSchedule(baseCard, 2, nowMs, todayTs);
+  const prev3 = computeFlashcardSchedule(baseCard, 3, nowMs, todayTs);
+  const prev4 = computeFlashcardSchedule(baseCard, 4, nowMs, todayTs);
+  const stabDays = curCard.stab ? Math.round(curCard.stab * 10) / 10 : 1;
+  const reviewCount = Array.isArray(curCard.history) ? curCard.history.length : 0;
+  const cardIdAttr = esc(JSON.stringify(curCard.id));
+
   clearMath($('#app'));
   $('#app').innerHTML = `
     <div class="top">
-      <div class="row" style="justify-content:space-between">
-        <b>Flashcard Review (${ACTIVE_FC_INDEX + 1} of ${sessionLen})</b>
-        <button onclick="home()">Dashboard</button>
+      <div class="fc-session-meta">
+        <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+          <b>Flashcard ${ACTIVE_FC_INDEX + 1} / ${sessionLen}</b>
+          <span class="mu sm">${esc(cl(curCard.subject || 'General'))}</span>
+          ${reviewCount ? `<span class="mu sm">· ${stabDays}d stab · ${reviewCount} rev${reviewCount === 1 ? '' : 's'}</span>` : '<span class="mu sm">· New card</span>'}
+        </div>
+        <div class="row" style="gap:6px;align-items:center">
+          <button class="sm" onclick="fcPrevious()" ${ACTIVE_FC_INDEX === 0 ? 'disabled' : ''} title="Previous (B)">←</button>
+          <button class="sm" onclick="fcNext()" title="Next (N)">→</button>
+          <button class="sm" onclick="home()">Dashboard <kbd class="kbd-badge sm">Esc</kbd></button>
+        </div>
       </div>
       <div class="bar"><i style="width:${((ACTIVE_FC_INDEX + 1) / sessionLen) * 100}%"></i></div>
     </div>
 
     <div class="fc-card" onclick="flipCard()">
-      <div class="fc-inner">
-        <span class="fc-badge ${curCard.type === 'calc' ? 'c-sk' : (curCard.type === 'lure' ? 'c-no' : 'c-ok')}">
-          ${esc(curCard.concept || curCard.type || 'Concept')} &middot; ${esc(curCard.subject)}${curCard.origin === 'ai' ? ' &middot; AI' : ''}
-          ${(ACTIVE_FC_RATED.has(curCard.id) || ACTIVE_FC_RATED_MAP[curCard.id]) ? ' &middot; reviewed' : ''}
-        </span>
-        <div style="font-size:16px;line-height:1.5">${curCard.front}</div>
-        ${ACTIVE_FC_SHOW_BACK ? `
-          <div class="fc-back-content">
-            ${curCard.back}
+      <div class="fc-inner ${ACTIVE_FC_SHOW_BACK ? 'is-revealed' : ''}">
+        <div>
+          <div class="fc-head">
+            <div class="row" style="gap:6px;flex-wrap:wrap">
+              <span class="fc-badge ${isStandalone ? 'is-standalone' : ''}">${isStandalone ? 'Standalone' : 'Linked MCQ'}</span>
+              ${curCard.origin === 'ai' ? '<span class="fc-badge">AI</span>' : (curCard.origin === 'import' ? '<span class="fc-badge">Imported</span>' : '')}
+              ${isLeech ? `<span class="fc-badge is-leech">Leech · ${curCard.lapses || 0} lapses</span>` : ''}
+              ${ratedGrade ? `<span class="fc-badge" style="color:var(--ok);border-color:var(--ok-bd)">Rated: ${['','Again','Hard','Good','Easy'][ratedGrade]}</span>` : ''}
+            </div>
+            <span class="mu sm">${ACTIVE_FC_SHOW_BACK ? 'Answer shown' : 'Tap card or Space'}</span>
           </div>
-        ` : `
-          <button class="p big-btn" style="margin-top:24px" onclick="event.stopPropagation();flipCard()">Show Answer <span class="mu sm" style="opacity:0.85;font-weight:normal">(Space)</span></button>
-        `}
+
+          <div class="fc-front-area">
+            <div class="fc-section-label">Prompt</div>
+            ${showStructured ? `
+              ${curCard.concept ? `<div class="fc-concept-title">${esc(curCard.concept)}</div>` : ''}
+              <div class="fc-prompt-text">${esc(frontText)}</div>
+            ` : `<div class="fc-prompt-text">${curCard.front}</div>`}
+          </div>
+
+          ${ACTIVE_FC_SHOW_BACK ? `
+            <div class="fc-back-content" onclick="event.stopPropagation()">
+              <div class="fc-section-label">Answer</div>
+              <div class="fc-answer-text">${showStructured ? esc(backText).replace(/\n/g, '<br>') : curCard.back}</div>
+              ${curCard.trap ? `<div class="fc-callout is-trap"><b class="c-no">Common trap:</b> ${esc(curCard.trap).replace(/\n/g, '<br>')}</div>` : ''}
+              ${curCard.memoryHook ? `<div class="fc-callout is-hook"><b>Memory hook:</b> ${esc(curCard.memoryHook).replace(/\n/g, '<br>')}</div>` : ''}
+            </div>
+          ` : `
+            <div class="fc-reveal-wrap">
+              <button class="p big-btn" onclick="event.stopPropagation();flipCard()">Show Answer <kbd class="kbd-badge sm" style="background:rgba(255,255,255,0.22);color:#fff;border-color:rgba(255,255,255,0.35)">Space</kbd></button>
+            </div>
+          `}
+        </div>
+
+        <div class="fc-toolbar" onclick="event.stopPropagation()">
+          <div class="fc-toolbar-group">
+            <button class="sm" onclick="editFlashcard(${cardIdAttr})">✏️ Edit <kbd class="kbd-badge sm">E</kbd></button>
+            <button class="sm" onclick="regenerateFlashcard(${cardIdAttr})">✨ AI refresh</button>
+            <button class="sm" style="color:var(--no);border-color:var(--no-bd)" onclick="deleteFlashcard(${cardIdAttr})">🗑 Delete <kbd class="kbd-badge sm">D</kbd></button>
+          </div>
+          <div class="mu sm">${!sourceQuestion && curCard.sourceMissing ? 'Source MCQ removed · card kept' : (isStandalone ? 'Independent card' : 'From MCQ bank')}</div>
+        </div>
       </div>
     </div>
 
-    <div class="row" style="justify-content:center;gap:6px;margin-top:8px;flex-wrap:wrap">
-      <button class="sm" onclick="editFlashcard(${esc(JSON.stringify(curCard.id))})">Edit card</button>
-      <button class="sm" style="color:var(--no);border-color:var(--no-bd)" onclick="deleteFlashcard(${esc(JSON.stringify(curCard.id))})">Delete card</button>
-    </div>
-    ${!sourceQuestion && curCard.sourceMissing ? '<p class="mu sm" style="text-align:center;margin-top:8px">Source MCQ was deleted; this flashcard is kept.</p>' : ''}
-
     ${ACTIVE_FC_SHOW_BACK ? `
-      <div class="card" style="margin-top:14px">
-        <div class="mu sm" style="text-align:center;margin-bottom:8px">Rate your active recall quality:</div>
-        <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap">
-          <button class="sm" style="background:var(--no-bg);color:var(--no);border-color:var(--no-bd)" onclick="rateCard(1)">1 &middot; Again (+1d)</button>
-          <button class="sm" style="background:var(--sk-bg);color:var(--sk);border-color:var(--sk-bd)" onclick="rateCard(2)">2 &middot; Hard</button>
-          <button class="sm p" onclick="rateCard(3)">3 &middot; Good</button>
-          <button class="sm" style="background:var(--ok-bg);color:var(--ok);border-color:var(--ok-bd)" onclick="rateCard(4)">4 &middot; Easy</button>
+      <div class="fc-rate-panel">
+        <div class="mu sm" style="text-align:center;margin-bottom:9px">How well did you recall it? ${ratedGrade ? '<span style="color:var(--ac)">(Pick again to update today’s rating)</span>' : ''}</div>
+        <div class="fc-rate-grid">
+          <button class="fc-rate-btn g1 ${ratedGrade===1?'is-active':''}" onclick="rateCard(1)">
+            <span class="fc-rate-top"><kbd class="kbd-badge sm">1</kbd> Again</span>
+            <span class="fc-rate-int">+${prev1.dueDays}d</span>
+          </button>
+          <button class="fc-rate-btn g2 ${ratedGrade===2?'is-active':''}" onclick="rateCard(2)">
+            <span class="fc-rate-top"><kbd class="kbd-badge sm">2</kbd> Hard</span>
+            <span class="fc-rate-int">+${prev2.dueDays}d</span>
+          </button>
+          <button class="fc-rate-btn g3 ${ratedGrade===3?'is-active':''}" onclick="rateCard(3)">
+            <span class="fc-rate-top"><kbd class="kbd-badge sm">3</kbd> Good</span>
+            <span class="fc-rate-int">+${prev3.dueDays}d</span>
+          </button>
+          <button class="fc-rate-btn g4 ${ratedGrade===4?'is-active':''}" onclick="rateCard(4)">
+            <span class="fc-rate-top"><kbd class="kbd-badge sm">4</kbd> Easy</span>
+            <span class="fc-rate-int">+${prev4.dueDays}d</span>
+          </button>
         </div>
-        <div class="mu sm" style="text-align:center;margin-top:8px">Keyboard: <b>Space</b> flip · <b>1–4</b> rate · <b>B/N</b> nav</div>
       </div>
     ` : ''}
 
-    <div class="row" style="justify-content:space-between;gap:8px;margin-top:14px">
-      <button class="sm" onclick="fcPrevious()" ${ACTIVE_FC_INDEX === 0 ? 'disabled' : ''}>← Previous (B)</button>
-      <button class="sm" onclick="fcNext()">${ACTIVE_FC_INDEX === sessionLen - 1 ? 'Finish session' : 'Next card (N) →'}</button>
+    <div class="fc-footer-bar">
+      <button class="sm" onclick="fcPrevious()" ${ACTIVE_FC_INDEX === 0 ? 'disabled' : ''}>← Back <kbd class="kbd-badge sm">B</kbd></button>
+      <div class="mu sm" style="text-align:center">
+        <b>Space</b>/<b>F</b> flip · <b>1–4</b> rate · <b>B</b>/<b>N</b> nav · <b>E</b> edit · <b>D</b> delete
+      </div>
+      <button class="sm ${ACTIVE_FC_SHOW_BACK ? 'p' : ''}" onclick="fcNext()">${ACTIVE_FC_INDEX === sessionLen - 1 ? 'Finish →' : 'Next →'} <kbd class="kbd-badge sm">N</kbd></button>
     </div>
   `;
   typesetMath($('#app'));
@@ -6548,7 +7184,7 @@ function flipCard() {
 }
 
 function finishFlashcardSession() {
-  const reviewed = ACTIVE_FC_RATED.size + (ACTIVE_FC_RATED_MAP ? Object.keys(ACTIVE_FC_RATED_MAP).length : 0);
+  const reviewed = Math.max(ACTIVE_FC_RATED ? ACTIVE_FC_RATED.size : 0, ACTIVE_FC_RATED_MAP ? Object.keys(ACTIVE_FC_RATED_MAP).length : 0);
   const total = Math.max(FC_SESSION_TOTAL, Array.isArray(ACTIVE_FC_SESSION_IDS) ? ACTIVE_FC_SESSION_IDS.length : 0, reviewed);
   ACTIVE_FC_SESSION_IDS = [];
   ACTIVE_FC_INDEX = 0;
@@ -6566,6 +7202,7 @@ function finishFlashcardSession() {
       <p class="mu sm">Session started with ${total} due card(s).</p>
       <div class="row" style="justify-content:center;gap:8px;margin-top:20px;flex-wrap:wrap">
         ${dueNow ? `<button class="p big-btn" onclick="startFlashcardReview()">Review remaining (${dueNow})</button>` : ''}
+        <button class="big-btn" style="background:var(--card);border:2px solid var(--bd)" onclick="window._cardmgrShowImport=true;renderCardManagerView()">Import Flashcards</button>
         <button class="big-btn" style="background:var(--card);border:2px solid var(--bd)" onclick="renderCardManagerView()">Manage Flashcards</button>
         <button class="big-btn" style="background:var(--card);border:2px solid var(--bd)" onclick="home()">Back to Dashboard</button>
       </div>
@@ -6592,11 +7229,13 @@ function fcNext() {
   renderFlashcardView();
 }
 
-// Update the card's spaced-repetition schedule, persist its rating, and advance the active session.
+// Update the card's FSRS-like spaced-repetition schedule, support same-day re-rating, and advance.
 function rateCard(grade) {
   const todayTs = today();
   if(!Array.isArray(ACTIVE_FC_SESSION_IDS) || !ACTIVE_FC_SESSION_IDS.length){
-    const due = CARDS.filter(c => !c.grad && (c.due || 0) <= todayTs);
+    const due = CARDS
+      .filter(c => !c.grad && (c.due || 0) <= todayTs)
+      .sort((a, b) => flashcardPriorityScore(b, todayTs) - flashcardPriorityScore(a, todayTs));
     ACTIVE_FC_SESSION_IDS = due.map(c=>c.id);
     FC_SESSION_TOTAL = due.length;
     ACTIVE_FC_INDEX = 0;
@@ -6619,37 +7258,61 @@ function rateCard(grade) {
     return;
   }
 
-  const maxInt = typeof getMaxInterval === 'function' ? getMaxInterval() : 45;
-  if (grade === 1) {
-    card.lapses = (card.lapses || 0) + 1;
-    card.consecOk = 0;
-    card.stab = Math.max(0.5, (card.stab || 1.0) * 0.6);
-    card.due = todayTs + 1;
-  } else if (grade === 2) {
-    card.consecOk = (card.consecOk || 0) + 1;
-    card.stab = (card.stab || 1.0) * 1.2;
-    card.due = todayTs + Math.max(1, Math.min(Math.round(card.stab), maxInt));
-  } else if (grade === 3) {
-    card.consecOk = (card.consecOk || 0) + 1;
-    card.stab = (card.stab || 1.0) * 2.0;
-    card.due = todayTs + Math.max(2, Math.min(Math.round(card.stab), maxInt));
-  } else if (grade === 4) {
-    card.consecOk = (card.consecOk || 0) + 1;
-    card.stab = (card.stab || 1.0) * 3.0;
-    card.due = todayTs + Math.max(4, Math.min(Math.round(card.stab), maxInt));
+  if (!Array.isArray(card.history)) card.history = [];
+  const dayKey = localDateKey();
+  if (card._fcDay === dayKey && card._fcSnapshot) {
+    const snap = card._fcSnapshot;
+    card.stab = snap.stab;
+    card.diff = snap.diff;
+    card.due = snap.due;
+    card.lapses = snap.lapses;
+    card.consecOk = snap.consecOk;
+    card.missCount = snap.missCount;
+    card.leech = snap.leech;
+    card.grad = snap.grad;
+    card.lastReviewed = snap.lastReviewed;
+    card.history.length = Math.min(card.history.length, snap.historyLen);
+  } else {
+    card._fcDay = dayKey;
+    card._fcSnapshot = {
+      stab: card.stab,
+      diff: card.diff,
+      due: card.due,
+      lapses: card.lapses || 0,
+      consecOk: card.consecOk || 0,
+      missCount: card.missCount || 0,
+      leech: !!card.leech,
+      grad: !!card.grad,
+      lastReviewed: card.lastReviewed || 0,
+      historyLen: card.history.length
+    };
   }
 
-  // Only auto-graduate once stability is genuinely high (>= 45 days), not after 3 quick passes.
-  if (card.consecOk >= 3 && (card.stab || 0) >= 45) {
-    card.grad = true;
-  }
+  const g = Math.max(1, Math.min(4, parseInt(grade, 10) || 3));
+  const nowMs = Date.now();
+  const next = computeFlashcardSchedule(card, g, nowMs, todayTs);
+  card.stab = next.stab;
+  card.diff = next.diff;
+  card.due = next.due;
+  card.lapses = next.lapses;
+  card.consecOk = next.consecOk;
+  card.missCount = next.missCount;
+  card.leech = next.leech;
+  card.grad = next.grad;
+  card.history.push({ t: nowMs, g, d: next.dueDays });
+  card.lastReviewed = nowMs;
+  card.updatedAt = nowMs;
 
-  card.lastReviewed = Date.now();
-  card.updatedAt = card.lastReviewed;
   try { ACTIVE_FC_RATED.add(card.id); } catch(e){}
   ACTIVE_FC_RATED_MAP = ACTIVE_FC_RATED_MAP || {};
-  ACTIVE_FC_RATED_MAP[card.id] = true;
+  ACTIVE_FC_RATED_MAP[card.id] = g;
   save();
+
+  if (typeof showToast === 'function') {
+    const label = ['', 'Again', 'Hard', 'Good', 'Easy'][g];
+    showToast(`${label} · next review in +${next.dueDays}d${next.grad ? ' (graduated!)' : ''}`);
+  }
+
   ACTIVE_FC_INDEX++;
   ACTIVE_FC_SHOW_BACK_MAP = ACTIVE_FC_SHOW_BACK_MAP || {};
   ACTIVE_FC_SHOW_BACK = !!ACTIVE_FC_SHOW_BACK_MAP[ACTIVE_FC_SESSION_IDS[ACTIVE_FC_INDEX]];
@@ -8554,32 +9217,71 @@ function home(preserveScroll = false) {
   if (document.body) document.body.classList.toggle('quiet-mode', !!QUIET_MODE);
 
   if (!D || loadMode) {
+    const importTab = window._importTab === 'cards' ? 'cards' : 'mcq';
     $('#app').innerHTML = `
       <h1>🧠 Recall</h1>
       <div class="card">
-        <h3 style="margin-top:0">Import Questions (JSON)</h3>
-        <p class="mu">Upload or paste valid JSON (an array of questions, <code>{"questions":[...]}</code>, or <code>{"subjects":[...]}</code>). New questions are merged safely without overwriting existing progress or duplicates.</p>
-        ${defaultBankLoading ? '<p class="mu">Loading the default question bank…</p>' : ''}
-        ${defaultBankLoadError ? `<p class="c-no">${esc(defaultBankLoadError)}</p>` : ''}
-        <p><button onclick="tpl()">{ } JSON template</button></p>
-        <input type="file" id="f" accept=".json,application/json">
-        <p class="mu">or paste JSON below:</p>
-        <textarea id="t" placeholder="Paste valid JSON here"></textarea>
-        <p class="row" style="margin-top:12px">
-          <button class="p" onclick="doLoad()">📥 Import JSON</button>
-          ${D ? '<button onclick="loadMode=0;home()">Cancel</button>' : ''}
-        </p>
-        <div id="err" class="c-no"></div>
-        <p class="mu">Have an existing backup? <input type="file" accept=".json" onchange="restore(this.files[0])"></p>
+        <div class="fc-import-tabs">
+          <button class="sm ${importTab === 'mcq' ? 'p' : ''}" onclick="window._importTab='mcq';home(true)">📋 Import Questions (JSON)</button>
+          <button class="sm ${importTab === 'cards' ? 'p' : ''}" onclick="window._importTab='cards';home(true)">🃏 Import Flashcards (Standalone)</button>
+        </div>
+        ${importTab === 'cards' ? `
+          <h3 style="margin-top:0">Import Standalone Flashcards</h3>
+          <p class="mu">Create flashcards completely independent of MCQs. Paste or upload <b>JSON</b> (<code>[{subject,concept,front,back,trap,memoryHook}]</code>), <b>CSV/TSV</b> (<code>Front, Back</code>), or <b>Q:/A:</b> text blocks separated by blank lines.</p>
+          <p><button onclick="fillFlashcardImportTemplate('impfc_text')">{ } Sample JSON template</button></p>
+          <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
+            <input type="file" id="impfc_file" accept=".json,.csv,.tsv,.txt,application/json,text/plain,text/csv">
+            <select id="impfc_subject" style="min-width:190px">
+              <option value="General">Default subject: General</option>
+              ${CANONICAL_SUBJECTS.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}
+            </select>
+            <label class="sm" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer">
+              <input type="checkbox" id="impfc_due_now" checked> Ready to review now
+            </label>
+          </div>
+          <textarea id="impfc_text" rows="8" placeholder="Paste JSON array, CSV/TSV lines, or Q: / A: blocks here..." style="width:100%"></textarea>
+          <p class="row" style="margin-top:12px">
+            <button class="p" onclick="importStandaloneFlashcardsFromUI('impfc')">📥 Import Flashcards</button>
+            ${D ? '<button onclick="loadMode=0;home()">Cancel</button>' : ''}
+          </p>
+          <div id="impfc_err" class="c-no"></div>
+        ` : `
+          <h3 style="margin-top:0">Import Questions (JSON)</h3>
+          <p class="mu">Upload or paste valid JSON (an array of questions, <code>{"questions":[...]}</code>, or <code>{"subjects":[...]}</code>). New questions are merged safely without overwriting existing progress or duplicates.</p>
+          ${defaultBankLoading ? '<p class="mu">Loading the default question bank…</p>' : ''}
+          ${defaultBankLoadError ? `<p class="c-no">${esc(defaultBankLoadError)}</p>` : ''}
+          <p><button onclick="tpl()">{ } JSON template</button></p>
+          <input type="file" id="f" accept=".json,application/json">
+          <p class="mu">or paste JSON below:</p>
+          <textarea id="t" placeholder="Paste valid JSON here"></textarea>
+          <p class="row" style="margin-top:12px">
+            <button class="p" onclick="doLoad()">📥 Import JSON</button>
+            ${D ? '<button onclick="loadMode=0;home()">Cancel</button>' : ''}
+          </p>
+          <div id="err" class="c-no"></div>
+          <p class="mu">Have an existing backup? <input type="file" accept=".json" onchange="restore(this.files[0])"></p>
+        `}
       </div>
       ${BANKS.length ? bankCard() : ''}
     `;
-    $('#f').onchange = e => {
-      if (!e.target.files || !e.target.files[0]) return;
-      const r = new FileReader();
-      r.onload = () => { $('#t').value = r.result; doLoad(); };
-      r.readAsText(e.target.files[0]);
-    };
+    const mcqFile = $('#f');
+    if (mcqFile) {
+      mcqFile.onchange = e => {
+        if (!e.target.files || !e.target.files[0]) return;
+        const r = new FileReader();
+        r.onload = () => { $('#t').value = r.result; doLoad(); };
+        r.readAsText(e.target.files[0]);
+      };
+    }
+    const fcFile = $('#impfc_file');
+    if (fcFile) {
+      fcFile.onchange = e => {
+        if (!e.target.files || !e.target.files[0]) return;
+        const r = new FileReader();
+        r.onload = () => { const el = $('#impfc_text'); if (el) el.value = r.result; };
+        r.readAsText(e.target.files[0]);
+      };
+    }
     return;
   }
 
@@ -11640,7 +12342,13 @@ document.addEventListener('keydown', e => {
   // Flashcard review shortcuts
   if (view === 'cards' && Array.isArray(ACTIVE_FC_SESSION_IDS) && ACTIVE_FC_SESSION_IDS.length > 0 && !e.ctrlKey && !e.metaKey && !e.altKey) {
     const k = e.key.toLowerCase();
-    if (e.key === ' ' || e.key === 'Spacebar') {
+    const curId = ACTIVE_FC_SESSION_IDS[ACTIVE_FC_INDEX];
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      home();
+      return;
+    }
+    if (e.key === ' ' || e.key === 'Spacebar' || k === 'f') {
       e.preventDefault();
       flipCard();
       return;
@@ -11664,6 +12372,16 @@ document.addEventListener('keydown', e => {
     if (k === 'n' || e.key === 'ArrowRight') {
       e.preventDefault();
       fcNext();
+      return;
+    }
+    if (k === 'e' && curId) {
+      e.preventDefault();
+      editFlashcard(curId);
+      return;
+    }
+    if (k === 'd' && curId) {
+      e.preventDefault();
+      deleteFlashcard(curId);
       return;
     }
     return;
