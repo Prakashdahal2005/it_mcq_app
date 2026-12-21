@@ -5423,21 +5423,33 @@ async function drainBackgroundQuestionAiQueue() {
     }
   } catch (err) {
     if (job.kind === 'sharpen') {
-      job.attempts = (job.attempts || 0) + 1;
       const k = qk(job.q);
-      if (job.attempts < 3) {
-        console.warn(`Background sharpen attempt ${job.attempts}/3 failed for ${job.key}; keeping in queue:`, err);
-        backgroundQuestionAiQueue.push(job);
-        delayNext = 4000;
-      } else {
+      if (err && (err.noRetry || err.code === 'low-confidence')) {
         if (V[k]) delete V[k]._sharpenQueued;
         save();
-        console.warn(`Background sharpen failed after 3 attempts for ${job.key}; leaving cold mark untouched:`, err);
-        showToast(`⚠️ Q${job.q.n != null ? job.q.n : ''} could not be sharpened after 3 attempts. Original question kept unchanged.`, 'warn');
+        console.info(`Background sharpen skipped for ${job.key}:`, err.message || err);
+        showToast(`ℹ️ Q${job.q.n != null ? job.q.n : ''} kept unchanged — not confident a better version can be made.`, 'info');
         const isCurrentActiveView = typeof view !== 'undefined' && view === 'q';
         const currentRaw = isCurrentActiveView ? ((CURRENT_Q && CURRENT_Q.origQ) ? CURRENT_Q.origQ : (typeof byN === 'function' && typeof P === 'number' && Q && Q[P] != null ? byN(Q[P]) : null)) : null;
         if (isCurrentActiveView && currentRaw && (questionUid(currentRaw) || qk(currentRaw)) === (questionUid(job.q) || qk(job.q))) {
           updateSharpenButtonUI(job.q);
+        }
+      } else {
+        job.attempts = (job.attempts || 0) + 1;
+        if (job.attempts < 3) {
+          console.warn(`Background sharpen attempt ${job.attempts}/3 failed for ${job.key}; keeping in queue:`, err);
+          backgroundQuestionAiQueue.push(job);
+          delayNext = 4000;
+        } else {
+          if (V[k]) delete V[k]._sharpenQueued;
+          save();
+          console.warn(`Background sharpen failed after 3 attempts for ${job.key}; leaving cold mark untouched:`, err);
+          showToast(`⚠️ Q${job.q.n != null ? job.q.n : ''} could not be sharpened after 3 attempts. Original question kept unchanged.`, 'warn');
+          const isCurrentActiveView = typeof view !== 'undefined' && view === 'q';
+          const currentRaw = isCurrentActiveView ? ((CURRENT_Q && CURRENT_Q.origQ) ? CURRENT_Q.origQ : (typeof byN === 'function' && typeof P === 'number' && Q && Q[P] != null ? byN(Q[P]) : null)) : null;
+          if (isCurrentActiveView && currentRaw && (questionUid(currentRaw) || qk(currentRaw)) === (questionUid(job.q) || qk(job.q))) {
+            updateSharpenButtonUI(job.q);
+          }
         }
       }
     } else {
@@ -10522,22 +10534,33 @@ async function rewriteQuestionWithGemini(targetQ, opts = {}) {
     const isSharpen = opts.sharpen === true;
     const isCold = isColdQuestion(targetQ) && !isCorrection && !isSharpen;
     const coldRule = isCold
-      ? ' SPECIAL RULE: This is a replacement for a question the student marked too easy. Keep the same broad concept and exact subject/unit/topic, but test a clearly DIFFERENT microconcept within that subunit. Do not paraphrase, reuse the same fact, or merely change numbers/scenario. If no genuinely useful sibling microconcept exists, say so in sibling_reason and the validator should reject it.'
+      ? ' SPECIAL RULE: This is a replacement for a question the student marked too easy. Keep the same broad concept and exact subject/unit/topic, but test a clearly DIFFERENT microconcept within that subunit. Do not paraphrase, reuse the same fact, or merely change numbers/scenario. If no genuinely useful sibling microconcept exists, set "confident": false and explain in "skip_reason".'
       : '';
     const promptB = isCorrection
       ? 'You are an expert exam writer reviewing a question flagged as possibly incorrect. Correct factual, mathematical, coding, answer-key, or explanation errors while preserving the original learning objective and difficulty. Do not introduce an unrelated concept. If the source is already correct, return a corrected equivalent question with the same intended answer. Solve it independently and return a clear explanation. '
       : (isSharpen
-        ? 'You are an expert entrance exam item-writer. Upgrade this low-quality MCQ into a crisp, high-yield entrance exam question testing the EXACT SAME core concept, formula, or mechanism. CRITICAL QUALITY RULES: 1. DO NOT be stupid or artificial: no trick wording, no pedantic nitpicks, no nonsensical/made-up distractors, no joke options, and no "all/none of the above". 2. DO NOT make the question long or bloated just to fake difficulty: no story fluff, no padded preamble, no walls of text, and no redundant clauses. Write a tight, direct stem (1–2 short sentences, ideally under 35 words). 3. Distractors: Provide THREE realistic, competitive distractors from the exact same technical domain (adjacent algorithms, near-miss parameters, or genuine technical misconceptions). 4. STRICT OPTION BREVITY: Keep all 4 options short and crisp (1 to 7 words each; never write paragraphs, full sentences, or "Term: definition" in options). 5. If this concept is too trivial or cannot be sharpened into a genuinely good, concise MCQ without bloating or being stupid, set "unsharpenable": true. '
-        : 'You are an expert exam writer. Create ONE new MCQ in the SAME SUBJECT and SAME UNIT/TOPIC as the source, but test a SIBLING sub-skill or adjacent idea rather than repeating the exact same fact with reworded options. State source_microconcept and microconcept separately, and explain the relationship in sibling_reason. For factual, definitional, or programming-concept questions, target a different property, comparison, consequence, or application, not just a rewording. For calculation, trace, or code questions, test a different operation or principle, not merely different numbers or a scenario swap. If the unit offers no meaningful sibling, say so rather than inventing an unrelated question.');
+        ? 'You are an expert entrance exam item-writer. Upgrade this low-quality MCQ into a crisp, high-yield entrance exam question testing the EXACT SAME core concept, formula, or mechanism. CRITICAL QUALITY RULES: 1. DO NOT be stupid or artificial: no trick wording, no pedantic nitpicks, no nonsensical/made-up distractors, no joke options, and no "all/none of the above". 2. DO NOT make the question long or bloated just to fake difficulty: no story fluff, no padded preamble, no walls of text, and no redundant clauses. Write a tight, direct stem (1–2 short sentences, ideally under 35 words). 3. Distractors: Provide THREE realistic, competitive distractors from the exact same technical domain (adjacent algorithms, near-miss parameters, or genuine technical misconceptions). 4. STRICT OPTION BREVITY: Keep all 4 options short and crisp (1 to 7 words each; never write paragraphs, full sentences, or "Term: definition" in options). 5. STRICT CONFIDENCE GATE: If this concept is too trivial, already optimal, or you are NOT 100% confident that your sharpened version is a genuinely superior, unambiguous MCQ within the exact same core concept without bloating or weak distractors, set "confident": false and "unsharpenable": true — do NOT force a mediocre rewrite. '
+        : (isCold
+          ? 'You are an expert exam writer. Create ONE new MCQ in the SAME SUBJECT and SAME UNIT/TOPIC as the source, testing a SIBLING sub-skill or adjacent idea rather than repeating the exact same fact with reworded options. State source_microconcept and microconcept separately, and explain the relationship in sibling_reason. If the unit offers no meaningful sibling or you are not confident it is a strong, unambiguous MCQ, set "confident": false and explain in "skip_reason".'
+          : 'You are an expert entrance exam item-writer. Create ONE fresh, high-yield MCQ variant that tests the EXACT SAME core concept, principle, or skill as the source question (same subject, unit, and topic_id). CRITICAL QUALITY RULES: 1. Stay strictly within the exact same core concept — do NOT drift to an unrelated topic or obscure trivia. 2. Test genuine understanding (a fresh scenario, reverse angle, calculation/trace, or concrete consequence), NOT lazy word-swapping, trick wording, or pedantic nitpicks. 3. Keep the stem tight and direct (1–2 short sentences, no bloated preamble or story fluff). 4. Provide THREE realistic, competitive distractors from the exact same technical domain; NEVER use "All of the above", "None of the above", joke options, or obviously wrong filler. Keep all 4 options concise and parallel in length. 5. STRICT CONFIDENCE GATE: If the source question does not lend itself to a genuinely strong variant or you are NOT 100% confident that your variant is a crisp, unambiguous, entrance-grade MCQ within the exact same core concept, DO NOT force a bad question — set "confident": false and explain why in "skip_reason".'));
     const fullPrompt = isCorrection
       ? promptB + ' Rules: Keep the same subject, unit, topic_id, learning objective, and difficulty. Correct the flagged error rather than avoiding or paraphrasing the source. Solve independently in "working"; ensure the answer and explanation agree. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","source_microconcept":"string","microconcept":"string","sibling_reason":"string"}'
       : (isSharpen
-        ? promptB + ' Rules: 1. Keep the exact same subject, unit, topic_id, and core concept. 2. Solve step by step in "working". 3. STRICT BREVITY & QUALITY: stem must be tight and direct (under 40 words, never bloated); all 4 options must be concise terms/phrases (under 8 words each; NO paragraphs, NO definitions in options, NO dumb/obvious distractors). 4. Each wrong option must be a specific plausible misconception named in "slips". 5. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","concept":"string","unsharpenable":false}'
-        : promptB + coldRule + ' Rules: 1. Keep the same subject, unit, topic_id, and difficulty as the source. 2. Solve it step by step yourself first in "working". 3. Each wrong option must be a specific plausible slip named in "slips". 4. Keep the four options similar in length, but never sacrifice correctness for length. 5. Avoid degenerate values (0, 1, equal numbers), do not reuse numbers or stems listed in "avoid", and do not duplicate any prior variant. 6. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","source_microconcept":"string","microconcept":"string","sibling_reason":"string"}');
+        ? promptB + ' Rules: 1. Keep the exact same subject, unit, topic_id, and core concept. 2. Solve step by step in "working". 3. STRICT BREVITY & QUALITY: stem must be tight and direct (under 40 words, never bloated); all 4 options must be concise terms/phrases (under 8 words each; NO paragraphs, NO definitions in options, NO dumb/obvious distractors). 4. Each wrong option must be a specific plausible misconception named in "slips". 5. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","concept":"string","confident":true,"unsharpenable":false,"skip_reason":"string"}'
+        : (isCold
+          ? promptB + coldRule + ' Rules: 1. Keep the same subject, unit, topic_id, and difficulty as the source. 2. Solve it step by step yourself first in "working". 3. Each wrong option must be a specific plausible slip named in "slips". 4. Keep the four options similar in length, but never sacrifice correctness for length. 5. Avoid degenerate values (0, 1, equal numbers), do not reuse numbers or stems listed in "avoid", and do not duplicate any prior variant. 6. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","source_microconcept":"string","microconcept":"string","sibling_reason":"string","confident":true,"skip_reason":"string"}'
+          : promptB + ' Rules: 1. Keep the exact same subject, unit, topic_id, core concept, and difficulty as the source. 2. Solve it step by step yourself first in "working". 3. Each wrong option must be a specific plausible slip named in "slips". 4. Keep all 4 options concise, natural, and similar in length. 5. Avoid degenerate values (0, 1, equal numbers), do not reuse stems or values listed in "avoid", and do not duplicate any prior variant. 6. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","concept":"string","confident":true,"skip_reason":"string"}'));
 
-    const genTemp = isCorrection ? 0.2 : (isSharpen ? 0.35 : 0.8);
+    const genTemp = isCorrection ? 0.2 : (isSharpen ? 0.3 : 0.45);
     const genResult = await fetchGeminiWithFallback(fullPrompt + '\n\nSource Question:\n' + JSON.stringify(source), genTemp, GEM_GEN_MODEL, 18000, true);
     const v = extractJson(genResult.text);
+    if (!isCorrection && (v.confident === false || v.unsharpenable === true || v.skip === true)) {
+      const reason = String(v.skip_reason || '').trim();
+      const skipErr = new Error(reason ? `Skipped: ${reason}` : 'Gemini was not confident it could produce a strong MCQ within the same concept.');
+      skipErr.code = 'low-confidence';
+      skipErr.noRetry = true;
+      throw skipErr;
+    }
     const generatedOptions = Array.isArray(v.options)
       ? v.options.slice()
       : (v.options && typeof v.options === 'object'
@@ -10549,24 +10572,27 @@ async function rewriteQuestionWithGemini(targetQ, opts = {}) {
         generatedAnswer < 0) {
       throw new Error('Gemini returned an invalid variant shape.');
     }
-    if (isSharpen) {
-      if (v.unsharpenable === true) {
-        throw new Error('Gemini marked question unsharpenable.');
-      }
+    if (!isCorrection) {
       const countWords = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
       const srcStemWords = countWords(source.stem);
       const newStemWords = countWords(v.stem);
-      if (newStemWords > Math.max(45, srcStemWords + 12)) {
-        throw new Error(`Sharpened stem is too bloated (${newStemWords} words).`);
+      const stemLimit = isSharpen ? Math.max(45, srcStemWords + 12) : Math.max(55, srcStemWords + 20);
+      if (newStemWords > stemLimit) {
+        throw new Error(`Generated stem is too bloated (${newStemWords} words).`);
       }
       const srcMaxOptWords = Math.max(0, ...(source.options || []).map(countWords));
-      const optLimit = Math.max(10, srcMaxOptWords + 3);
+      const optLimit = isSharpen ? Math.max(10, srcMaxOptWords + 3) : Math.max(12, srcMaxOptWords + 4);
       if (generatedOptions.some(o => countWords(o) > optLimit)) {
-        throw new Error('Sharpened options are too long.');
+        throw new Error('Generated options are too long.');
       }
       const normOpts = generatedOptions.map(o => String(o).trim().toLowerCase());
       if (new Set(normOpts).size < 4) {
-        throw new Error('Sharpened options contain duplicates.');
+        throw new Error('Generated options contain duplicates.');
+      }
+      const fillerPattern = /^(all|none)\s+of\s+the\s+above$/i;
+      const srcHasFiller = (source.options || []).some(o => fillerPattern.test(String(o).trim()));
+      if (!srcHasFiller && generatedOptions.some(o => fillerPattern.test(String(o).trim()))) {
+        throw new Error('Generated options used low-quality "all/none of the above" filler.');
       }
     }
     if (isCold && (!String(v.source_microconcept || '').trim() ||
@@ -10576,7 +10602,7 @@ async function rewriteQuestionWithGemini(targetQ, opts = {}) {
       throw new Error('Gemini did not identify a distinct sibling microconcept.');
     }
 
-    const blindPrompt = 'Solve this multiple choice question step by step without bias. Identify the single correct option index (0 for first, 1 for second, 2 for third, 3 for fourth; A-D is also accepted). Return ONLY valid JSON: {"answer":0,"why":"string"}';
+    const blindPrompt = 'Solve this multiple choice question step by step without bias. Identify the single correct option index (0 for first, 1 for second, 2 for third, 3 for fourth; A-D is also accepted). If the question is ambiguous, poorly worded, has no clearly right answer, or has multiple defensible answers, set "flawed": true and explain in "flaw_reason". Return ONLY valid JSON: {"answer":0,"why":"string","flawed":false,"flaw_reason":"string"}';
     const genUsed = (genResult && genResult.modelUsed) ? genResult.modelUsed : (GEM_GEN_MODEL || '');
     const verifyPref = (String(genUsed).includes('lite')) ? (GEM_FALLBACK_MODEL || 'gemini-3.5-flash-lite') : (GEM_VERIFY_MODEL || GEM_GEN_MODEL);
     const blindResultRaw = await fetchGeminiWithFallback(
@@ -10587,6 +10613,9 @@ async function rewriteQuestionWithGemini(targetQ, opts = {}) {
       true
     );
     const blindResult = extractJson(blindResultRaw.text);
+    if (!isCorrection && blindResult.flawed === true) {
+      throw new Error(`Blind verifier flagged question as flawed: ${String(blindResult.flaw_reason || 'ambiguous or low quality')}`);
+    }
     const verifiedAnswer = normalizeVariantAnswer(blindResult.answer);
     if (verifiedAnswer !== generatedAnswer) {
       throw new Error(`Blind verification mismatch (generated ${generatedAnswer}, verifier ${blindResult.answer}).`);
