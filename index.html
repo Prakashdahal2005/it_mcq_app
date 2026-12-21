@@ -8279,15 +8279,14 @@ function selectSubjectDrillQuestions(subjectName, requestedCount, includeAnswere
   );
   const eligible = subjectBank.filter(q => normalSessionEligible(q));
   const answeredTodayCount = eligible.filter(q => wasAnsweredToday(q, doneToday)).length;
-  const pool = preferredPracticeQuestions(
-    eligible.filter(q => includeAnsweredToday || !wasAnsweredToday(q, doneToday)),
-    { includeL3: true, includeTooHard: true }
-  ).filter(q => {
-    const key = questionUid(q) || qk(q);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+  const pool = eligible
+    .filter(q => includeAnsweredToday || !wasAnsweredToday(q, doneToday))
+    .filter(q => {
+      const key = questionUid(q) || qk(q);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
 
   const wanted = Number.isFinite(requestedCount) ? Math.floor(requestedCount) : 15;
   const count = Math.max(1, Math.min(pool.length, wanted));
@@ -8296,11 +8295,23 @@ function selectSubjectDrillQuestions(subjectName, requestedCount, includeAnswere
     return unit == null ? null : `${canonSubj(q.s)}::${unit}`;
   }).filter(Boolean));
   const maxPerUnit = Math.max(2, Math.ceil(count / Math.max(1, unitKeys.size)));
-  const selected = pickCoverageQuestions(pool, count, calculateUnitCoverage(), {
+  const coverageSnapshot = calculateUnitCoverage();
+  const selected = pickCoverageQuestions(pool, count, coverageSnapshot, {
     maxPerUnit,
     doneToday: includeAnsweredToday ? new Set() : doneToday,
     includeUnmapped: true
   });
+  if (selected.length < count) {
+    const pickedIds = new Set(selected.map(q => questionUid(q) || qk(q)));
+    const extra = pickCoverageQuestions(pool, count - selected.length, coverageSnapshot, {
+      maxPerUnit: Math.max(maxPerUnit, pool.length),
+      doneToday: includeAnsweredToday ? new Set() : doneToday,
+      includeUnmapped: true,
+      allTiers: true,
+      exclude: pickedIds
+    });
+    selected.push(...extra);
+  }
   return {
     pool,
     selected,
@@ -9700,7 +9711,7 @@ function show() {
 
       ${MK ? renderMockPalette() : ''}
     </div>
-    <p class="mu">Keyboard: <b>1–4</b> pick · <b>B</b>/<b>←</b> back · <b>N</b>/<b>→</b> forward · <b>S</b> sharpen · <b>E</b> cold · <b>D</b> delete · <b>L</b>/<b>⇧L</b> level · <b>C</b> copy · <b>Enter</b> continue · <b>Right-click</b> strike out</p>
+    <p class="mu">Keyboard: <b>1–4</b> pick · <b>K</b> skip (know it) · <b>B</b>/<b>←</b> back · <b>N</b>/<b>→</b> forward · <b>S</b> sharpen · <b>E</b> cold · <b>D</b> delete · <b>L</b>/<b>⇧L</b> level · <b>C</b> copy · <b>Enter</b> continue · <b>Right-click</b> strike out</p>
   `;
   typesetMath($('#app'));
   updateVariantQueueStatus();
@@ -11734,6 +11745,12 @@ document.addEventListener('keydown', e => {
     }
   }
 
+  if (!locked && k === 'k' && !MK) {
+    e.preventDefault();
+    skipKnown();
+    return;
+  }
+
   if (recallWaiting) {
     revealRecallOptions();
     e.preventDefault();
@@ -11748,10 +11765,6 @@ document.addEventListener('keydown', e => {
   }
 
   if (!locked) {
-    if (k === 'k' && !MK) {
-      skipKnown();
-      return;
-    }
     // Options: only 1–4 (A–F letter keys disabled so D can be used for delete)
     const j = '1234'.indexOf(k);
     if (j >= 0) pick(j);
