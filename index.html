@@ -306,6 +306,10 @@ pre {
   border: 1px solid var(--bd);
 }
 .q { font-size: calc(20px * var(--font-scale, 1)); font-weight: 600; line-height: 1.5; white-space: pre-wrap; }
+.q-stem-html { margin-top: 12px; color: inherit; overflow-x: auto; max-width: 100%; }
+.q-stem-html svg, .opt-html svg { max-width: 100%; height: auto; display: inline-block; vertical-align: middle; }
+.q-stem-html table { border-collapse: collapse; max-width: 100%; }
+.opt-html { display: flex; align-items: center; justify-content: flex-start; min-height: 44px; }
 @media (min-width: 1000px) {
   .q { font-size: calc(21px * var(--font-scale, 1)); }
 }
@@ -1225,6 +1229,77 @@ let cachedBankSignature = '';
 let restoredFromBackup = false;
 let defaultBankFetchSeq = 0;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const VISUAL_HTML_DROP_TAGS = new Set([
+  'script', 'style', 'iframe', 'frame', 'frameset', 'object', 'embed', 'applet',
+  'form', 'input', 'button', 'textarea', 'select', 'option', 'optgroup',
+  'link', 'meta', 'base', 'noscript', 'template', 'foreignobject', 'audio', 'video', 'source', 'track'
+]);
+const VISUAL_HTML_ALLOW_TAGS = new Set([
+  'div', 'span', 'p', 'br', 'hr', 'b', 'strong', 'i', 'em', 'u', 's', 'sub', 'sup', 'small', 'mark',
+  'code', 'pre', 'kbd', 'ul', 'ol', 'li', 'dl', 'dt', 'dd',
+  'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'caption', 'colgroup', 'col',
+  'figure', 'figcaption', 'img', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote',
+  'math', 'mrow', 'mi', 'mn', 'mo', 'msup', 'msub', 'mfrac', 'msqrt', 'mstyle', 'mtext', 'mtable', 'mtr', 'mtd',
+  'svg', 'g', 'defs', 'marker', 'clippath', 'lineargradient', 'radialgradient', 'stop', 'title', 'desc',
+  'path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon', 'text', 'tspan', 'use', 'pattern'
+]);
+function sanitizeVisualHtml(html) {
+  const raw = String(html == null ? '' : html);
+  if (!raw.trim()) return '';
+  if (typeof DOMParser !== 'function') return esc(raw);
+  const doc = new DOMParser().parseFromString(raw, 'text/html');
+  const cleanNode = node => {
+    for (const child of Array.from(node.childNodes)) {
+      if (child.nodeType === 8) { // Comment
+        child.remove();
+        continue;
+      }
+      if (child.nodeType !== 1) continue; // Keep text nodes
+      const tag = child.tagName.toLowerCase();
+      if (VISUAL_HTML_DROP_TAGS.has(tag)) {
+        child.remove();
+        continue;
+      }
+      if (!VISUAL_HTML_ALLOW_TAGS.has(tag)) {
+        cleanNode(child);
+        while (child.firstChild) node.insertBefore(child.firstChild, child);
+        child.remove();
+        continue;
+      }
+      for (const attr of Array.from(child.attributes)) {
+        const name = attr.name.toLowerCase();
+        const val = String(attr.value || '');
+        if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction' || name === 'action') {
+          child.removeAttribute(attr.name);
+          continue;
+        }
+        if (name === 'href' || name === 'xlink:href') {
+          if (!/^#[\w\-.:]+$/.test(val.trim())) child.removeAttribute(attr.name);
+          continue;
+        }
+        if (name === 'src') {
+          const v = val.trim();
+          const safeData = /^data:image\/(?:png|jpeg|jpg|gif|webp);base64,/i.test(v);
+          const safeRel = !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(v) && !v.startsWith('//');
+          if (!safeData && !safeRel) child.removeAttribute(attr.name);
+          continue;
+        }
+        if (name === 'style') {
+          const safeStyle = val
+            .replace(/expression\s*\([^)]*\)/gi, '')
+            .replace(/javascript\s*:/gi, '')
+            .replace(/vbscript\s*:/gi, '')
+            .replace(/url\(\s*(?!['"]?#)[^)]*\)/gi, '');
+          if (safeStyle.trim()) child.setAttribute(attr.name, safeStyle);
+          else child.removeAttribute(attr.name);
+        }
+      }
+      cleanNode(child);
+    }
+  };
+  cleanNode(doc.body);
+  return doc.body.innerHTML;
+}
 
 // In-memory write-through cache backed by IndexedDB ('bitmcq_storage' -> 'kv').
 const AppStorage = (() => {
@@ -1646,11 +1721,13 @@ function isColdQuestion(q) {
     if (vu === true) return true;
     if (vu && typeof vu === 'object') return vu.cold !== false;
   }
-  const origN = q._mockOrigN != null ? q._mockOrigN : q.n;
-  if (origN != null && Number(origN) < DRILL_N_BASE) {
-    const v = COLD_QS[origN];
-    if (v === true) return true;
-    if (v && typeof v === 'object') return v.cold !== false;
+  if (!q._sid) {
+    const origN = q._mockOrigN != null ? q._mockOrigN : q.n;
+    if (origN != null && Number(origN) < DRILL_N_BASE) {
+      const v = COLD_QS[origN];
+      if (v === true) return true;
+      if (v && typeof v === 'object') return v.cold !== false;
+    }
   }
   return false;
 }
@@ -1661,10 +1738,12 @@ function isPrettyColdQuestion(q) {
     const vu = COLD_QS[uid];
     if (vu && typeof vu === 'object') return vu.prettyCold === true && vu.cold !== true;
   }
-  const origN = q._mockOrigN != null ? q._mockOrigN : q.n;
-  if (origN != null && Number(origN) < DRILL_N_BASE) {
-    const v = COLD_QS[origN];
-    if (v && typeof v === 'object') return v.prettyCold === true && v.cold !== true;
+  if (!q._sid) {
+    const origN = q._mockOrigN != null ? q._mockOrigN : q.n;
+    if (origN != null && Number(origN) < DRILL_N_BASE) {
+      const v = COLD_QS[origN];
+      if (v && typeof v === 'object') return v.prettyCold === true && v.cold !== true;
+    }
   }
   return false;
 }
@@ -1675,10 +1754,12 @@ function isMildColdQuestion(q) {
     const vu = COLD_QS[uid];
     if (vu && typeof vu === 'object') return vu.mildCold === true && vu.cold !== true && vu.prettyCold !== true;
   }
-  const origN = q._mockOrigN != null ? q._mockOrigN : q.n;
-  if (origN != null && Number(origN) < DRILL_N_BASE) {
-    const v = COLD_QS[origN];
-    if (v && typeof v === 'object') return v.mildCold === true && v.cold !== true && v.prettyCold !== true;
+  if (!q._sid) {
+    const origN = q._mockOrigN != null ? q._mockOrigN : q.n;
+    if (origN != null && Number(origN) < DRILL_N_BASE) {
+      const v = COLD_QS[origN];
+      if (v && typeof v === 'object') return v.mildCold === true && v.cold !== true && v.prettyCold !== true;
+    }
   }
   return false;
 }
@@ -3413,7 +3494,13 @@ function parseJson(a) {
       throw new Error('Bad question at index ' + i + ': need 4 non-empty options and answer 0-3 or A-D.');
     }
     const codeArr = x.code ? (Array.isArray(x.code) ? x.code.map(String) : String(x.code).split('\n')) : [];
-    const dedupKey = String(stem).trim() + '|' + codeArr.join('\n').trim() + '|' + opts.join('|');
+    const stemHtml = typeof x.stemHtml === 'string' && x.stemHtml.trim() ? x.stemHtml : undefined;
+    const optionsHtml = Array.isArray(x.optionsHtml) && x.optionsHtml.length === 4 && x.optionsHtml.every(v => typeof v === 'string' && v.trim())
+      ? x.optionsHtml.slice()
+      : undefined;
+    const dedupKey = String(stem).trim() + '|' + codeArr.join('\n').trim() + '|' + opts.join('|')
+      + (stemHtml ? '|' + stemHtml.trim() : '')
+      + (optionsHtml ? '|' + optionsHtml.join('|') : '');
     if (seen.has(dedupKey)) return;
     seen.add(dedupKey);
     const why = x.why != null ? x.why : (x.explanation != null ? x.explanation : (x.reason != null ? x.reason : ''));
@@ -3435,7 +3522,9 @@ function parseJson(a) {
       topic_id: typeof x.topic_id === 'string' ? x.topic_id.trim() : '',
       unit_name: typeof x.unit_name === 'string' ? x.unit_name : '',
       calc: x.calc,
-      needs_paper: x.needs_paper
+      needs_paper: x.needs_paper,
+      ...(stemHtml ? { stemHtml } : {}),
+      ...(optionsHtml ? { optionsHtml } : {})
     };
     qObj.quick = isQuickQuestion(qObj);
     out.push(qObj);
@@ -4848,6 +4937,10 @@ function sharpenCurrentQuestion() {
   if (!CURRENT_Q || P >= Q.length) return;
   const rawQ = (CURRENT_Q && CURRENT_Q.origQ) ? CURRENT_Q.origQ : byN(Q[P]);
   if (!rawQ) return;
+  if ((typeof rawQ.stemHtml === 'string' && rawQ.stemHtml.trim()) || (Array.isArray(rawQ.optionsHtml) && rawQ.optionsHtml.length > 0)) {
+    showToast('Sharpen is skipped for figure/table HTML questions.', 'warn');
+    return;
+  }
   if (effWellMade(rawQ)) {
     showToast('This question is marked Well made. Unmark it first to sharpen distractors.', 'warn');
     return;
@@ -5476,6 +5569,165 @@ function deleteQuestionByQ(q) {
   rerenderAfterQuestionChange();
 }
 
+function deleteSubjectByName(subjectName) {
+  const targetSubj = canonSubj(subjectName);
+  if (!targetSubj) return;
+
+  const isMatch = item => !!item && canonSubj(item.s) === targetSubj;
+  const seen = new Map();
+  const collect = arr => {
+    (arr || []).forEach(item => {
+      if (!isMatch(item)) return;
+      const uid = ensureQuestionUid(item);
+      if (uid && !seen.has(uid)) seen.set(uid, item);
+    });
+  };
+  (BANKS || []).forEach(bank => collect(bank && bank.q));
+  collect(D);
+  collect(DRILL_D);
+  (A || []).forEach(attempt => collect(attempt && attempt.errs));
+
+  const count = seen.size;
+  if (!count) {
+    if (typeof showToast === 'function') showToast(`No questions found for ${targetSubj}.`);
+    else alert(`No questions found for ${targetSubj}.`);
+    return;
+  }
+
+  const typed = prompt(
+    `Delete "${targetSubj}" (${count} question${count === 1 ? '' : 's'})?\n\n` +
+    `Every question will be moved to Settings → Archive → Deleted and will never appear again.\n` +
+    `Linked flashcards will be kept. Fresh questions for this subject can still be imported later.\n\n` +
+    `Type DELETE to confirm:`
+  );
+  if (typed === null || typed.trim() !== 'DELETE') return;
+
+  const removedUids = new Set();
+  const removedQks = new Set();
+  const removedNs = new Set();
+  const deletedAt = Date.now();
+
+  seen.forEach((q, uid) => {
+    const oldQk = qk(q);
+    removedUids.add(uid);
+    if (oldQk) removedQks.add(oldQk);
+    const vBefore = V[oldQk] || null;
+    const lastHist = vBefore && Array.isArray(vBefore.history) && vBefore.history.length
+      ? vBefore.history[vBefore.history.length - 1]
+      : null;
+    const preDeleteStats = vBefore ? {
+      missCount: vBefore.missCount || 0,
+      lapses: vBefore.lapses || 0,
+      stab: typeof vBefore.stab === 'number' ? vBefore.stab : null,
+      d: typeof vBefore.d === 'number' ? vBefore.d : null,
+      historyLen: Array.isArray(vBefore.history) ? vBefore.history.length : 0,
+      lastOk: lastHist ? !!lastHist.ok : null,
+      lastCf: lastHist && lastHist.cf != null ? lastHist.cf : null,
+      lastAt: lastHist && lastHist.t ? lastHist.t : null
+    } : null;
+    const activeVariantSnap = vBefore && vBefore._variant ? qAuditSnapshot(vBefore._variant) : null;
+
+    recordQuestionAudit(q, 'delete', q, {
+      ...(preDeleteStats ? { stats: preDeleteStats } : {}),
+      ...(activeVariantSnap ? { activeVariant: activeVariantSnap } : {})
+    });
+    if (QAUDIT[uid]) {
+      QAUDIT[uid].deleted = {
+        at: deletedAt,
+        ...(preDeleteStats ? { stats: preDeleteStats } : {}),
+        ...(activeVariantSnap ? { activeVariant: activeVariantSnap } : {})
+      };
+    }
+    QDELETED[uid] = deletedAt;
+    QDELETED_ITEMS[uid] = {
+      uid,
+      q: q.q || '',
+      o: Array.isArray(q.o) ? q.o.slice() : [],
+      a: Number.isInteger(q.a) ? q.a : null,
+      e: q.e || '',
+      s: q.s || '',
+      u: q.u || '',
+      topic_id: q.topic_id || '',
+      level: effLevel(q),
+      code: Array.isArray(q.code) ? q.code.slice() : (q.code || null),
+      ...(typeof q.stemHtml === 'string' && q.stemHtml.trim() ? { stemHtml: q.stemHtml } : {}),
+      ...(Array.isArray(q.optionsHtml) ? { optionsHtml: q.optionsHtml.slice() } : {}),
+      deletedAt,
+      ...(QAUDIT[uid] && QAUDIT[uid].original ? { original: QAUDIT[uid].original } : {}),
+      ...(preDeleteStats ? { stats: preDeleteStats } : {}),
+      ...(activeVariantSnap ? { activeVariant: activeVariantSnap } : {})
+    };
+    delete QEDITS[uid];
+    if (oldQk) {
+      delete V[oldQk];
+      delete QOV[oldQk];
+    }
+  });
+
+  const matchesRemoved = item => {
+    if (!item) return false;
+    const u = questionUid(item);
+    const k = qk(item);
+    return (u && removedUids.has(u)) || (k && removedQks.has(k)) || isMatch(item);
+  };
+
+  const trackNs = arr => {
+    (arr || []).forEach(item => { if (matchesRemoved(item) && item.n != null) removedNs.add(item.n); });
+  };
+  trackNs(D);
+  trackNs(DRILL_D);
+  (BANKS || []).forEach(bank => trackNs(bank && bank.q));
+
+  if (Array.isArray(Q) && Q.length) {
+    const keptQ = [], keptR = [], keptH = [];
+    let removedBeforeP = 0;
+    Q.forEach((key, i) => {
+      const item = byN(key);
+      if (item && matchesRemoved(item)) {
+        if (i < P) removedBeforeP++;
+      } else {
+        keptQ.push(key);
+        keptR.push(Array.isArray(QRESULTS) ? QRESULTS[i] : null);
+        keptH.push(Array.isArray(sessionHistory) ? sessionHistory[i] : null);
+      }
+    });
+    Q = keptQ;
+    QRESULTS = keptR;
+    sessionHistory = keptH;
+    P = Math.min(Math.max(0, P - removedBeforeP), Math.max(0, Q.length - 1));
+  }
+
+  const remove = arr => {
+    if (!Array.isArray(arr)) return;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      if (matchesRemoved(arr[i])) arr.splice(i, 1);
+    }
+  };
+  remove(D);
+  remove(DRILL_D);
+  (BANKS || []).forEach(bank => {
+    if (!bank || !Array.isArray(bank.q)) return;
+    remove(bank.q);
+    bank.sets = genSets(bank.q);
+  });
+  (A || []).forEach(attempt => remove(attempt && attempt.errs));
+
+  (CARDS || []).forEach(card => {
+    if (card && (removedQks.has(card.sourceQk) || removedQks.has(card.qk))) {
+      card.sourceMissing = true;
+      card.updatedAt = deletedAt;
+    }
+  });
+  syncFlashcardSourceLinks();
+  removedNs.forEach(n => { delete R[n]; delete W[n]; });
+  invalidateQuestionCaches();
+  save();
+  if (typeof showToast === 'function') {
+    showToast(`Deleted "${targetSubj}" (${count} question${count === 1 ? '' : 's'})`);
+  }
+  rerenderAfterQuestionChange();
+}
+
 function rerenderAfterQuestionChange() {
   if (view === 'q') {
     if (!Q.length) { done(); return; }
@@ -5540,7 +5792,7 @@ function setQuestionColdState(q, cold, keepSchedule = false) {
   const uid = (typeof questionUid === 'function' ? questionUid(q) : null) || (typeof qk === 'function' ? qk(q) : null);
   const value = { cold: !!cold, t: Date.now() };
   if (uid) COLD_QS[uid] = value;
-  if (n != null && Number(n) < DRILL_N_BASE) COLD_QS[n] = value;
+  else if (n != null && Number(n) < DRILL_N_BASE) COLD_QS[n] = value;
   const k = qk(q);
   if (cold) {
     V[k] = V[k] || {};
@@ -5567,7 +5819,7 @@ function setQuestionPrettyColdState(q, prettyCold, keepSchedule = false) {
   const uid = (typeof questionUid === 'function' ? questionUid(q) : null) || (typeof qk === 'function' ? qk(q) : null);
   const value = prettyCold ? { cold: false, prettyCold: true, t: Date.now() } : { cold: false, t: Date.now() };
   if (uid) COLD_QS[uid] = value;
-  if (n != null && Number(n) < DRILL_N_BASE) COLD_QS[n] = value;
+  else if (n != null && Number(n) < DRILL_N_BASE) COLD_QS[n] = value;
   const k = qk(q);
   if (prettyCold) {
     V[k] = V[k] || {};
@@ -5592,7 +5844,7 @@ function setQuestionMildColdState(q, mildCold, keepSchedule = false) {
   const uid = (typeof questionUid === 'function' ? questionUid(q) : null) || (typeof qk === 'function' ? qk(q) : null);
   const value = mildCold ? { cold: false, mildCold: true, t: Date.now() } : { cold: false, t: Date.now() };
   if (uid) COLD_QS[uid] = value;
-  if (n != null && Number(n) < DRILL_N_BASE) COLD_QS[n] = value;
+  else if (n != null && Number(n) < DRILL_N_BASE) COLD_QS[n] = value;
   const k = qk(q);
   if (mildCold) {
     V[k] = V[k] || {};
@@ -7498,19 +7750,27 @@ function prepareQuestionForDisplay(rawQ) {
 
   const rawAnsIndex = origAns;
   const correctText = origOpts[rawAnsIndex];
+  const stemHtml = typeof activeSource.stemHtml === 'string' && activeSource.stemHtml.trim()
+    ? activeSource.stemHtml
+    : (typeof rawQ.stemHtml === 'string' && rawQ.stemHtml.trim() ? rawQ.stemHtml : undefined);
+  const origOptsHtml = Array.isArray(activeSource.optionsHtml) && activeSource.optionsHtml.length === origOpts.length
+    ? activeSource.optionsHtml.slice()
+    : (Array.isArray(rawQ.optionsHtml) && rawQ.optionsHtml.length === origOpts.length ? rawQ.optionsHtml.slice() : undefined);
 
-  // If shuffle_safe === false, DO NOT SHUFFLE OPTIONS (keeps order intact)
+  // If shuffle_safe === false or optionsHtml is present, DO NOT SHUFFLE OPTIONS (keeps Figure 1–4 order intact)
   // Mock exams NEVER shuffle options (preserves standard A, B, C, D entrance exam order and prevents back/forward/resume scrambling)
-  if (MK || rawQ.shuffle_safe === false || activeSource.shuffle_safe === false) {
+  if (MK || rawQ.shuffle_safe === false || activeSource.shuffle_safe === false || origOptsHtml) {
     return {
       ...rawQ,
       q: activeSource.q,
       code: activeSource.code,
       e: activeSource.e,
+      stemHtml,
       origQ: rawQ,
       origO: origOpts,
       origA: rawAnsIndex,
       displayOpts: origOpts.slice(),
+      displayOptsHtml: origOptsHtml ? origOptsHtml.slice() : undefined,
       displayA: rawAnsIndex,
       isShowingVariant
     };
@@ -7545,6 +7805,7 @@ function prepareQuestionForDisplay(rawQ) {
     q: activeSource.q,
     code: activeSource.code,
     e: activeSource.e,
+    stemHtml,
     origQ: rawQ,
     origO: origOpts,
     origA: rawAnsIndex,
@@ -8879,6 +9140,9 @@ function renderReadinessMeter(existingStats = null) {
             <div class="row" style="justify-content:space-between;align-items:center">
               <b style="font-size:13px">${esc(r.k)}</b>
               <span class="mu sm">${tierLabel}</span>
+              <!-- Subject delete button commented out (deleteSubjectByName kept below for future use)
+              <button type="button" class="sm" style="padding:1px 6px;font-size:11px;line-height:1.4;color:var(--no);border-color:var(--no-bd);background:transparent" title="Delete all questions in ${esc(r.k)}" aria-label="Delete subject ${esc(r.k)}" onclick="event.stopPropagation();deleteSubjectByName('${esc(r.k)}')">🗑</button>
+              -->
             </div>
             <div class="row sm" style="align-items:center;font-size:12px;margin-top:2px">
               <span class="status-dot ${dotClass}"></span>
@@ -10126,6 +10390,7 @@ function navForward() {
 
 // Question Screen & Presentation
 function isOptionDependentQuestion(q) {
+  if (q && Array.isArray(q.optionsHtml) && q.optionsHtml.length > 0) return true;
   const stem = String(q && q.q || '').trim();
   return /\b(?:which|what)\s+(?:one|of\s+(?:the\s+)?(?:following|these|options?|choices?)|option|choice|statement|pair|algorithm|protocol|layer|device|type|method)\b|\bwhich\s+(?:of\s+)?(?:is|are)\s+(?:the\s+)?(?:correct|incorrect|true|false|valid|invalid|not\s+true|not\s+false|best|most\s+appropriate)\b|\b(?:select|choose|identify|pick)\s+(?:the\s+)?(?:correct|incorrect|true|false|matching|odd\s+one|best)\s+(?:option|choice|statement|answer|pair)\b|\bwhich\s+statement\s+(?:is|about|regarding)\b|\bof\s+the\s+following\b|\ball\s+of\s+the\s+following\s+(?:are|is|except)\b/i.test(stem);
 }
@@ -10332,6 +10597,7 @@ function show() {
           <div class="study-left-pane">
             ${mnemonicAnchor}
             <div class="q" id="q-stem">${renderQuestionStem(CURRENT_Q.q)}</div>
+            ${CURRENT_Q.stemHtml ? `<div class="q-stem-html" id="q-stem-html">${sanitizeVisualHtml(CURRENT_Q.stemHtml)}</div>` : ''}
             ${CURRENT_Q.code && CURRENT_Q.code.length ? `<pre id="q-code">${esc(CURRENT_Q.code.join('\n'))}</pre>` : ''}
           </div>
           <div class="study-right-pane">
@@ -10524,10 +10790,13 @@ function renderOptionsHtml(q, hist) {
         stateIcon = '<span class="opt-state-icon c-no">✗ Picked</span>';
       }
     }
+    const optHtml = q.displayOptsHtml && typeof q.displayOptsHtml[i] === 'string' && q.displayOptsHtml[i].trim()
+      ? sanitizeVisualHtml(q.displayOptsHtml[i])
+      : '';
     return `
       <button class="${cls}" id="opt-${i}" onclick="handleOptClick(event, ${i})" oncontextmenu="toggleEliminateOpt(event, ${i})" ${disabled ? 'disabled' : ''} title="Click to choose · Right-click or Alt+click to strike out">
         <kbd class="kbd-badge">${i + 1}</kbd>
-        <span class="opt-text">${esc(o)}</span>
+        ${optHtml ? `<span class="opt-text opt-html">${optHtml}</span>` : `<span class="opt-text">${esc(o)}</span>`}
         ${stateIcon}
       </button>
     `;
@@ -11083,7 +11352,8 @@ function enqueueEligibleVariantRefresh(sessionKeys) {
   let added = 0;
   (sessionKeys || []).forEach(key => {
     const q = byN(key);
-    if (q && !effWellMade(q) && enqueueVariantRefresh(q)) added++;
+    const hasVisualHtml = !!(q && ((typeof q.stemHtml === 'string' && q.stemHtml.trim()) || (Array.isArray(q.optionsHtml) && q.optionsHtml.length > 0)));
+    if (q && !effWellMade(q) && !hasVisualHtml && enqueueVariantRefresh(q)) added++;
   });
   return added;
 }
@@ -11315,6 +11585,12 @@ function normalizeVariantAnswer(raw) {
 async function rewriteQuestionWithGemini(targetQ, opts = {}) {
   if (!GEM_KEY) return Promise.reject(new Error('No API key'));
   if (effWellMade(targetQ)) return Promise.reject(new Error('This question is marked Well made.'));
+  if ((typeof targetQ.stemHtml === 'string' && targetQ.stemHtml.trim()) || (Array.isArray(targetQ.optionsHtml) && targetQ.optionsHtml.length > 0)) {
+    const err = new Error('Skipped: visual/table HTML questions are not rewritten automatically.');
+    err.code = 'visual-html-skip';
+    err.noRetry = true;
+    return Promise.reject(err);
+  }
   try {
     const k = qk(targetQ);
     const vRec = V[k] = V[k] || {};
@@ -11360,8 +11636,9 @@ async function rewriteQuestionWithGemini(targetQ, opts = {}) {
           ? promptB + coldRule + ' Rules: 1. Keep the same subject, unit, topic_id, and difficulty as the source. 2. Solve it step by step yourself first in "working". 3. Each wrong option must be a specific plausible slip named in "slips". 4. Keep the four options similar in length, but never sacrifice correctness for length. 5. Avoid degenerate values (0, 1, equal numbers), do not reuse numbers or stems listed in "avoid", and do not duplicate any prior variant. 6. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","source_microconcept":"string","microconcept":"string","sibling_reason":"string","confident":true,"skip_reason":"string"}'
           : promptB + ' Rules: 1. Keep the exact same subject, unit, topic_id, core concept, and difficulty as the source. 2. Solve it step by step yourself first in "working". 3. Each wrong option must be a specific plausible slip named in "slips". 4. Keep all 4 options concise, natural, and similar in length. 5. Avoid degenerate values (0, 1, equal numbers), do not reuse stems or values listed in "avoid", and do not duplicate any prior variant. 6. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","concept":"string","confident":true,"skip_reason":"string"}'));
 
+    const langRule = ' LANGUAGE RULE: Keep the exact same language and script as the source question stem and options (if the source is in Nepali/Devanagari, write the stem, options, and answer in natural Nepali/Devanagari; if the source is in English, write them in English). Keep "why" in the same language as the source explanation.';
     const genTemp = isCorrection ? 0.2 : (isSharpen ? 0.3 : 0.45);
-    const genResult = await fetchGeminiWithFallback(fullPrompt + '\n\nSource Question:\n' + JSON.stringify(source), genTemp, GEM_GEN_MODEL, 18000, true);
+    const genResult = await fetchGeminiWithFallback(fullPrompt + langRule + '\n\nSource Question:\n' + JSON.stringify(source), genTemp, GEM_GEN_MODEL, 18000, true);
     const v = extractJson(genResult.text);
     if (!isCorrection && (v.confident === false || v.unsharpenable === true || v.skip === true)) {
       const reason = String(v.skip_reason || '').trim();
@@ -12053,2365 +12330,4 @@ function resumeActiveMock() {
       ? MK.remainingMs
       : Math.max(0, (MK.end || Date.now()) - Date.now());
     start(Q);
-    if (MK && !MK.expired && !MK.paused && (MK.end || 0) <= Date.now()) expireMock();
-  } catch (e) {
-    console.error('Failed to resume mock:', e);
-  }
-}
-
-function cancelActiveMock() {
-  if (confirm('Cancel active mock exam? Unsubmitted answers will be discarded.')) {
-    storeRemove('bitmcq_mock_state');
-    MK = null;
-    MOCK_D = [];
-    MK_PAUSED = false;
-    MK_REM = 0;
-    if (WEEKLY_MOCK && (WEEKLY_MOCK.startedWeek || WEEKLY_MOCK.startedAt)) {
-      delete WEEKLY_MOCK.startedWeek;
-      delete WEEKLY_MOCK.startedAt;
-      save();
-    }
-    home();
-  }
-}
-
-function clearMockAnswerForQuestion(q) {
-  if (!MK || MK.expired || !q) return;
-  const uid = questionUid(q);
-  const mockItem = (Array.isArray(MOCK_D) ? MOCK_D.find(m => m && (m === q || (uid && questionUid(m) === uid))) : null) || q;
-  const mockN = mockItem && mockItem.n;
-  if (mockN == null) return;
-  let changed = false;
-  if (MK.a && MK.a[mockN] !== undefined) { delete MK.a[mockN]; changed = true; }
-  if (MK.displayA && MK.displayA[mockN] !== undefined) { delete MK.displayA[mockN]; changed = true; }
-  if (changed) persistMockState();
-}
-
-function setMockConfidence(cf) {
-  if (!MK || MK.expired || !CURRENT_Q || P >= Q.length) return;
-  const rawQ = CURRENT_Q.origQ || byN(Q[P]);
-  if (!rawQ) return;
-  MK.cf = MK.cf || {};
-  MK.cf[rawQ.n] = cf;
-  persistMockState();
-  const row = document.getElementById('mock-cf-row');
-  if (row) {
-    row.querySelectorAll('.cf-btn').forEach(btn => {
-      btn.classList.toggle('on', Number(btn.getAttribute('data-cf')) === cf);
-    });
-  }
-}
-
-function toggleFlag() {
-  if (!MK || MK.expired) return;
-  const rawQ = CURRENT_Q.origQ || byN(Q[P]);
-  MK.flagged = MK.flagged || {};
-  MK.flagged[rawQ.n] = !MK.flagged[rawQ.n];
-  persistMockState();
-  const b = $('#flag-btn');
-  if (b) b.classList.toggle('p', !!MK.flagged[rawQ.n]);
-  const btn = document.getElementById('pal-' + P);
-  if (btn) btn.classList.toggle('flg', !!MK.flagged[rawQ.n]);
-}
-
-function togglePause() {
-  if (!MK || MK.expired) return;
-  if (MK.paused) {
-    MK.paused = false;
-    MK.end = Date.now() + (MK.remainingMs || 0);
-    MK_PAUSED = false;
-    MK_REM = 0;
-    TI = setInterval(tick, 1000);
-    tick();
-  } else {
-    MK.remainingMs = Math.max(0, MK.end - Date.now());
-    MK.paused = true;
-    MK_PAUSED = true;
-    MK_REM = MK.remainingMs;
-    clearInterval(TI);
-  }
-  persistMockState();
-  show();
-}
-
-function expireMock() {
-  if (!MK || MK.expired) return;
-  MK.remainingMs = 0;
-  MK.end = Date.now();
-  MK.paused = false;
-  MK.expired = true;
-  MK_PAUSED = false;
-  MK_REM = 0;
-  clearInterval(TI);
-  persistMockState();
-  show();
-}
-
-function tick() {
-  if (!MK || MK.paused || MK.expired) return;
-  const r = Math.max(0, MK.end - Date.now());
-  const tm = $('#tm');
-  if (tm) tm.textContent = '⏱ ' + Math.floor(r / 6e4) + ':' + String(Math.floor(r / 1e3) % 60).padStart(2, '0');
-  
-  const unans = Q.filter(n => {
-    const q = byN(n);
-    return q && MK.a[q.n] === undefined;
-  }).length;
-  const uc = $('#unans-chip');
-  if (uc) uc.textContent = unans ? `Unanswered: ${unans}` : 'All answered ✓';
-
-  if (!r) expireMock();
-}
-
-function renderMockPalette() {
-  return `
-    <div class="card mock-palette-card" style="margin-top:14px">
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
-        <b>Question Palette</b>
-        <span class="mu sm">TU MIT Entrance</span>
-      </div>
-      <div class="mock-palette">
-        ${Q.map((k, idx) => {
-          const q = byN(k);
-          const answered = MK.a[q.n] !== undefined;
-          const flagged = MK.flagged && MK.flagged[q.n];
-          const isCur = idx === P;
-          let cls = 'mock-btn';
-          if (answered) cls += ' ans';
-          if (flagged) cls += ' flg';
-          if (isCur) cls += ' cur';
-          return `<button class="${cls}" id="pal-${idx}" onclick="jumpMock(${idx})">${idx + 1}</button>`;
-        }).join('')}
-      </div>
-      <div class="row sm mu" style="margin-top:8px;gap:10px;font-size:11px">
-        <span><i style="display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--ok);margin-right:3px"></i>Ans</span>
-        <span><i style="display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--sk);margin-right:3px"></i>Flag</span>
-        <span><i style="display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--ac);margin-right:3px"></i>Current</span>
-      </div>
-    </div>
-  `;
-}
-
-function jumpMock(idx) {
-  P = idx;
-  persistMockState();
-  show();
-}
-
-function confirmSubmitMock() {
-  const unans = Q.filter(n => {
-    const q = byN(n);
-    return q && MK.a[q.n] === undefined;
-  }).length;
-  if (unans > 0) {
-    if (!confirm(`⚠️ You have ${unans} unanswered question(s)!\n\nNote: TU IOST MIT Entrance has NO negative marking. Leaving blanks gives away free probability of scoring.\n\nAre you sure you want to submit anyway?`)) {
-      return;
-    }
-  }
-  mockEnd();
-}
-
-// Submit a timed mock, record mock-only results, and update the weekly completion marker.
-function mockEnd() {
-  clearInterval(TI);
-  if (!MK) return;
-  const isDiag = !!MK.isDiagnostic;
-  const isHalf = !!MK.isHalf;
-  const refreshKeys = (MOCK_D || []).map(q => q && q._mockOrigUid).filter(Boolean);
-  storeRemove('bitmcq_mock_state');
-
-  const sub = {}, bad = [], flagged = [], n = Q.length;
-  let c = 0;
-
-  Q.forEach(k => {
-    const q = byN(k);
-    if (!q) return;
-    const active = resolveActiveQuestionSource(q);
-    const activeQ = active.activeSource;
-    const opts = active.origOpts || [];
-    const ansIdx = active.origAns;
-    const a = MK.a[q.n];
-    const ok = a !== undefined && a === ansIdx;
-    const cf = (MK.cf && MK.cf[q.n] != null) ? MK.cf[q.n] : 3;
-    const isFlg = !!(MK.flagged && MK.flagged[q.n]);
-    const s = cl(q.s), x = sub[s] = sub[s] || [0, 0];
-    x[1]++;
-    L.push({
-      k: qk(q), uid: q.uid || q._mockOrigUid || ensureQuestionUid(q), lvl: effLevel(q), t: Date.now(), s, u: q.u || '', q: String(activeQ.q || q.q || '').slice(0, 120),
-      ch: a === undefined ? -1 : a, ok, cf, set: S, mock: 1, diag: isDiag ? 1 : 0, unfixed: !ok, variant: !!active.isShowingVariant
-    });
-    try { sr(q, ok, cf, 30000); } catch (e) { }
-    const reviewItem = {
-      n: q.n,
-      q: activeQ.q || q.q || '',
-      o: opts,
-      a: ansIdx,
-      e: activeQ.e || ''
-    };
-    if (ok) {
-      c++; x[0]++;
-    } else {
-      bad.push([reviewItem, a]);
-    }
-    if (isFlg) {
-      flagged.push([reviewItem, a, ok]);
-    }
-  });
-
-  const pct = Math.round(c / n * 100);
-
-  if (isDiag) {
-    DIAGNOSTIC_DONE = true;
-    storeSet('bitmcq_diag_done', '1');
-  }
-
-  if (!isHalf && n >= 100) {
-    WEEKLY_MOCK.lastCompletedWeek = localWeekKey();
-    WEEKLY_MOCK.lastCompletedAt = Date.now();
-  }
-
-  if (pct > PB_MOCK_SCORE) {
-    PB_MOCK_SCORE = pct;
-    storeSet('bitmcq_pb_mock', String(PB_MOCK_SCORE));
-  }
-
-  MK = null; MK_PAUSED = false; MK_REM = 0; Q = []; QRESULTS = []; P = 0; MOCK_D = [];
-  save();
-  view = 'done';
-
-  $('#app').innerHTML = `
-    <h1>Mock Exam Result ${isDiag ? '(Day-1 Diagnostic)' : ''}</h1>
-    <div class="card">
-      <p style="font-size:24px;margin:0 0 10px">
-        Score: <b>${c}/${n} (${pct}%)</b> — ${pct >= 75 ? '<span class="c-ok">Target Met (≥75%)</span>' : '<span class="c-no">Below 75% target</span>'}
-      </p>
-      ${pct >= PB_MOCK_SCORE && PB_MOCK_SCORE > 0 ? `<p class="c-ok" style="font-weight:700">🏆 New Personal Best Mock Score!</p>` : ''}
-      ${isDiag ? `<p class="c-ok">✓ Milestone M1 Complete: Day-1 Diagnostic baseline recorded.</p>` : ''}
-      <table class="tbl">
-        <tr><th>Subject</th><th>Score</th><th>Accuracy</th></tr>
-        ${Object.entries(sub).map(([s, x]) => `<tr><td>${esc(s)}</td><td>${x[0]}/${x[1]}</td><td>${Math.round(x[0] / x[1] * 100) || 0}%</td></tr>`).join('')}
-      </table>
-    <div id="bg-gen-box" class="bg-gen-banner refresh-status" style="display:none"></div>
-      <p class="row" style="margin-top:16px"><button class="p big-btn" onclick="home()">Back to Dashboard</button></p>
-    </div>
-    ${flagged.length ? `
-    <div class="card">
-      <h2 style="margin-top:0">🚩 Flagged Questions for Review (${flagged.length})</h2>
-      <p class="mu sm" style="margin-top:-6px;margin-bottom:12px">Questions you flagged during the mock (including correct guesses you were uncertain about).</p>
-      ${flagged.map(([q, a, ok]) => `
-        <div class="item">
-          <b>Q${q.n}</b> ${esc(q.q)}<br>
-          <span class="${ok ? 'c-ok' : 'c-no'}">Your answer: ${a === undefined ? 'None' : 'ABCD'[a] + ') ' + esc(q.o[a])} ${ok ? '✓ Correct' : '✗ Missed'}</span><br>
-          ${!ok ? `<span class="c-ok">Correct Answer: ${'ABCD'[q.a]}) ${esc(q.o[q.a])}</span><br>` : ''}
-          ${q.e ? `<span class="mu">${esc(q.e)}</span>` : ''}
-        </div>
-      `).join('')}
-    </div>
-    ` : ''}
-    <div class="card">
-      <h2 style="margin-top:0">Review Missed Questions (${bad.length})</h2>
-      ${bad.map(([q, a]) => `
-        <div class="item">
-          <b>Q${q.n}</b> ${esc(q.q)}<br>
-          <span class="c-no">You: ${a === undefined ? 'No answer' : 'ABCD'[a] + ') ' + esc(q.o[a])}</span><br>
-          <span class="c-ok">Answer: ${'ABCD'[q.a]}) ${esc(q.o[q.a])}</span><br>
-          <span class="mu">${esc(q.e || '')}</span>
-        </div>
-      `).join('') || '<p class="c-ok">Perfect score! No misses.</p>'}
-    </div>
-  `;
-  enqueueEligibleVariantRefresh(refreshKeys);
-  updateVariantQueueStatus();
-  if (bgGenQueue.length) setTimeout(drainVariantQueue, 0);
-}
-
-// Keyboard shortcuts
-document.addEventListener('keydown', e => {
-  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-  if (document.getElementById('q-editor-overlay') || document.getElementById('export-modal-overlay')) return;
-  if (view === 'q' && e.altKey && e.key.toLowerCase() === 'c') {
-    e.preventDefault();
-    toggleCalcPanel();
-    return;
-  }
-  if (view === 'q' && e.altKey && e.key.toLowerCase() === 's') {
-    e.preventDefault();
-    sharpenCurrentQuestion();
-    return;
-  }
-  // Flashcard review shortcuts
-  if (view === 'cards' && Array.isArray(ACTIVE_FC_SESSION_IDS) && ACTIVE_FC_SESSION_IDS.length > 0 && !e.ctrlKey && !e.metaKey && !e.altKey) {
-    const k = e.key.toLowerCase();
-    const curId = ACTIVE_FC_SESSION_IDS[ACTIVE_FC_INDEX];
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      home();
-      return;
-    }
-    if (e.key === ' ' || e.key === 'Spacebar' || k === 'f') {
-      e.preventDefault();
-      flipCard();
-      return;
-    }
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      if (!ACTIVE_FC_SHOW_BACK) flipCard();
-      else fcNext();
-      return;
-    }
-    if (ACTIVE_FC_SHOW_BACK && ['1', '2', '3', '4'].includes(e.key)) {
-      e.preventDefault();
-      rateCard(parseInt(e.key, 10));
-      return;
-    }
-    if (k === 'b' || e.key === 'ArrowLeft') {
-      e.preventDefault();
-      fcPrevious();
-      return;
-    }
-    if (k === 'n' || e.key === 'ArrowRight') {
-      e.preventDefault();
-      fcNext();
-      return;
-    }
-    if (k === 'e' && curId) {
-      e.preventDefault();
-      editFlashcard(curId);
-      return;
-    }
-    if (k === 'd' && curId) {
-      e.preventDefault();
-      deleteFlashcard(curId);
-      return;
-    }
-    return;
-  }
-  if (view !== 'q' || e.ctrlKey || e.metaKey || e.altKey) return;
-  const k = e.key.toLowerCase();
-
-  if (e.key === 'ArrowLeft') {
-    e.preventDefault();
-    navBack();
-    return;
-  }
-  if (e.key === 'ArrowRight') {
-    e.preventDefault();
-    navForward();
-    return;
-  }
-  if (k === 'e' && !e.shiftKey) {
-    e.preventDefault();
-    toggleColdQuestion();
-    return;
-  }
-  if (k === 'p' && !e.shiftKey) {
-    e.preventDefault();
-    togglePrettyColdQuestion();
-    return;
-  }
-  if (k === '8' && !e.shiftKey) {
-    e.preventDefault();
-    toggleMildColdQuestion();
-    return;
-  }
-  if (k === 'l') {
-    const actionQ = (CURRENT_Q && CURRENT_Q.origQ) ? CURRENT_Q.origQ : byN(Q[P]);
-    if (actionQ) {
-      e.preventDefault();
-      setQuestionLevel(actionQ.n, (effLevel(actionQ) + (e.shiftKey ? 3 : 1)) % 4);
-    }
-    return;
-  }
-  if (k === 'c' && !e.shiftKey) {
-    e.preventDefault();
-    copyCurrentQuestion($('#copy-q-btn'));
-    return;
-  }
-  if (k === 's' && !e.shiftKey) {
-    e.preventDefault();
-    sharpenCurrentQuestion();
-    return;
-  }
-
-  // Navigation shortcuts
-  if (k === 'b') {
-    e.preventDefault();
-    navBack();
-    return;
-  }
-  if (k === 'n') {
-    e.preventDefault();
-    navForward();
-    return;
-  }
-  if (k === 'f' && MK) {
-    e.preventDefault();
-    toggleFlag();
-    return;
-  }
-  if (k === 'u' && !e.shiftKey) {
-    if (MK && !MK.expired) {
-      e.preventDefault();
-      setMockConfidence(2);
-      return;
-    }
-    const hist = sessionHistory[P];
-    if (!MK && locked && hist && hist.ok && REC && REC.ok && REC.k === hist.qKey) {
-      e.preventDefault();
-      updateConfidence(2);
-      return;
-    }
-  }
-
-  if (!locked && k === 'k' && !MK) {
-    e.preventDefault();
-    skipKnown();
-    return;
-  }
-
-  if (recallWaiting) {
-    revealRecallOptions();
-    e.preventDefault();
-    return;
-  }
-
-  // D = delete current question — works locked or unlocked, never during mock
-  if (k === 'd' && !MK) {
-    const actionQ = (CURRENT_Q && CURRENT_Q.origQ) ? CURRENT_Q.origQ : byN(Q[P]);
-    if (actionQ) { e.preventDefault(); deleteQuestionByN(actionQ.n); }
-    return;
-  }
-
-  if (!locked) {
-    // Options: only 1–4 (A–F letter keys disabled so D can be used for delete)
-    const j = '1234'.indexOf(k);
-    if (j >= 0) pick(j);
-  } else {
-    if ((k === 'enter' || k === ' ') && $('#nx')) {
-      e.preventDefault();
-      navForward();
-    }
-  }
-});
-
-// Import & Bank Handling
-// Import and restore paths normalize/merge existing state; avoid replacing user history when changing bank data.
-function tpl() { $('#t').value = TPL; }
-
-function doLoad() {
-  try {
-    const t = $('#t').value.trim();
-    if (!t) throw new Error('Nothing to import yet.');
-    let x;
-    try {
-      x = JSON.parse(t);
-    } catch (e) {
-      throw new Error('Invalid JSON: ' + e.message);
-    }
-    const isValidShape = Array.isArray(x) || (x && typeof x === 'object');
-    if (!isValidShape) throw new Error('Import expects a JSON array or object.');
-    const imported = importBank(x, 'Custom Imports', false);
-    const stats = imported._lastImportStats || { added: imported.q.length, skipped: 0 };
-    delete imported._lastImportStats;
-    loadMode = 0; impMode = 0;
-    let saved;
-    if (!D && imported.sets.length) saved = loadSet(imported.id, 0);
-    else { saved = save(); home(); }
-    const summary = `${stats.added} new question${stats.added === 1 ? '' : 's'} added` +
-      (stats.skipped ? `, ${stats.skipped} duplicate${stats.skipped === 1 ? '' : 's'} skipped` : '');
-    const message = saved
-      ? `Imported into "${imported.name}": ${summary}.`
-      : `Imported into "${imported.name}" (${summary}) for this session, but couldn't be saved locally. Check browser storage and back up your progress.`;
-    showToast(message, saved ? 'success' : 'warn');
-  } catch (e) {
-    $('#err').textContent = e.message;
-  }
-}
-
-function bankQuestionKey(q) {
-  if (!q) return '';
-  if (q._sid) return String(q._sid);
-  return q.id != null ? `${q.u || q.s}|${q.id}` : `${q.u || q.s}|${q.q}|${(q.o || []).join('|')}`;
-}
-
-function normalizeQuestionContentKey(q) {
-  if (!q) return '';
-  const origOpts = (q._orig && q._orig.o) || q.origO || q.o || [];
-  const stem = String((q._orig && q._orig.q) || q.q || '').trim();
-  const code = (q.code || []).join('\n').trim();
-  return `${canonSubj(q.s || 'General')}|${stem}|${code}|${origOpts.map(v => String(v).trim()).join('|')}`;
-}
-
-function makeImportedSid(q, usedSids) {
-  const raw = normalizeQuestionContentKey(q);
-  let h1 = 0x811c9dc5;
-  let h2 = 0x9e3779b9;
-  for (let i = 0; i < raw.length; i++) {
-    const ch = raw.charCodeAt(i);
-    h1 ^= ch;
-    h1 = Math.imul(h1, 0x01000193);
-    h2 = Math.imul(h2 ^ ch, 0x85ebca6b);
-  }
-  const base = `imp:${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36)}`;
-  let sid = base;
-  let suffix = 2;
-  while (usedSids && usedSids.has(sid)) {
-    sid = `${base}_${suffix++}`;
-  }
-  return sid;
-}
-
-function importBank(x, defaultName = 'Custom Imports', replaceExisting = false) {
-  const isBankShape = !!x && !Array.isArray(x) && Array.isArray(x.subjects);
-  const parsedQs = isBankShape ? parseBank(x).qs : parseJson(x);
-  const requestedName = (!Array.isArray(x) && x && (x.name || x.title)) || defaultName || 'Custom Imports';
-  let bank = BANKS.find(item => String(item.name || '').trim().toLowerCase() === String(requestedName).trim().toLowerCase()) || null;
-  const name = requestedName || (bank && bank.name) || `Question bank ${BANKS.length + 1}`;
-  if (!bank) {
-    const id = BANKS.reduce((n, item) => Math.max(n, item.id), 0) + 1;
-    bank = { id, name, q: [], sets: [] };
-    BANKS.push(bank);
-  }
-
-  let added = 0;
-  let skipped = 0;
-
-  if (replaceExisting) {
-    bank.q = parsedQs
-      .filter(q => q && !isQuestionDeleted(q))
-      .map(q => {
-        ensureQuestionUid(q);
-        return applyQuestionOverride(q);
-      });
-    added = bank.q.length;
-  } else {
-    const usedSids = new Set();
-    BANKS.forEach(b => (b && Array.isArray(b.q) ? b.q : []).forEach(q => {
-      if (q && q._sid) usedSids.add(String(q._sid));
-    }));
-    const existingByContent = new Map();
-    bank.q.forEach(q => {
-      if (!q) return;
-      const ck = normalizeQuestionContentKey(q);
-      if (!existingByContent.has(ck)) existingByContent.set(ck, q);
-    });
-
-    parsedQs.forEach(rawQ => {
-      if (!rawQ) return;
-      const ck = normalizeQuestionContentKey(rawQ);
-      if (existingByContent.has(ck)) {
-        skipped++;
-        return;
-      }
-      const sid = makeImportedSid(rawQ, usedSids);
-      usedSids.add(sid);
-      const q = { ...rawQ, _sid: sid };
-      if (isQuestionDeleted(q)) return;
-      applyQuestionOverride(q);
-      existingByContent.set(ck, q);
-      bank.q.push(q);
-      added++;
-    });
-  }
-
-  bank.name = name;
-  if (name === 'Question bank') bank.isBundled = true;
-  bank.q = bank.q.filter(q => q && !isQuestionDeleted(q));
-  bank.q.forEach(q => { ensureQuestionUid(q); applyQuestionOverride(q); });
-  bank.sets = genSets(bank.q);
-  bank._lastImportStats = { added, skipped };
-
-  if (SETBANK === bank.id && SETI >= 0 && D && view !== 'q') {
-    const progress = new Map(D.map(q => [bankQuestionKey(q), { status: R[q.n], confidence: W[q.n] }]));
-    const nextR = {}, nextW = {};
-    D = (bank.sets[SETI] || []).map((ix, index) => {
-      const q = { n: index + 1, ...bank.q[ix] };
-      const saved = progress.get(bankQuestionKey(q));
-      if (saved && saved.status) nextR[q.n] = saved.status;
-      if (saved && saved.confidence != null) nextW[q.n] = saved.confidence;
-      return q;
-    });
-    R = nextR; W = nextW; Q = []; QRESULTS = []; P = 0;
-  }
-  syncFlashcardSourceLinks();
-  invalidateQuestionCaches();
-  return bank;
-}
-
-function isDashboardIdle() {
-  return typeof view === 'undefined' || view === 'home';
-}
-
-let _homeRefreshTimer = null;
-function refreshHomeIfIdle(message) {
-  if (!isDashboardIdle()) {
-    if (message) { try { showToast(message); } catch (e) {} }
-    return;
-  }
-  if (_homeRefreshTimer) clearTimeout(_homeRefreshTimer);
-  _homeRefreshTimer = setTimeout(() => {
-    _homeRefreshTimer = null;
-    if (isDashboardIdle()) {
-      home(true);
-      if (message) { try { showToast(message); } catch (e) {} }
-    }
-  }, 40);
-}
-
-function loadDefaultBank(force = false) {
-  defaultBankLoading = true;
-  defaultBankLoadError = '';
-
-  // Check whether the active question set can be reconstructed from any saved bank.
-  const hasFullBank = (BANKS || []).some(b => b && Array.isArray(b.q) && b.q.length >= 1000);
-
-  if (!force && SETBANK != null && Number.isInteger(SETI) && SETI >= 0 && !D) {
-    const bank = BANKS.find(b => b.id === SETBANK);
-    if (bank && Array.isArray(bank.q) && Array.isArray(bank.sets) && Array.isArray(bank.sets[SETI])) {
-      D = bank.sets[SETI]
-        .map(ix => bank.q[ix])
-        .filter(q => q && !isQuestionDeleted(q) && normalSessionEligible(q))
-        .map((q, j) => {
-          ensureQuestionUid(q);
-          applyQuestionOverride(q);
-          return { n: j + 1, ...q };
-        });
-      invalidateQuestionCaches();
-      defaultBankLoading = false;
-      refreshHomeIfIdle('Question bank restored from saved banks.');
-      return;
-    }
-  }
-
-  if (!force && hasFullBank && D) {
-    defaultBankLoading = false;
-    refreshHomeIfIdle('Question bank is ready.');
-    return;
-  }
-  if (!D && !loadMode) refreshHomeIfIdle();
-  const fetchSeq = ++defaultBankFetchSeq;
-  fetch('./question_bank.json').then(response => {
-    if (!response.ok) throw new Error(`Question bank request failed (${response.status}).`);
-    return response.json();
-  }).then(data => {
-    if (!force && (fetchSeq !== defaultBankFetchSeq || restoredFromBackup)) return;
-    const bank = importBank(data, 'Question bank', true);
-    if (!D && !loadMode) loadSet(bank.id, 0);
-    else {
-      if (SETBANK == null) { SETBANK = bank.id; SETI = -1; }
-      save();
-      refreshHomeIfIdle('Question bank loaded (' + bank.q.length + ' Qs).');
-    }
-  }).catch(error => {
-    if (!force && (fetchSeq !== defaultBankFetchSeq || restoredFromBackup)) return;
-    console.error('Default question bank failed to load:', error);
-    defaultBankLoadError = `Could not load the default question bank: ${error.message}`;
-    refreshHomeIfIdle();
-  }).then(() => {
-    defaultBankLoading = false;
-    if (!D && fetchSeq === defaultBankFetchSeq && !restoredFromBackup) refreshHomeIfIdle();
-  });
-}
-
-function forceReloadBank() {
-  if (!confirm('Reload the full default question bank (1,727 questions with calculations and code traces)? Your attempt history, flashcards, and spaced repetition data will be preserved.')) return;
-  loadDefaultBank(true);
-}
-
-function loadSet(bankId, k, startFresh = false) {
-  const bank = BANKS.find(b => b.id === bankId);
-  if (!bank || !bank.sets[k]) return;
-  if (D && Object.keys(R).length) { A.push(compact()); S = A.length + 1; }
-  else S = A.length + 1;
-  SETBANK = bankId; SETI = k;
-  D = bank.sets[k]
-    .map(ix => bank.q[ix])
-    .filter(q => q && !isQuestionDeleted(q) && normalSessionEligible(q))
-    .map((q, j) => {
-      ensureQuestionUid(q);
-      applyQuestionOverride(q);
-      return { n: j + 1, ...q };
-    });
-  R = {}; W = {}; Q = []; QRESULTS = []; P = 0; loadMode = 0; impMode = 0;
-  syncFlashcardSourceLinks();
-  invalidateQuestionCaches();
-  const saved = save();
-  if (startFresh) start(D.map(q => q.n));
-  else home();
-  return saved;
-}
-
-function isArchivedSetComplete(attempt) {
-  if (typeof attempt.completed === 'boolean') return attempt.completed;
-  const answered = Object.values(attempt.subj || {}).reduce((total, values) =>
-    total + (values[0] || 0) + (values[1] || 0) + (values[2] || 0), 0);
-  return answered >= (attempt.total || Infinity);
-}
-
-function compact() {
-  const subj = {};
-  (D || []).forEach(q => {
-    const k = cl(q.s), v = subj[k] || (subj[k] = [0, 0, 0, 0]);
-    v[3]++;
-    const r = R[q.n];
-    if (r === 'c') v[0]++;
-    else if (r === 'w') v[1]++;
-    else if (r === 's') v[2]++;
-  });
-  return {
-    id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-    t: Date.now(),
-    doneAt: Date.now(),
-    no: S,
-    date: localDateKey(),
-    total: D.length,
-    completed: D.length > 0 && D.every(q => !!R[q.n]),
-    subj,
-    ...(SETBANK !== null && SETI >= 0 ? { bankId: SETBANK, bi: SETI } : {}),
-    errs: D.filter(q => R[q.n] === 'w' || R[q.n] === 's').map(q => ({
-      n: q.n, id: q.id, _sid: q._sid, uid: questionUid(q), u: q.u, s: q.s, q: q.q, code: q.code, o: q.o, a: q.a, e: q.e,
-      p: W[q.n] ?? -1, ch: W[q.n] ?? -1, r: R[q.n], fx: 0, quick: effQuick(q), level: effLevel(q), _orig: q._orig
-    }))
-  };
-}
-
-function retake() {
-  if (!Object.keys(R).length) return;
-  if (confirm('Archive this attempt and restart fresh?')) {
-    A.push(compact());
-    S = A.length + 1;
-    R = {}; W = {}; Q = []; QRESULTS = []; P = 0;
-    save(); home();
-  }
-}
-
-function start(q, opts = {}) {
-  REV = null; RA.clear(); sessionLeechCount = 0;
-  recallFirst = true;
-  SESSION_KIND = opts.kind || 'practice';
-  variantRefreshDone = 0;
-  variantRefreshSkipped = 0;
-  variantRefreshSessionCount = 0;
-  variantRefreshTouched = new Set();
-  Q = MK ? q : groupQuestionBlocks(q); P = 0;
-  QRESULTS = Array(Q.length).fill(null);
-  sessionHistory = [];
-  save(); show();
-}
-
-function bankCard() {
-  if (!BANKS.length) return '';
-  return BANKS.map(bank => {
-    const done = new Set(A.filter(a => a.bankId === bank.id && isArchivedSetComplete(a)).map(a => a.bi));
-    if (D && SETBANK === bank.id && SETI >= 0 && D.every(q => !!R[q.n])) done.add(SETI);
-    return `
-      <div class="item">
-        <b>📚 ${esc(bank.name)}</b> <span class="mu">· ${bank.q.length} Q · ${bank.sets.length} parts</span>
-        <div class="row" style="margin-top:6px">
-          <select id="bks${bank.id}">
-            ${bank.sets.map((s, k) => `<option value="${k}" ${k === SETI && bank.id === SETBANK ? 'selected' : ''}>Part ${k + 1} (${s.length} Q)${done.has(k) ? ' ✓' : ''}</option>`).join('')}
-          </select>
-          <button class="p sm" onclick="loadSet(${bank.id}, +$('#bks${bank.id}').value)">Load Part</button>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-function revCard() {
-  return '';
-}
-
-// Backup & Persistence
-// Backups are full-state recovery artifacts; study-report exports below must not mutate study history.
-function saveFile(name, text, mime) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: mime || 'text/plain' }));
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-}
-
-function backup() {
-  lastBackup = Date.now();
-  save();
-  const state = AppState.get();
-  const activeMock = storeGetJson('bitmcq_mock_state', null);
-  const envelope = {
-    format: 'it-mcq-trainer-backup',
-    schemaVersion: 1,
-    exportedAt: new Date().toISOString(),
-    appState: state,
-    ...(activeMock && activeMock.MK ? { activeMock } : {})
-  };
-  saveFile('bitmcq-progress-backup.json', JSON.stringify(envelope, null, 2), 'application/json');
-  home();
-}
-
-function restore(f) {
-  if (!f || !confirm('Restore this backup on this device? Your current attempt history and question audit log will be merged; the backup deck and progress will be applied.')) return;
-  const r = new FileReader();
-  r.onload = async () => {
-    try {
-      const parsed = JSON.parse(r.result);
-      const x = (parsed && parsed.format === 'it-mcq-trainer-backup' && parsed.appState && typeof parsed.appState === 'object')
-        ? parsed.appState
-        : parsed;
-      if (!x || typeof x !== 'object' || !('D' in x || 'BANKS' in x || 'A' in x || 'R' in x || 'V' in x || 'CARDS' in x)) {
-        throw new Error('Invalid backup file.');
-      }
-      const local = AppState.get();
-      const localA = (local.A || []).slice();
-      if (local.D && local.D.length && Object.keys(local.R || {}).length) {
-        localA.push(compact());
-      }
-      const seenA = new Set();
-      const mergedA = [];
-      [...(Array.isArray(x.A) ? x.A : []), ...localA].forEach(a => {
-        if (!a || typeof a !== 'object') return;
-        const k = a.id || `${a.t || 0}|${a.no || 0}|${a.total || 0}`;
-        if (seenA.has(k)) return;
-        seenA.add(k);
-        mergedA.push(a);
-      });
-      mergedA.sort((a, b) => (a.t || 0) - (b.t || 0));
-      const nextState = {
-        ...local,
-        ...x,
-        D: 'D' in x ? x.D : null,
-        A: mergedA,
-        S: Math.max(Number(x.S) || 1, mergedA.length + 1),
-        QAUDIT: mergeQAudit(local.QAUDIT, x.QAUDIT)
-      };
-      const importedMock = parsed && parsed.activeMock && parsed.activeMock.MK && Array.isArray(parsed.activeMock.MOCK_D) && Array.isArray(parsed.activeMock.Q)
-        ? parsed.activeMock
-        : null;
-      if (importedMock) {
-        const wm = nextState.WEEKLY_MOCK || {};
-        const alreadyCompleted = wm.lastCompletedWeek && importedMock.MK.weekKey === wm.lastCompletedWeek && (wm.lastCompletedAt || 0) >= (importedMock.MK.start || 0);
-        const localMock = storeGetJson('bitmcq_mock_state', null);
-        const localStart = (localMock && localMock.MK && localMock.MK.start) || 0;
-        const importedStart = importedMock.MK.start || 0;
-        if (!alreadyCompleted && (!localMock || !localMock.MK || importedStart >= localStart)) {
-          storeSet('bitmcq_mock_state', importedMock);
-        }
-      }
-      restoredFromBackup = true;
-      defaultBankFetchSeq++;
-      loadMode = 0;
-      AppState.apply(nextState);
-      const flushed = await AppStorage.flush();
-      if (flushed) {
-        showToast('Backup restored and saved to IndexedDB.', 'success');
-      } else {
-        showToast('Backup restored in memory, but IndexedDB save failed.', 'warn');
-      }
-    } catch (e) {
-      console.error('Backup merge failed:', e);
-      alert(`Could not merge backup: ${e.message}`);
-    }
-  };
-  r.readAsText(f);
-}
-
-function openExportModal() {
-  const old = document.getElementById('export-modal-overlay');
-  if (old) old.remove();
-  const overlay = document.createElement('div');
-  overlay.id = 'export-modal-overlay';
-  overlay.className = 'q-editor-overlay';
-  overlay.tabIndex = -1;
-  overlay.onclick = e => { if (e.target === overlay) closeExportModal(); };
-  overlay.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeExportModal(); } });
-  overlay.innerHTML = `
-    <div class="q-editor-card" role="dialog" aria-modal="true" aria-label="Export Study Pack and Errors" onclick="event.stopPropagation()">
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
-        <b style="font-size:16px">📥 Export Error Log &amp; Study Pack</b>
-        <button class="sm" onclick="closeExportModal()">✕ Close</button>
-      </div>
-      <div class="card" style="margin:0;padding:16px">
-        ${exportUI()}
-      </div>
-      <div class="row" style="margin-top:14px;justify-content:flex-end">
-        <button class="sm p" onclick="closeExportModal()">Done</button>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(overlay);
-  setTimeout(() => overlay.focus(), 20);
-}
-
-function closeExportModal() {
-  const overlay = document.getElementById('export-modal-overlay');
-  if (overlay) overlay.remove();
-}
-
-function exportUI() {
-  return `
-    <div class="row" style="flex-wrap:wrap;gap:8px">
-      <select id="xs" style="flex:1;min-width:200px">
-        <option value="all">All Categories: Mistakes + Skipped + Unsure/Guessed</option>
-        <option value="study">Study Pack: Errors + Weak Syllabus Concepts</option>
-        <option value="rescue">Error Rescue (Active Concept Gaps)</option>
-        <option value="w">Mistakes Only</option>
-        <option value="s">Skipped Only</option>
-        <option value="ug">Unsure & Guessed (Confidence 1 & 2)</option>
-        <option value="wsk">Mistakes + skipped</option>
-        <option value="weak">Weak Topics (across subjects)</option>
-        <option value="unseen">Unseen Questions (Never Attempted)</option>
-      </select>
-      <select id="xr">
-        <option value="since">Since last export for this category</option>
-        <option value="7">Last 7 days</option>
-        <option value="30">Last 30 days</option>
-        <option value="all">All history</option>
-      </select>
-      <select id="xf"><option value="md">Markdown (.md)</option><option value="txt">Plain Text (.txt)</option></select>
-      <button class="p sm" onclick="exportLog(0)">⬇ Download</button>
-      <button class="sm" onclick="exportLog(1)">📋 Copy</button>
-    </div>
-    <div class="mu sm" style="margin-top:6px;line-height:1.4">Default is All Categories: includes mistakes, skipped, and unsure/guessed questions—most useful for quick review. Study Pack adds weak syllabus concepts. Checkpoints are kept locally on this device.</div>
-    <div id="xm" class="mu" style="margin-top:6px"></div>
-  `;
-}
-
-// Build error-log or weak-topic reports from attempt history; export checkpoints are device-local metadata.
-function exportLog(copy) {
-  const root = document.getElementById('export-modal-overlay') || document;
-  const scope = (root.querySelector('#xs') || {}).value || 'all';
-  const rangeMode = (root.querySelector('#xr') || {}).value || ('since');
-  const isMd = ((root.querySelector('#xf') || {}).value || 'md') === 'md';
-  const m = root.querySelector('#xm') || $('#xm');
-  const todayStr = localDateKey();
-  const ckptKey = scope === 'study' ? 'bitmcq_export_ckpt_v3_study' : 'bitmcq_export_ckpt_v2_' + scope;
-  const coverage = (scope === 'study' || scope === 'weak') ? calculateUnitCoverage() : null;
-  let checkpoint = storeGetJson(ckptKey, null);
-  if (!checkpoint || typeof checkpoint !== 'object') checkpoint = { lastAt: 0, lastTs: 0 };
-
-  let cutoff = 0;
-  let rangeLabel = scope === 'unseen'
-    ? 'All unseen questions in active practice scope'
-    : scope === 'rescue'
-      ? 'Active Error Rescue queue (excluding today\'s resolved/attempted)'
-      : 'All history';
-  if (scope !== 'unseen' && scope !== 'rescue') {
-    if (rangeMode === 'since') {
-      cutoff = Math.max(Number(checkpoint.lastTs) || 0, Number(checkpoint.lastAt) || 0);
-      rangeLabel = cutoff ? `Since last ${scope === 'weak' ? 'weak-topics' : 'export'} on ${new Date(cutoff).toLocaleString()}` : 'All history (no prior export for this category)';
-    } else if (rangeMode === '7' || rangeMode === '30') {
-      cutoff = Date.now() - parseInt(rangeMode, 10) * 864e5;
-      rangeLabel = `Last ${rangeMode} days`;
-    }
-  }
-
-  let text = (scope === 'study'
-    ? `# Study Pack - ${todayStr}`
-    : scope === 'weak'
-      ? `# Weak Topics - ${todayStr}`
-      : scope === 'rescue'
-        ? `# Error Rescue Queue - ${todayStr}`
-        : scope === 'unseen'
-          ? `# Unseen Questions - ${todayStr}`
-          : `# Recall Error Log - ${todayStr}`) +
-    `\nRange: ${rangeLabel}\n\n`;
-  const results = [];
-  const latestRecordByIdentity = new Map();
-  (L || []).forEach(rec => {
-    if (!rec) return;
-    const q = findQuestionByRecord(rec);
-    const identity = q ? questionUid(q) : recordIdentity(rec);
-    if (!identity) return;
-    const previous = latestRecordByIdentity.get(identity);
-    if (!previous || recordTs(rec) >= recordTs(previous)) latestRecordByIdentity.set(identity, rec);
-  });
-
-  function inRange(ts){
-    if (!cutoff) return true;
-    return (Number(ts) || 0) > cutoff;
-  }
-
-  function recordTs(rec){
-    if (!rec) return 0;
-    return Number(rec.t) || Number(rec.ts) || Number(rec.at) || 0;
-  }
-
-  function addResult(q, type, src, cf, identity, rec, ts) {
-    if (!q) return;
-    const id = identity || questionUid(q) || qk(q);
-    if (!id) return;
-    results.push({ q, type, src, cf, identity: id, rec: rec || null, ts: Number(ts) || recordTs(rec) });
-  }
-
-  (D || []).forEach(q => {
-    const id = questionUid(q) || qk(q);
-    const rec = latestRecordByIdentity.get(id) || null;
-    
-    // Check if the latest log record for this question is in range
-    // Use current time if no log record exists (brand new attempt)
-    const ts = rec ? recordTs(rec) : Date.now();
-    if (!inRange(ts)) return;
-    
-    if (R[q.n] === 'w') addResult(q, 'w', 'current', rec && rec.cf, id, rec, ts);
-    if (R[q.n] === 's') addResult(q, 's', 'current', rec && rec.cf, id, rec, ts);
-  });
-
-  (A || []).forEach((attempt, ai) => {
-    if (!attempt) return;
-    const ts = recordTs(attempt);
-    if (!inRange(ts)) return;
-    (attempt.errs || []).forEach((rec, qi) => {
-      if (!rec) return;
-      const q = findQuestionByRecord(rec) || rec;
-      const id = questionUid(q) || recordIdentity(rec) || qk(q) || `archive:${ai}:${qi}`;
-      const status = rec.r || (rec.skipped || rec.ch < 0 ? 's' : 'w');
-      addResult(q, status === 's' ? 's' : 'w', 'archive', rec.cf != null ? rec.cf : null, id, rec, ts);
-    });
-  });
-
-  (L || []).forEach(rec => {
-    try {
-      const ts = recordTs(rec);
-      if (!inRange(ts)) return;
-      const q = findQuestionByRecord(rec);
-      if (!q) return;
-      const id = questionUid(q) || recordIdentity(rec) || qk(q);
-      const isSkipKnown = rec.ch === -2 || rec.skipKnown === true;
-      const isSkip = !isSkipKnown && (rec.ch === -1 || rec.skipped === true || (Number.isInteger(rec.ch) && rec.ch < 0));
-      if (isSkip) {
-        addResult(q, 's', 'log', rec.cf, id, rec, ts);
-      } else if (!isSkipKnown && rec.ok === false) {
-        addResult(q, 'w', 'log', rec.cf, id, rec, ts);
-      }
-      if (!isSkip && !isSkipKnown && (rec.cf === 1 || rec.cf === 2)) addResult(q, 'ug', 'log', rec.cf, id, rec, ts);
-    } catch(e){}
-  });
-
-  // Deduplicate questions across all three sources (current session, archive, log)
-  // Priority: Mistakes > Unsure/Guessed > Skipped (show worst outcome)
-  // Within same priority, newest record wins
-  // This prevents a question from appearing in multiple sections
-  const statusPriority = { 'w': 3, 'ug': 2, 's': 1 };
-  const worstByIdentity = new Map();
-  
-  results.forEach(r => {
-    const existing = worstByIdentity.get(r.identity);
-    if (!existing) {
-      worstByIdentity.set(r.identity, r);
-    } else {
-      const currPriority = statusPriority[r.type] || 0;
-      const existPriority = statusPriority[existing.type] || 0;
-      
-      // Replace if worse status, or same status but newer
-      if (currPriority > existPriority || 
-          (currPriority === existPriority && r.ts >= existing.ts)) {
-        worstByIdentity.set(r.identity, r);
-      }
-    }
-  });
-  
-  const unique = [...worstByIdentity.values()].filter(r => {
-    const latest = latestRecordByIdentity.get(r.identity);
-    if (!latest) return true;
-    const latestTs = recordTs(latest);
-    const latestIsSkip = latest.ch === -1 || latest.skipped === true;
-    const latestIsResolved = latest.ok === true && latest.cf === 3 && !latestIsSkip && latest.ch !== -2 && !latest.skipKnown;
-    // Drop historical errors/skips once a newer confident correct answer resolves the question.
-    if (latestIsResolved && latestTs >= (r.ts || 0)) return false;
-    return true;
-  });
-
-  function questionStudyMetadata(q) {
-    const subjectName = canonSubj(q && q.s);
-    const subject = syllabusSubjectList().find(item => item.canonicalName === subjectName) || null;
-    const unitNumber = questionScopeUnit(q);
-    const unit = subject && unitNumber != null ? subject.units[unitNumber - 1] : null;
-    const topicId = String(q && q.topic_id || '').trim();
-    const topicMatch = topicId ? findSyllabusTopic(topicId) : null;
-    const topic = topicMatch && topicMatch.subject === subjectName && topicMatch.unit === unitNumber
-      ? topicMatch.topic
-      : null;
-    return {
-      subjectName,
-      subject,
-      unitNumber,
-      unit,
-      topic,
-      mapping: topic ? 'Exact syllabus topic mapping' : (topicId ? 'Topic mapping does not match this subject/unit' : 'No exact topic_id mapping')
-    };
-  }
-
-  function resolveExportQuestionPayload(q, rec) {
-    if (!q) return { stem: '', opts: [], ans: null, exp: '', qType: 'mcq', expectedAnswer: '' };
-    const vRec = V[qk(q)];
-    const variant = (vRec && vRec._variant) ? vRec._variant : q._variant;
-    const recTime = rec ? recordTs(rec) : 0;
-    const useVariant = !!(
-      variant && (
-        (rec && rec.variant === true) ||
-        (!rec && !(vRec && vRec._useOriginal != null ? vRec._useOriginal : q._useOriginal)) ||
-        (rec && rec.variant == null && !(vRec && vRec._useOriginal != null ? vRec._useOriginal : q._useOriginal) && (!variant.date || !recTime || recTime >= variant.date))
-      )
-    );
-    const source = useVariant ? variant : q;
-    const qType = (q.qType || q.type || source.qType || source.type || 'mcq').toString().toLowerCase();
-    if (qType === 'tf') {
-      return {
-        stem: source.q || q.q || '',
-        opts: (source.tfOptions || source.trueFalseOptions || ['True', 'False']).slice(),
-        ans: source.tfAnswer !== undefined ? source.tfAnswer : source.a,
-        exp: source.e || q.e || '',
-        qType: 'tf',
-        expectedAnswer: source.expectedAnswer || source.answerText || ''
-      };
-    }
-    if (qType === 'fr' || qType === 'free' || qType === 'free_response' || qType === 'written') {
-      return {
-        stem: source.q || q.q || '',
-        opts: [],
-        ans: null,
-        exp: source.e || q.e || '',
-        qType: 'fr',
-        expectedAnswer: source.expectedAnswer || source.answerText || source.ans || source.answer || ''
-      };
-    }
-    return {
-      stem: source.q || q.q || '',
-      opts: Array.isArray(source.o) ? source.o : (Array.isArray(q.o) ? q.o : []),
-      ans: source.a != null ? source.a : q.a,
-      exp: source.e || q.e || '',
-      qType: 'mcq',
-      expectedAnswer: source.expectedAnswer || source.answerText || ''
-    };
-  }
-
-  function formatExportCorrectAnswer(payload) {
-    if (!payload) return 'Unavailable';
-    if (payload.qType === 'fr') return payload.expectedAnswer || 'Unavailable';
-    if (Array.isArray(payload.opts) && payload.ans != null && payload.opts[payload.ans] != null) {
-      return `${'ABCD'[payload.ans] || (payload.ans + 1)}) ${payload.opts[payload.ans]}`;
-    }
-    return payload.expectedAnswer || 'Unavailable';
-  }
-
-  // Filter weak concepts: must have attempted 2+ questions with <70% accuracy
-  // This excludes unpracticed topics and topics already mastered
-  const weakConcepts = scope === 'study' && coverage && coverage.topics
-    ? [...coverage.topics.values()].filter(topic => {
-      // Skip explicitly marked topics
-      if (topic.skip || topic.solid) return false;
-      
-      // Must have questions available
-      const subject = coverage.subjects[topic.subject];
-      const unit = subject && subject.units[topic.unit];
-      const hasQuestions = topic.bankCount > 0 || (unit && unit.bankCount > 0);
-      if (!hasQuestions) return false;
-      
-      // Must have attempted at least 2 questions
-      if (topic.attemptCount < 2) return false;
-      
-      // Must have accuracy below 70%
-      const accuracy = topic.knownCount / topic.attemptCount;
-      if (accuracy >= 0.70) return false;
-      
-      return true;
-    })
-    : [];
-  const tierRank = subject => subjectTier(subject) === 'A' ? 0 : subjectTier(subject) === 'B' ? 1 : 2;
-  weakConcepts.sort((a, b) =>
-    Number(b.recentConf3Miss) - Number(a.recentConf3Miss) ||
-    tierRank(a.subject) - tierRank(b.subject) ||
-    a.level - b.level ||
-    b.importance - a.importance ||
-    b.weight - a.weight ||
-    a.subject.localeCompare(b.subject) ||
-    a.unit - b.unit
-  );
-
-  const unseenQuestions = scope === 'unseen'
-    ? bankQuestionPool().filter(q => practiceQueueEligible(q) && !isIndependentSubject(q.s) && !hasPracticeAttempt(q, latestPracticeRecordMap()))
-    : [];
-  const rescueItems = scope === 'rescue'
-    ? getConceptGapsList(Infinity)
-    : [];
-
-  if (scope === 'rescue') {
-    text += `## Active Concept Gaps (${rescueItems.length})\n\n`;
-    if (!rescueItems.length) {
-      text += 'No active Error Rescue concepts are available right now.\n\n';
-    } else {
-      rescueItems.forEach((item, idx) => {
-        const q = item.q;
-        const v = item.v || {};
-        const meta = questionStudyMetadata(q);
-        const payload = resolveExportQuestionPayload(q, null);
-        const questionLevel = effLevel(q);
-        const answer = formatExportCorrectAnswer(payload);
-        const topicMetadata = meta.topic
-          ? `Topic: ${meta.topic.name} · Topic level: L${meta.topic.level} · Importance: ${meta.topic.importance}/10 · Type: ${meta.topic.type}\n`
-          : `Topic: Not mapped exactly · ${meta.mapping}\n`;
-        const optionsText = Array.isArray(payload.opts) && payload.opts.length
-          ? payload.opts.map((opt, oi) => `${'ABCD'[oi] || (oi + 1)}) ${opt}`).join('\n') + '\n'
-          : '';
-        const hist = Array.isArray(v.history) ? v.history : [];
-        const last = hist.length ? hist[hist.length - 1] : null;
-        const lastLine = last
-          ? `Last attempt: ${last.ok ? 'Correct' : 'Incorrect'} · Confidence: ${last.cf == null ? 'Unavailable' : `${last.cf}/3`}${last.t ? ` · ${new Date(last.t).toLocaleString()}` : ''}\n`
-          : '';
-        const lapses = v.lapses || 0;
-        const misses = v.missCount || 0;
-        text += `### ${q.n != null ? 'Q' + q.n : `Question ${idx + 1}`} — ${item.reason}\n` +
-          `Subject: ${meta.subjectName} · Tier ${item.tier}` +
-          ` · Unit: ${meta.unitNumber == null ? 'Unmapped' : `U${meta.unitNumber}${meta.unit && meta.unit.name ? ` · ${meta.unit.name}` : ''}`}` +
-          ` · Question level: L${questionLevel} · Priority score: ${item.score}` +
-          `${(lapses || misses) ? ` · Lapses: ${lapses} · Misses: ${misses}` : ''}\n` +
-          topicMetadata +
-          lastLine +
-          `${payload.stem}\n` +
-          optionsText +
-          `Correct answer: ${answer}\n` +
-          (payload.exp ? `Explanation: ${payload.exp}\n` : '') + '\n';
-      });
-    }
-  } else if (scope === 'unseen') {
-    text += `## Unseen Questions (${unseenQuestions.length})\n\n`;
-    if (!unseenQuestions.length) {
-      text += 'No unseen questions remain in the active practice scope.\n\n';
-    } else {
-      unseenQuestions.forEach((q, idx) => {
-        const meta = questionStudyMetadata(q);
-        const payload = resolveExportQuestionPayload(q, null);
-        const questionLevel = effLevel(q);
-        const answer = formatExportCorrectAnswer(payload);
-        const topicMetadata = meta.topic
-          ? `Topic: ${meta.topic.name} · Topic level: L${meta.topic.level} · Importance: ${meta.topic.importance}/10 · Type: ${meta.topic.type}\n`
-          : `Topic: Not mapped exactly · ${meta.mapping}\n`;
-        const optionsText = Array.isArray(payload.opts) && payload.opts.length
-          ? payload.opts.map((opt, oi) => `${'ABCD'[oi] || (oi + 1)}) ${opt}`).join('\n') + '\n'
-          : '';
-        text += `### ${q.n != null ? 'Q' + q.n : `Question ${idx + 1}`}\n` +
-          `Subject: ${meta.subjectName} · Tier ${subjectTier(meta.subjectName)}` +
-          ` · Unit: ${meta.unitNumber == null ? 'Unmapped' : `U${meta.unitNumber}${meta.unit && meta.unit.name ? ` · ${meta.unit.name}` : ''}`}` +
-          ` · Question level: L${questionLevel}\n` +
-          topicMetadata +
-          `${payload.stem}\n` +
-          optionsText +
-          `Correct answer: ${answer}\n` +
-          (payload.exp ? `Explanation: ${payload.exp}\n` : '') + '\n';
-      });
-    }
-  } else if (scope === 'weak') {
-    const bySubj = {};
-    unique.forEach(r => {
-      const q = r.q;
-      const s = q && q.s ? q.s : 'General';
-      bySubj[s] = bySubj[s] || { w: 0, s: 0, ug: 0, list: [] };
-      bySubj[s][r.type === 'w' ? 'w' : (r.type === 's' ? 's' : 'ug')]++;
-      if (bySubj[s].list.length < 10) bySubj[s].list.push(r);
-    });
-    const order = Object.keys(bySubj).sort((a,b)=>(bySubj[b].w+bySubj[b].s+bySubj[b].ug)-(bySubj[a].w+bySubj[a].s+bySubj[a].ug));
-    order.forEach(s => {
-      const x = bySubj[s];
-      text += `## ${s} — Misses: ${x.w}, Skipped: ${x.s}, Unsure/Guessed: ${x.ug}\n\n`;
-      x.list.forEach(r => {
-        const q = r.q;
-        const payload = resolveExportQuestionPayload(q, r.rec || null);
-        const answer = formatExportCorrectAnswer(payload);
-        text += `- Q${q.n != null ? q.n : '?'}: ${String(payload.stem||'').replace(/\n/g,' ')} | Correct: ${answer}\n`;
-      });
-      text += '\n';
-    });
-  } else {
-    const wList = unique.filter(r => r.type === 'w');
-    const sList = unique.filter(r => r.type === 's');
-    const ugList = unique.filter(r => r.type === 'ug');
-
-    function renderEntry(r, showConfidence, showTimestamp) {
-      const q = r.q;
-      const meta = questionStudyMetadata(q);
-      const rec = r.rec || {};
-      const payload = resolveExportQuestionPayload(q, rec);
-      const answer = formatExportCorrectAnswer(payload);
-      const chosenIdx = Number.isInteger(rec.ch) ? rec.ch : (Number.isInteger(rec.p) ? rec.p : null);
-      const chosen = chosenIdx != null && chosenIdx >= 0 && Array.isArray(payload.opts) && payload.opts[chosenIdx] != null
-        ? `${'ABCD'[chosenIdx] || (chosenIdx + 1)}) ${payload.opts[chosenIdx]}`
-        : (chosenIdx === -2 || rec.skipKnown === true)
-          ? 'Skipped (marked known)'
-          : (chosenIdx === -1 || rec.skipped === true)
-            ? (payload.qType === 'fr' && rec.ok === false ? 'Free response (incorrect)' : (payload.qType === 'fr' && rec.ok === true ? 'Free response (correct)' : 'Don\'t know / Skipped'))
-            : 'Unavailable';
-      const questionLevel = Number.isInteger(rec.lvl) ? rec.lvl : (Number.isInteger(rec.level) ? rec.level : effLevel(q));
-      const target = Math.round(subjectTarget(meta.subjectName) * 100);
-      const topicMetadata = meta.topic
-        ? `Topic: ${meta.topic.name} · Topic level: L${meta.topic.level} · Importance: ${meta.topic.importance}/10 · Type: ${meta.topic.type}\n`
-        : `Topic: Not mapped exactly · ${meta.mapping}\n`;
-      const confidence = r.cf != null ? r.cf : (rec.cf != null ? rec.cf : null);
-      return `### ${q.n != null ? 'Q' + q.n : 'Question'} — ${r.type === 'w' ? 'Mistake' : r.type === 's' ? 'Skipped' : 'Unsure/guessed'}\n` +
-        `Subject: ${meta.subjectName} · Tier ${subjectTier(meta.subjectName)} · Target: ${target}%` +
-        `${meta.subject && meta.subject.importance != null ? ` · Subject importance: ${meta.subject.importance}/10` : ''}` +
-        `${meta.subject && meta.subject.exam_marks != null ? ` · Exam marks: ${meta.subject.exam_marks}` : ''}\n` +
-        `Unit: ${meta.unitNumber == null ? 'Unmapped' : `U${meta.unitNumber}${meta.unit && meta.unit.name ? ` · ${meta.unit.name}` : ''}`}` +
-        `${meta.unit && meta.unit.importance != null ? ` · Unit importance: ${meta.unit.importance}/10` : ''} · Question level: L${questionLevel}\n` +
-        topicMetadata +
-        `${payload.stem}\nYour answer: ${chosen}\nCorrect answer: ${answer}\n` +
-        (showConfidence ? `Confidence: ${confidence == null ? 'Unavailable' : `${confidence}/3`}\n` : '') +
-        (showTimestamp && r.ts ? `Recorded: ${new Date(r.ts).toLocaleString()}\n` : '') +
-        (payload.exp ? `Explanation: ${payload.exp}\n` : '') + '\n';
-    }
-
-    if (scope === 'study') {
-      text += `## How to prioritize\n\nWork through Tier A subjects before Tier B and C. Within each subject, revisit recent confident misses first, then lower syllabus levels (L0 first) and higher topic importance. A unit-level practice entry is not proof of topic mastery.\n\n`;
-    }
-
-    // Only study mode shows timestamps for diagnostic purposes
-    const includeTimestamp = (scope === 'study');
-
-    if (scope === 'study' || scope === 'all' || scope === 'wsk' || scope === 'w') {
-      text += `## Mistakes (${wList.length})\n\n`;
-      wList.forEach(r => { text += renderEntry(r, true, includeTimestamp); });
-    }
-    if (scope === 'study' || scope === 'all' || scope === 'wsk' || scope === 's') {
-      text += `## Skipped (${sList.length})\n\n`;
-      sList.forEach(r => { text += renderEntry(r, false, includeTimestamp); });
-    }
-    if (scope === 'study' || scope === 'all' || scope === 'ug') {
-      text += `## Unsure & Guessed (Confidence 1-2) (${ugList.length})\n\n`;
-      ugList.forEach(r => { text += renderEntry(r, true, includeTimestamp); });
-    }
-    if (scope === 'study') {
-      text += `## Weak Syllabus Concepts / Subtopics (${weakConcepts.length})\n\n` +
-        `Topics with < 70% accuracy from 2+ attempts. Unit-level questions are not evidence of topic mastery; an exact topic_id mapping is required.\n\n`;
-      if (!MIT_SYLLABUS) {
-        text += 'Structured syllabus data is unavailable, so this export could not calculate weak-concept status.\n\n';
-      } else if (!weakConcepts.length) {
-        text += 'No weak syllabus concepts were found. Either you haven\'t attempted enough questions yet (need 2+ per topic), or you\'re performing well (≥70% accuracy).\n\n';
-      } else {
-        const bySubject = new Map();
-        weakConcepts.forEach(topic => {
-          if (!bySubject.has(topic.subject)) bySubject.set(topic.subject, []);
-          bySubject.get(topic.subject).push(topic);
-        });
-        const subjectOrder = [...bySubject.keys()].sort((a, b) =>
-          tierRank(a) - tierRank(b) || a.localeCompare(b)
-        );
-        subjectOrder.forEach(subjectName => {
-          const subjectMeta = syllabusSubjectList().find(item => item.canonicalName === subjectName);
-          const items = bySubject.get(subjectName);
-          text += `### ${subjectName} — Tier ${subjectTier(subjectName)} · target ${Math.round(subjectTarget(subjectName) * 100)}%` +
-            `${subjectMeta && subjectMeta.exam_marks != null ? ` · ${subjectMeta.exam_marks} exam marks` : ''} (${items.length} weak concepts)\n\n`;
-          items.forEach(topic => {
-            const subjectCoverage = coverage.subjects[topic.subject];
-            const unit = subjectCoverage && subjectCoverage.units[topic.unit];
-            const subjectDefinition = syllabusSubjectList().find(item => item.canonicalName === topic.subject);
-            const unitDefinition = subjectDefinition && subjectDefinition.units[topic.unit - 1];
-            const status = topic.recentConf3Miss
-              ? 'Recent confident miss — revisit first'
-              : topic.attemptCount
-                ? 'Practiced, but not yet solid'
-                : 'Not yet practiced';
-            const mapping = topic.bankCount
-              ? `${topic.bankCount} topic-mapped MCQ(s)`
-              : unit && unit.bankCount
-                ? `No topic-mapped MCQs; unit-level pool has ${unit.bankCount} MCQ(s)`
-                : 'No mapped MCQs in this unit';
-            text += `#### ${topic.name}\n` +
-              `Unit: U${topic.unit}${unitDefinition && unitDefinition.name ? ` · ${unitDefinition.name}` : ''} · ${status}\n` +
-              `Priority: Tier ${subjectTier(topic.subject)}` +
-              `${subjectMeta && subjectMeta.importance != null ? ` · Subject importance ${subjectMeta.importance}/10` : ''}` +
-              `${unitDefinition && unitDefinition.importance != null ? ` · Unit importance ${unitDefinition.importance}/10` : ''}` +
-              ` · Level L${topic.level} · Importance ${topic.importance}/10` +
-              `${topic.weight ? ` · Guide weight ${topic.weight}%` : ''} · Type: ${topic.type}\n` +
-              `Evidence: ${topic.attemptCount} mapped question(s) practiced · ${topic.knownCount} confident correct · ${mapping}\n` +
-              (topic.confusableWith.length ? `Distinguish from: ${topic.confusableWith.join(' / ')}\n` : '') +
-              (topic.note ? `Study note: ${topic.note}\n` : '') + '\n';
-          });
-        });
-      }
-    }
-  }
-
-  const finishExport = () => {
-    const nowTs = Date.now();
-    try {
-      storeSet(ckptKey, { lastAt: nowTs, lastTs: nowTs, scope: scope, range: rangeMode, at: new Date().toISOString() });
-    } catch(e){}
-    if (m) {
-      const label = scope === 'study'
-        ? 'study pack'
-        : scope === 'weak'
-          ? 'weak topics'
-          : scope === 'rescue'
-            ? 'error rescue'
-            : scope === 'unseen'
-              ? 'unseen questions'
-              : 'error log';
-      const count = scope === 'unseen'
-        ? unseenQuestions.length
-        : scope === 'rescue'
-          ? rescueItems.length
-          : unique.length + weakConcepts.length;
-      m.textContent = `${copy ? 'Copied' : 'Downloaded'} ${label} · ${count} entr${count === 1 ? 'y' : 'ies'}${scope === 'study' ? ` (${unique.length} MCQs + ${weakConcepts.length} concepts)` : ''} · ${rangeLabel}.`;
-    }
-  };
-
-  if (!copy) {
-    const fname = scope === 'study'
-      ? `study-pack-${todayStr}.${isMd ? 'md' : 'txt'}`
-      : scope === 'weak'
-        ? `weak-topics-${todayStr}.${isMd ? 'md' : 'txt'}`
-        : scope === 'rescue'
-          ? `error-rescue-${todayStr}.${isMd ? 'md' : 'txt'}`
-          : scope === 'unseen'
-            ? `unseen-questions-${todayStr}.${isMd ? 'md' : 'txt'}`
-            : `recall-error-log-${todayStr}.${isMd ? 'md' : 'txt'}`;
-    saveFile(fname, text, isMd ? 'text/markdown' : 'text/plain');
-    finishExport();
-  } else if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(finishExport).catch(err => {
-      if (m) m.textContent = 'Copy failed: ' + (err.message || err);
-    });
-  } else if (m) {
-    m.textContent = 'Clipboard is unavailable in this browser. Use Download instead.';
-  }
-}
-
-let ARCHIVE_FILTER = 'all';
-
-function archiveQuestionById(id) {
-  const raw = String(id);
-  return bankQuestionPool().find(q =>
-    String(questionUid(q) || qk(q)) === raw
-  ) || findQuestionByRawKey(raw);
-}
-
-function excludedQuestionGroups() {
-  const bank = bankQuestionPool().filter(q => q && !isQuestionDeleted(q));
-  return {
-    tooHard: bank.filter(q => isQuestionTooHard(q)),
-    outOfScope: bank.filter(q => isQuestionOutOfScope(q)),
-    cold: bank.filter(q => isColdQuestion(q)),
-    quarantined: bank.filter(q => isQuestionQuarantined(q)),
-    l3: bank.filter(q => effLevel(q) >= 3)
-  };
-}
-
-function archiveQuestionsForFilter(filter) {
-  if (filter === 'all') return practiceScopeExcludedQuestions();
-  const groups = excludedQuestionGroups();
-  return groups[filter] || [];
-}
-
-function setArchiveFilter(filter) {
-  ARCHIVE_FILTER = filter;
-  refreshSettingsArchive();
-}
-
-function archiveQuestionBadges(q) {
-  const badges = [`<span class="chip" style="font-size:10px">L${effLevel(q)}</span>`];
-  if (isQuestionTooHard(q)) badges.push('<span class="chip c-no" style="font-size:10px">Too hard</span>');
-  if (isQuestionOutOfScope(q)) badges.push('<span class="chip c-sk" style="font-size:10px">Out of scope</span>');
-  if (isColdQuestion(q)) badges.push('<span class="chip" style="font-size:10px">Cold</span>');
-  if (isQuestionQuarantined(q)) badges.push('<span class="chip c-no" style="font-size:10px">Quarantined</span>');
-  return badges.join(' ');
-}
-
-function renderSettingsArchiveContentHTML() {
-  const groups = excludedQuestionGroups();
-  const all = practiceScopeExcludedQuestions();
-  const deletedItemsMap = (QDELETED_ITEMS && typeof QDELETED_ITEMS === 'object') ? QDELETED_ITEMS : {};
-  const deletedEntries = Object.values(deletedItemsMap)
-    .filter(item => item && typeof item === 'object')
-    .sort((a, b) => (Number(b.deletedAt) || 0) - (Number(a.deletedAt) || 0));
-  const deletedCount = Object.keys(QDELETED || {}).length;
-  const filters = [
-    ['all', 'All', all.length],
-    ['outOfScope', 'Out of scope', groups.outOfScope.length],
-    ['tooHard', 'Too hard', groups.tooHard.length],
-    ['cold', 'Cold', groups.cold.length],
-    ['quarantined', 'Quarantined', groups.quarantined.length],
-    ['l3', 'Level 3', groups.l3.length],
-    ['deleted', 'Deleted', deletedCount]
-  ];
-  if (ARCHIVE_FILTER === 'deleted') {
-    const shownDeleted = deletedEntries.slice(0, 200);
-    const legacyTombstones = Math.max(0, deletedCount - deletedEntries.length);
-    const deletedRows = shownDeleted.map(item => {
-      const ansIdx = Number.isInteger(item.a) ? item.a : -1;
-      const ansText = ansIdx >= 0 && Array.isArray(item.o) && item.o[ansIdx] != null
-        ? `${'ABCD'[ansIdx] || (ansIdx + 1)}) ${item.o[ansIdx]}`
-        : 'Unavailable';
-      const deletedWhen = item.deletedAt ? new Date(item.deletedAt).toLocaleString() : 'Unknown date';
-      return `
-        <div style="border:1px solid var(--bd);border-radius:10px;padding:10px;background:var(--card)">
-          <div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
-            <div class="mu sm"><b>${esc(item.s || 'Unknown subject')}</b>${item.u ? ` · ${esc(item.u)}` : ''} · <span class="chip" style="font-size:10px">L${Number.isInteger(item.level) ? item.level : 0}</span> <span class="chip c-no" style="font-size:10px">Deleted</span></div>
-            <span class="mu sm">${esc(deletedWhen)}</span>
-          </div>
-          <div style="margin-top:6px">${esc(item.q || '(no stem text)')}</div>
-          <div class="mu sm" style="margin-top:6px"><b>Correct:</b> ${esc(ansText)}</div>
-          ${item.e ? `<div class="mu sm" style="margin-top:4px">${esc(String(item.e).slice(0, 280))}${String(item.e).length > 280 ? '…' : ''}</div>` : ''}
-        </div>
-      `;
-    }).join('');
-    return `
-      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">
-        ${filters.map(([key, label, count]) =>
-          `<button class="sm ${ARCHIVE_FILTER === key ? 'p' : ''}" onclick="setArchiveFilter('${key}')">${label} (${count})</button>`
-        ).join('')}
-      </div>
-      <p class="mu sm" style="margin:10px 0 0">${deletedEntries.length} saved deleted question(s)${shownDeleted.length < deletedEntries.length ? ` · showing first ${shownDeleted.length}` : ''}. These never appear in practice, mocks, or drills.</p>
-      ${legacyTombstones ? `<p class="mu sm" style="margin:4px 0 0">${legacyTombstones} older tombstone(s) were deleted before snapshots were enabled and only store their ID.</p>` : ''}
-      ${deletedRows ? `<div style="margin-top:10px;display:grid;gap:8px">${deletedRows}</div>` : '<p class="mu sm">No saved deleted questions yet.</p>'}
-    `;
-  }
-  const questions = archiveQuestionsForFilter(ARCHIVE_FILTER);
-  const shown = questions.slice(0, 200);
-  const rows = shown.map(q => {
-    const id = String(questionUid(q) || qk(q));
-    const idJson = esc(JSON.stringify(id));
-    const resolved = resolveActiveQuestionSource(q);
-    const active = resolved.activeSource || q;
-    const stem = String(active.q || active.question || q.q || q.question || '')
-      .replace(/```[\s\S]*?```/g, ' [code] ')
-      .replace(/\s+/g, ' ')
-      .trim();
-    const preview = stem.length > 180 ? stem.slice(0, 180) + '…' : stem;
-    const actions = [`<button class="sm" onclick="startArchivedReview([${idJson}])">Review</button>`];
-    if (isQuestionTooHard(q)) actions.push(`<button class="sm" onclick="restoreArchivedQuestion(${idJson}, 'tooHard')">Unmark too hard</button>`);
-    if (isQuestionOutOfScope(q)) actions.push(`<button class="sm" onclick="restoreArchivedQuestion(${idJson}, 'outOfScope')">Restore to scope</button>`);
-    if (isColdQuestion(q)) actions.push(`<button class="sm" onclick="restoreArchivedQuestion(${idJson}, 'cold')">Restore cold</button>`);
-    if (isQuestionQuarantined(q)) actions.push(`<button class="sm" onclick="restoreArchivedQuestion(${idJson}, 'quarantined')">Clear quarantine</button>`);
-    return `
-      <div style="border:1px solid var(--bd);border-radius:10px;padding:10px;background:var(--card)">
-        <div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
-          <div class="mu sm"><b>${esc(q.s || '')}</b> · ${archiveQuestionBadges(q)}</div>
-          <div class="row" style="gap:5px;flex-wrap:wrap">${actions.join('')}</div>
-        </div>
-        <div style="margin-top:6px">${esc(preview || '(no stem text)')}</div>
-      </div>
-    `;
-  }).join('');
-
-  return `
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">
-      ${filters.map(([key, label, count]) =>
-        `<button class="sm ${ARCHIVE_FILTER === key ? 'p' : ''}" onclick="setArchiveFilter('${key}')">${label} (${count})</button>`
-      ).join('')}
-    </div>
-    <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap">
-      <span class="mu sm">${questions.length} question(s) in this view${shown.length < questions.length ? ` · showing first ${shown.length}` : ''}</span>
-      <button class="sm p" onclick="startArchivedFilterReview()" ${questions.length ? '' : 'disabled'}>Review filtered (${questions.length})</button>
-    </div>
-    ${rows ? `<div style="margin-top:10px;display:grid;gap:8px">${rows}</div>` : '<p class="mu sm">No questions in this view.</p>'}
-    ${deletedCount ? `<p class="mu sm">Deleted questions: ${deletedCount} — open the <b>Deleted</b> tab above to view saved snapshots.</p>` : ''}
-  `;
-}
-
-let SETTINGS_SEARCH_QUERY = '';
-let SETTINGS_SEARCH_SUBJECT = '';
-
-function settingsSearchMatches() {
-  const query = SETTINGS_SEARCH_QUERY.trim().toLowerCase();
-  const subj = SETTINGS_SEARCH_SUBJECT;
-  if (!query && !subj) return [];
-  const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
-  const pool = bankQuestionPool().filter(q => q && !isQuestionDeleted(q));
-  return pool.filter(q => {
-    if (subj && canonSubj(q.s) !== subj) return false;
-    if (!tokens.length) return true;
-    const numTag = q.n != null ? `q${q.n} ${q.n}` : '';
-    const idTag = q.id != null ? String(q.id) : '';
-    const resolved = resolveActiveQuestionSource(q);
-    const active = resolved.activeSource || q;
-    const activeStem = active.q || active.question || q.q || q.question || '';
-    const activeCode = active.code !== undefined ? active.code : q.code;
-    const activeOpts = resolved.origOpts && resolved.origOpts.length
-      ? resolved.origOpts
-      : (Array.isArray(active.o) ? active.o : (Array.isArray(q.o) ? q.o : []));
-    const activeExp = active.e || q.e || '';
-    const haystack = [
-      numTag,
-      idTag,
-      q.s || '',
-      q.u || '',
-      q.topic_id || '',
-      activeStem,
-      Array.isArray(activeCode) ? activeCode.join(' ') : (activeCode || ''),
-      activeOpts.join(' '),
-      activeExp
-    ].join(' ').toLowerCase();
-    return tokens.every(tok => haystack.includes(tok));
-  });
-}
-
-function renderSettingsBankSearchResultsHTML() {
-  const query = SETTINGS_SEARCH_QUERY.trim();
-  const subj = SETTINGS_SEARCH_SUBJECT;
-  if (!query && !subj) {
-    return '<p class="mu sm" style="margin:10px 0 0">Type keywords, subject, or <code>Q#</code> to search all questions in the bank.</p>';
-  }
-  const matches = settingsSearchMatches();
-  const shown = matches.slice(0, 50);
-  const rows = shown.map(q => {
-    const id = String(questionUid(q) || qk(q));
-    const idJson = esc(JSON.stringify(id));
-    const resolved = resolveActiveQuestionSource(q);
-    const active = resolved.activeSource || q;
-    const stem = String(active.q || active.question || q.q || q.question || '')
-      .replace(/```[\s\S]*?```/g, ' [code] ')
-      .replace(/\s+/g, ' ')
-      .trim();
-    const preview = stem.length > 180 ? stem.slice(0, 180) + '…' : stem;
-    const lvl = effLevel(q);
-    const tooHard = isQuestionTooHard(q);
-    const oos = isQuestionOutOfScope(q);
-    const cold = isColdQuestion(q);
-    const wellMade = effWellMade(q);
-    const variantChip = resolved.isShowingVariant
-      ? (active.sharpened
-        ? ' <span class="chip" style="font-size:10px;background:#fef3c7;color:#92400e;border-color:#fcd34d">🎯 Sharpened</span>'
-        : ' <span class="chip" style="font-size:10px;background:var(--ac-bg);color:var(--ac);border-color:var(--ac)">✨ Variant</span>')
-      : '';
-    return `
-      <div style="border:1px solid var(--bd);border-radius:10px;padding:10px;background:var(--card)">
-        <div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
-          <div class="mu sm"><b>${q.n != null ? `Q${q.n} · ` : ''}${esc(q.s || '')}</b> · ${archiveQuestionBadges(q)}${variantChip}${wellMade ? ' <span class="chip" style="font-size:10px;background:#fff7e6;color:#b45309;border-color:#f0b45a">⭐ Well made</span>' : ''}</div>
-          <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center">
-            <button class="sm" onclick="startArchivedReview([${idJson}])">Review</button>
-            <select class="sm" style="padding:2px 4px;font-size:11px" onchange="setSettingsQuestionLevel(${idJson}, this.value)" title="Difficulty level">
-              <option value="0" ${lvl === 0 ? 'selected' : ''}>L0</option>
-              <option value="1" ${lvl === 1 ? 'selected' : ''}>L1</option>
-              <option value="2" ${lvl === 2 ? 'selected' : ''}>L2</option>
-              <option value="3" ${lvl === 3 ? 'selected' : ''}>L3</option>
-            </select>
-            <button class="sm ${tooHard ? 'p' : ''}" onclick="toggleSettingsQuestionFlag(${idJson}, 'tooHard')">🧱 ${tooHard ? 'Too hard ✓' : 'Too hard'}</button>
-            <button class="sm ${oos ? 'p' : ''}" onclick="toggleSettingsQuestionFlag(${idJson}, 'outOfScope')">🚫 ${oos ? 'Out of scope ✓' : 'Out of scope'}</button>
-            <button class="sm ${cold ? 'p' : ''}" onclick="toggleSettingsQuestionFlag(${idJson}, 'cold')">🧊 ${cold ? 'Cold ✓' : 'Cold'}</button>
-            <button class="sm ${wellMade ? 'p' : ''}" onclick="toggleSettingsQuestionFlag(${idJson}, 'wellMade')">${wellMade ? '⭐ Well made' : '☆ Well made'}</button>
-            <button class="sm" onclick="openQuestionEditorByUid(${idJson})">✏️ Edit</button>
-            <button class="sm" style="color:var(--no);border-color:var(--no-bd)" onclick="deleteSettingsQuestion(${idJson})">🗑</button>
-          </div>
-        </div>
-        <div style="margin-top:6px">${esc(preview || '(no stem text)')}</div>
-      </div>
-    `;
-  }).join('');
-
-  return `
-    <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap">
-      <span class="mu sm">${matches.length} match(es)${shown.length < matches.length ? ` · showing first ${shown.length}` : ''}</span>
-      ${matches.length ? `<button class="sm p" onclick="startSettingsSearchReview()">Review matches (${Math.min(matches.length, 50)})</button>` : ''}
-    </div>
-    ${rows ? `<div style="margin-top:8px;display:grid;gap:8px">${rows}</div>` : '<p class="mu sm" style="margin-top:8px">No matching questions found.</p>'}
-  `;
-}
-
-function renderSettingsBankSearchHTML() {
-  const subjects = [...new Set(bankQuestionPool().filter(q => q && !isQuestionDeleted(q)).map(q => canonSubj(q.s)))].sort();
-  return `
-    <div class="card" style="margin-top:14px">
-      <h3 style="margin:0 0 6px">🔍 Search Whole Question Bank</h3>
-      <p class="mu sm" style="margin:0 0 10px">Find any question across all loaded banks by stem, option, code, subject, or Q# and mark/edit it directly.</p>
-      <div class="row" style="gap:8px;flex-wrap:wrap">
-        <input type="search" id="settings-bank-search-input" value="${esc(SETTINGS_SEARCH_QUERY)}" placeholder="Search stem, options, code, Q#..." style="flex:1;min-width:220px" oninput="updateSettingsBankSearch(this.value, null)">
-        <select id="settings-bank-search-subj" style="min-width:190px" onchange="updateSettingsBankSearch(null, this.value)">
-          <option value="">All subjects</option>
-          ${subjects.map(s => `<option value="${esc(s)}" ${SETTINGS_SEARCH_SUBJECT === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
-        </select>
-        ${(SETTINGS_SEARCH_QUERY || SETTINGS_SEARCH_SUBJECT) ? '<button type="button" class="sm" onclick="clearSettingsBankSearch()">Clear</button>' : ''}
-      </div>
-      <div id="settings-bank-search-results">${renderSettingsBankSearchResultsHTML()}</div>
-    </div>
-  `;
-}
-
-function refreshSettingsBankSearch() {
-  const el = document.getElementById('settings-bank-search-results');
-  if (el) el.innerHTML = renderSettingsBankSearchResultsHTML();
-}
-
-function updateSettingsBankSearch(query, subj) {
-  if (query !== null) SETTINGS_SEARCH_QUERY = query;
-  if (subj !== null) SETTINGS_SEARCH_SUBJECT = subj;
-  refreshSettingsBankSearch();
-}
-
-function clearSettingsBankSearch() {
-  SETTINGS_SEARCH_QUERY = '';
-  SETTINGS_SEARCH_SUBJECT = '';
-  const inp = document.getElementById('settings-bank-search-input');
-  const sel = document.getElementById('settings-bank-search-subj');
-  if (inp) inp.value = '';
-  if (sel) sel.value = '';
-  refreshSettingsBankSearch();
-}
-
-function startSettingsSearchReview() {
-  const ids = settingsSearchMatches().slice(0, 50).map(q => questionUid(q) || qk(q));
-  startArchivedReview(ids);
-}
-
-function toggleSettingsQuestionFlag(id, flag) {
-  const q = archiveQuestionById(id);
-  if (!q) return;
-  if (flag === 'tooHard' || flag === 'outOfScope') {
-    const cur = flag === 'tooHard' ? isQuestionTooHard(q) : isQuestionOutOfScope(q);
-    const ov = qovEntryFor(q);
-    ov[flag] = !cur;
-    ov._t = Date.now();
-  } else if (flag === 'cold') {
-    setQuestionColdState(q, !isColdQuestion(q));
-  } else if (flag === 'wellMade') {
-    setQuestionWellMade(q, !effWellMade(q));
-  } else {
-    return;
-  }
-  save();
-  refreshSettingsBankSearch();
-  refreshSettingsArchive();
-}
-
-function setSettingsQuestionLevel(id, val) {
-  const q = archiveQuestionById(id);
-  if (!q) return;
-  const lvl = Math.max(0, Math.min(3, parseInt(val, 10) || 0));
-  const ov = qovEntryFor(q);
-  ov.l = lvl;
-  ov._t = Date.now();
-  q.l = lvl;
-  save();
-  refreshSettingsBankSearch();
-  refreshSettingsArchive();
-}
-
-function deleteSettingsQuestion(id) {
-  const q = archiveQuestionById(id);
-  if (!q) return;
-  deleteQuestionByQ(q);
-  refreshSettingsBankSearch();
-  refreshSettingsArchive();
-}
-
-function renderSettingsArchiveHTML() {
-  return `
-    <div class="card" style="margin-top:14px">
-      <h3 style="margin:0 0 6px">Practice Scope &amp; Excluded Questions</h3>
-      <p class="mu sm" style="margin:0 0 10px">Choose what automatic sessions may include. Mocks and explicit drills still use the full bank. Out-of-scope, cold, and quarantined questions stay out of normal practice unless reviewed here. Level 3 and too-hard tabs list all flagged items even when included.</p>
-      <div class="row" style="gap:12px;flex-wrap:wrap">
-        <label class="mu sm" style="display:flex;gap:5px;align-items:center;cursor:pointer">
-          <input type="checkbox" ${INCLUDE_L3 ? 'checked' : ''} onchange="setPracticeScopePref('l3', this.checked)"> Include L3 advanced
-        </label>
-        <label class="mu sm" style="display:flex;gap:5px;align-items:center;cursor:pointer">
-          <input type="checkbox" ${INCLUDE_TOO_HARD ? 'checked' : ''} onchange="setPracticeScopePref('tooHard', this.checked)"> Include too-hard
-        </label>
-        <button class="sm" onclick="exportQuestionAuditLog()" title="Export original, edited, sharpened, variant, and deleted MCQ snapshots">🧾 Export Audit Log (${Object.keys(QAUDIT || {}).length})</button>
-      </div>
-      <div id="settings-archive">${renderSettingsArchiveContentHTML()}</div>
-    </div>
-  `;
-}
-
-function refreshSettingsArchive() {
-  const el = document.getElementById('settings-archive');
-  if (el) el.innerHTML = renderSettingsArchiveContentHTML();
-}
-
-function startColdQuestionsSession() {
-  const coldQuestions = bankQuestionPool().filter(q => isColdQuestion(q) && !isQuestionDeleted(q));
-  if (!coldQuestions.length) {
-    showToast('No cold questions found.');
-    return;
-  }
-  clearDrillDeck();
-  DRILL_D = coldQuestions.map((q, index) => ({ ...q, n: DRILL_N_BASE + index }));
-  start(DRILL_D.map(q => q.n));
-}
-
-function startArchivedReview(ids) {
-  const questions = (Array.isArray(ids) ? ids : [ids])
-    .map(archiveQuestionById)
-    .filter(Boolean);
-  if (!questions.length) {
-    showToast('No questions are available in this view.');
-    return;
-  }
-  clearDrillDeck();
-  DRILL_D = questions.map((q, index) => ({ ...q, n: DRILL_N_BASE + index }));
-  start(DRILL_D.map(q => q.n));
-}
-
-function startArchivedFilterReview() {
-  startArchivedReview(archiveQuestionsForFilter(ARCHIVE_FILTER).map(q => questionUid(q) || qk(q)));
-}
-
-function restoreArchivedQuestion(id, flag) {
-  const q = archiveQuestionById(id);
-  if (!q) return;
-  let label = '';
-  if (flag === 'tooHard' || flag === 'outOfScope') {
-    const override = qovEntryFor(q);
-    override[flag] = false;
-    label = flag === 'tooHard' ? 'Too hard' : 'Out of scope';
-  } else if (flag === 'cold') {
-    setQuestionColdState(q, false);
-    label = 'Cold';
-  } else if (flag === 'quarantined') {
-    clearQuestionQuarantine(q);
-    label = 'Quarantine';
-  } else {
-    return;
-  }
-  save();
-  refreshSettingsArchive();
-  showToast(`${label} flag cleared.`);
-}
-
-// Settings
-function openSettings() {
-  const dailyCount = getDailyApiCount();
-  const storageStats = AppStorage.usageStats();
-  const conceptGapCount = getConceptGapsList(Infinity).length;
-  const allDue = getUniqueDueKeys();
-  const dueDone = dueDoneToday();
-  const hiddenDue = hiddenScopeDueCount();
-  const duePresets = [15, 30, 50].filter(n => n < allDue.length);
-  $('#app').innerHTML = `
-    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
-      <h1 style="margin:0">⚙ Settings</h1>
-      <button onclick="home()">← Dashboard</button>
-    </div>
-    <div class="card">
-      <label class="mu">Target Exam Date (used only to silently cap review intervals so all items are seen before exam)</label>
-      <input type="date" id="ed" value="${EXAM_DATE || ''}" style="margin-top:6px;width:100%">
-
-      <label class="mu" style="margin-top:16px;display:block">Gemini API Key</label>
-      <div class="row" style="margin-top:6px;gap:8px">
-        <input type="password" id="gk" value="${esc(GEM_KEY)}" placeholder="Paste AI Studio Key" style="flex:1">
-        <button type="button" class="sm" id="btn-test-conn" onclick="testGeminiConnection()">⚡ Test Connection</button>
-      </div>
-      <div id="test-conn-res" style="margin-top:6px;font-size:13px"></div>
-      <p class="mu sm" style="margin-top:4px">When set, questions you miss or hesitate on are automatically upgraded in the background into fresh variants with different numbers/variables.</p>
-
-      <div class="row" style="margin-top:16px;gap:12px;flex-wrap:wrap">
-        <div style="flex:1;min-width:200px">
-          <label class="mu sm">Primary Model (Default: gemini-3.8-flash)</label>
-          <input type="text" id="gm_gen" value="${esc(GEM_GEN_MODEL)}" placeholder="gemini-3.8-flash" style="margin-top:4px;width:100%">
-        </div>
-        <div style="flex:1;min-width:200px">
-          <label class="mu sm">Fallback Model (If primary quota exhausted/errors)</label>
-          <input type="text" id="gm_fb" value="${esc(GEM_FALLBACK_MODEL)}" placeholder="gemini-3.5-flash-lite" style="margin-top:4px;width:100%">
-        </div>
-      </div>
-
-      <div class="row" style="margin-top:12px;gap:12px;flex-wrap:wrap">
-        <div style="flex:1;min-width:200px">
-          <label class="mu sm">Blind Verifier Model</label>
-          <input type="text" id="gm_ver" value="${esc(GEM_VERIFY_MODEL)}" placeholder="gemini-3.8-flash" style="margin-top:4px;width:100%">
-        </div>
-        <div style="flex:1;min-width:200px">
-          <label class="mu sm">Target Readiness Goal (%)</label>
-          <input type="number" id="gm_target" value="${Number(storeGet('bitmcq_target_mark')) || 80}" min="50" max="100" style="margin-top:4px;width:100%">
-        </div>
-      </div>
-
-      <div class="row" style="margin-top:14px;justify-content:space-between;align-items:center">
-        <span class="mu sm">API calls today: <b>${dailyCount}</b></span>
-      </div>
-
-      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--bd)">
-        <label class="mu sm" style="display:block;margin-bottom:6px">IndexedDB Storage Usage</label>
-        <div class="row" style="gap:8px;align-items:center">
-          <div style="flex:1;height:8px;background:var(--bg);border:1px solid var(--bd);border-radius:99px;overflow:hidden">
-            <div id="idb-storage-bar" style="height:100%;width:1%;background:#10b981"></div>
-          </div>
-          <span id="idb-storage-summary" class="mu sm">${formatStorageChars(storageStats.totalChars)} chars (${storageStats.keyCount} keys)</span>
-        </div>
-        <p id="idb-storage-detail" class="mu sm" style="margin:6px 0 0">${storageStats.available ? 'Stored in browser IndexedDB (large quota, no 5 MB localStorage limit).' : 'IndexedDB unavailable — using temporary in-memory storage.'}</p>
-      </div>
-
-      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--bd)">
-        <label class="mu sm" style="display:block;margin-bottom:6px">Default Question Bank</label>
-        <div class="row" style="gap:8px;align-items:center">
-          <button type="button" class="sm" onclick="forceReloadBank()">🔄 Reload / Sync Bundled Bank (1,727 Qs with Calc & Code Traces)</button>
-          <span class="mu sm">${(BANKS || []).reduce((n, b) => n + (b.q ? b.q.length : 0), 0)} questions loaded</span>
-        </div>
-      </div>
-
-      <div style="margin-top:18px">
-        <label class="mu sm" style="display:block;margin-bottom:6px">Font Size Scaling</label>
-        <div class="row" style="gap:8px">
-          <button type="button" class="sm" onclick="setFontScale(0.9)">A- Small</button>
-          <button type="button" class="sm" onclick="setFontScale(1)">A Default</button>
-          <button type="button" class="sm" onclick="setFontScale(1.15)">A+ Large</button>
-        </div>
-      </div>
-
-      <label class="row" style="margin-top:18px;cursor:pointer;user-select:none">
-        <input type="checkbox" id="qm" ${QUIET_MODE ? 'checked' : ''}>
-        <span style="margin-left:8px"><b>Quiet Mode</b> — hides streaks, interest breaks, and unsolicited resource chips (focus only)</span>
-      </label>
-      <p class="row" style="margin-top:22px">
-        <button class="p" onclick="saveSettings()">Save Settings</button>
-        <button onclick="home()">Cancel</button>
-      </p>
-    </div>
-    <div class="card" style="margin-top:14px">
-      <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-        <div>
-          <h3 style="margin:0 0 4px">📅 All Due MCQs (${allDue.length})</h3>
-          <p class="mu sm" style="margin:0">${allDue.length ? `${allDue.length} MCQ${allDue.length === 1 ? '' : 's'} due in your active scope${dueDone ? ` · ${dueDone} done today` : ''}${hiddenDue ? ` · ${hiddenDue} hidden by L3/too-hard scope` : ''}. Dashboard stays capped at ${DUE_REVIEW_CAP}/day.` : `All caught up in your active scope${dueDone ? ` (${dueDone} done today)` : ''}${hiddenDue ? ` · ${hiddenDue} hidden by L3/too-hard scope` : ''}.`}</p>
-        </div>
-        ${allDue.length ? `
-          <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
-            ${duePresets.map(n => `<button type="button" class="sm" onclick="setSettingsDueCount(${n})">${n}</button>`).join('')}
-            <button type="button" class="sm" onclick="setSettingsDueCount(${allDue.length})">All (${allDue.length})</button>
-            <input type="number" id="settings-due-count" min="1" max="${allDue.length}" value="${allDue.length}" style="width:84px" aria-label="Number of due MCQs to review" onkeydown="if(event.key==='Enter'){event.preventDefault();startCustomDueReview();}">
-            <button type="button" class="p sm" onclick="startCustomDueReview()">▶ Start Due Review</button>
-          </div>
-        ` : `<button type="button" class="sm" disabled>0 Due</button>`}
-      </div>
-    </div>
-    <div class="card" style="margin-top:14px">
-      <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <div>
-          <h3 style="margin:0 0 4px">🚑 Error Rescue</h3>
-          <p class="mu sm" style="margin:0">${conceptGapCount ? `${conceptGapCount} active concept gap(s) from recent misses or leeches.` : 'No active concept gaps right now.'}</p>
-        </div>
-        <button type="button" class="p sm" onclick="startConceptGapsRescue()" ${conceptGapCount ? '' : 'disabled'}>
-          🚑 Start Error Rescue (${conceptGapCount})
-        </button>
-      </div>
-    </div>
-    ${renderSettingsBankSearchHTML()}
-    ${renderSettingsArchiveHTML()}
-  `;
-  if (navigator.storage && typeof navigator.storage.estimate === 'function') {
-    navigator.storage.estimate().then(async est => {
-      const bar = document.getElementById('idb-storage-bar');
-      const summary = document.getElementById('idb-storage-summary');
-      const detail = document.getElementById('idb-storage-detail');
-      if (!summary || !detail) return;
-      const used = Number(est && est.usage) || 0;
-      const quota = Number(est && est.quota) || 0;
-      const pct = quota > 0 ? Math.min(100, (used / quota) * 100) : 0;
-      let persisted = false;
-      try {
-        if (typeof navigator.storage.persisted === 'function') persisted = await navigator.storage.persisted();
-      } catch (e) {}
-      if (bar) {
-        bar.style.width = `${Math.max(1, pct).toFixed(1)}%`;
-        bar.style.background = pct > 85 ? '#ef4444' : pct > 70 ? '#f59e0b' : '#10b981';
-      }
-      summary.textContent = quota > 0
-        ? `${formatStorageBytes(used)} / ${formatStorageBytes(quota)} (${pct.toFixed(2)}%)`
-        : `${formatStorageChars(storageStats.totalChars)} chars`;
-      detail.textContent = `App state: ~${formatStorageChars(storageStats.mainStateChars)} chars · ${storageStats.keyCount} IndexedDB records${persisted ? ' · Persistent storage granted' : ''}.`;
-    }).catch(() => {});
-  }
-}
-
-async function testGeminiConnection() {
-  const key = ($('#gk')?.value || '').trim() || GEM_KEY;
-  const primaryModel = ($('#gm_gen')?.value || '').trim() || GEM_GEN_MODEL || 'gemini-3.8-flash';
-  const fallbackModel = ($('#gm_fb')?.value || '').trim() || GEM_FALLBACK_MODEL || 'gemini-2.0-flash-lite';
-  const verModel = ($('#gm_ver')?.value || '').trim() || GEM_VERIFY_MODEL || 'gemini-3.8-flash';
-  const resEl = $('#test-conn-res');
-  if (!resEl) return;
-  if (!key) {
-    resEl.innerHTML = '<span class="c-no">✗ Please paste an API key first.</span>';
-    return;
-  }
-  resEl.innerHTML = '<span class="mu">Testing models via zero-quota GET endpoint...</span>';
-
-  try {
-    const checkModel = async (m) => {
-      const clean = m.replace(/^models\//, '');
-      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(clean)}?key=${encodeURIComponent(key)}`);
-      const data = await resp.json();
-      if (!resp.ok) {
-        throw new Error(data.error?.message || `HTTP ${resp.status}`);
-      }
-      return data;
-    };
-
-    const primData = await checkModel(primaryModel);
-    let fbMsg = '';
-    try {
-      if (fallbackModel !== primaryModel) {
-        const fbData = await checkModel(fallbackModel);
-        fbMsg = ` & fallback <b>${esc(fbData.displayName || fallbackModel)}</b>`;
-      }
-    } catch (e) {
-      fbMsg = ` (fallback notice: ${esc(e.message)})`;
-    }
-
-    resEl.innerHTML = `<span class="c-ok">✓ Connected! Primary <b>${esc(primData.displayName || primaryModel)}</b>${fbMsg} verified ready. (0 tokens used)</span>`;
-  } catch (err) {
-    resEl.innerHTML = `<span class="c-no">✗ Connection failed: ${esc(err.message)}</span>`;
-  }
-}
-
-function saveSettings() {
-  EXAM_DATE = $('#ed').value;
-  GEM_KEY = $('#gk').value.trim();
-  GEM_GEN_MODEL = $('#gm_gen').value.trim() || 'gemini-3.8-flash';
-  GEM_FALLBACK_MODEL = $('#gm_fb').value.trim() || 'gemini-2.0-flash-lite';
-  GEM_VERIFY_MODEL = $('#gm_ver').value.trim() || 'gemini-3.8-flash';
-  GEM_MODEL = GEM_GEN_MODEL;
-  DAILY_API_LIMIT = 500;
-  QUIET_MODE = $('#qm') ? $('#qm').checked : false;
-  const targetMarkVal = parseInt($('#gm_target') ? $('#gm_target').value : '80', 10);
-  if (!isNaN(targetMarkVal) && targetMarkVal >= 50 && targetMarkVal <= 100) {
-    storeSet('bitmcq_target_mark', String(targetMarkVal));
-  }
-
-  storeSet('bitmcq_gem', GEM_KEY);
-  storeSet('bitmcq_gem_gen', GEM_GEN_MODEL);
-  storeSet('bitmcq_gem_fallback', GEM_FALLBACK_MODEL);
-  storeSet('bitmcq_gem_verify', GEM_VERIFY_MODEL);
-  storeSet('bitmcq_gem_model', GEM_VERIFY_MODEL);
-  storeSet('bitmcq_daily_limit', String(DAILY_API_LIMIT));
-  storeSet('bitmcq_quiet', String(QUIET_MODE));
-
-  save();
-  home();
-}
-
-// Initialization
-window.AppState = {
-  // Keep D in state snapshots; local saves omit it only when BANKS can rebuild it.
-  get: () => ({ D, R, W, Q, QRESULTS, P, S, A, L, V, BANKS, SETBANK, SETI, EXAM_DATE, lastBackup, lastFreshSetDay, gemVars, todayMins, QOV, QEDITS, QDELETED, QDELETED_ITEMS, QAUDIT, CARDS, CARD_TOMBSTONES, RESOURCE_MARKS, FIX_DAYS, GAP_DONE_TODAY: normalizeGapDoneToday(GAP_DONE_TODAY), DIAGNOSTIC_DONE, QUIET_MODE, PB_MOCK_SCORE, WEEKLY_MOCK: (WEEKLY_MOCK && typeof WEEKLY_MOCK === 'object') ? WEEKLY_MOCK : {}, COLD_QS: (COLD_QS && typeof COLD_QS === 'object') ? COLD_QS : {}, CODE_TRACE: normalizeCodeTrace(CODE_TRACE), schemaVer: SCHEMA_VER }),
-  apply: (s, opts = {}) => {
-    const wasQ = (typeof view !== 'undefined' && view === 'q');
-    const currentView = typeof view !== 'undefined' ? view : 'home';
-    const prevP = P;
-    const prevKey = (wasQ && Array.isArray(Q) && typeof P === 'number' && Q[P] != null) ? Q[P] : null;
-    // A silent state apply must not swap the set or session the user is currently answering.
-    if (opts && opts.silent && (currentView === 'q' || (typeof MK !== 'undefined' && MK))) {
-      s = Object.assign({}, s, { D, Q, QRESULTS, P, S, SETBANK, SETI, lastFreshSetDay });
-    }
-    D = s.D == null ? null : s.D;
-    R = s.R || {}; W = s.W || {}; Q = s.Q || []; QRESULTS = Array.isArray(s.QRESULTS) ? s.QRESULTS : []; P = s.P || 0;
-    S = s.S || 1; A = s.A || []; L = s.L || []; V = s.V || {};
-    lastFreshSetDay = Number.isInteger(s.lastFreshSetDay) ? s.lastFreshSetDay : null;
-    BANKS = Array.isArray(s.BANKS) ? s.BANKS : [];
-    SETBANK = typeof s.SETBANK === 'number' ? s.SETBANK : null;
-    SETI = typeof s.SETI === 'number' ? s.SETI : -1;
-    EXAM_DATE = s.EXAM_DATE || '';
-    lastBackup = s.lastBackup || 0;
-    gemVars = Array.isArray(s.gemVars) ? s.gemVars : [];
-    todayMins = typeof s.todayMins === 'number' ? s.todayMins : 15;
-    QOV = (s.QOV && typeof s.QOV === 'object') ? s.QOV : {};
-    QEDITS = (s.QEDITS && typeof s.QEDITS === 'object' && !Array.isArray(s.QEDITS)) ? s.QEDITS : {};
-    QDELETED = (s.QDELETED && typeof s.QDELETED === 'object' && !Array.isArray(s.QDELETED)) ? s.QDELETED : {};
-    QDELETED_ITEMS = (s.QDELETED_ITEMS && typeof s.QDELETED_ITEMS === 'object' && !Array.isArray(s.QDELETED_ITEMS)) ? s.QDELETED_ITEMS : {};
-    QAUDIT = normalizeQAudit(s.QAUDIT);
-    CARDS = Array.isArray(s.CARDS) ? s.CARDS : storeGetJson('bitmcq_cards', []);
-    CARD_TOMBSTONES = (s.CARD_TOMBSTONES && typeof s.CARD_TOMBSTONES === 'object' && !Array.isArray(s.CARD_TOMBSTONES)) ? s.CARD_TOMBSTONES : {};
-    pruneCardTombstones();
-    CARDS = filterCardsAgainstTombstones(CARDS);
-    RESOURCE_MARKS = (s.RESOURCE_MARKS && typeof s.RESOURCE_MARKS === 'object') ? s.RESOURCE_MARKS : storeGetJson('bitmcq_rmarks', {});
-    FIX_DAYS = (s.FIX_DAYS && typeof s.FIX_DAYS === 'object') ? s.FIX_DAYS : {};
-    GAP_DONE_TODAY = normalizeGapDoneToday(s.GAP_DONE_TODAY);
-    DIAGNOSTIC_DONE = !!s.DIAGNOSTIC_DONE;
-    QUIET_MODE = s.QUIET_MODE !== undefined ? !!s.QUIET_MODE : (storeGet('bitmcq_quiet') === 'true');
-    PB_MOCK_SCORE = typeof s.PB_MOCK_SCORE === 'number' ? s.PB_MOCK_SCORE : parseInt(storeGet('bitmcq_pb_mock') || '0', 10);
-    WEEKLY_MOCK = (s.WEEKLY_MOCK && typeof s.WEEKLY_MOCK === 'object') ? s.WEEKLY_MOCK : {};
-    COLD_QS = (s.COLD_QS && typeof s.COLD_QS === 'object') ? s.COLD_QS : {};
-    CODE_TRACE = normalizeCodeTrace(s.CODE_TRACE);
-    // Synchronize Leitner/FSRS V cold, pretty-cold, and mild-cold flags with the latest COLD_QS state (both UID and legacy numeric keys).
-    const coldKeys = new Set();
-    const prettyColdKeys = new Set();
-    const mildColdKeys = new Set();
-    Object.entries(COLD_QS).forEach(([keyStr, val]) => {
-      const isCold = (val === true || (val && typeof val === 'object' && val.cold !== false));
-      const isPrettyCold = !isCold && (val && typeof val === 'object' && val.prettyCold === true);
-      const isMildCold = !isCold && !isPrettyCold && (val && typeof val === 'object' && val.mildCold === true);
-      if (!isCold && !isPrettyCold && !isMildCold) return;
-      let qObj = null;
-      if (/^\d+$/.test(keyStr)) {
-        const num = Number(keyStr);
-        if (num < DRILL_N_BASE) qObj = byN(num);
-      } else if (typeof findQuestionByRawKey === 'function') {
-        qObj = findQuestionByRawKey(keyStr);
-      }
-      if (qObj) {
-        if (isCold) coldKeys.add(qk(qObj));
-        else if (isPrettyCold) prettyColdKeys.add(qk(qObj));
-        else mildColdKeys.add(qk(qObj));
-      }
-    });
-    Object.keys(V).forEach(k => {
-      if (V[k] && V[k]._coldSet && !coldKeys.has(k)) {
-        delete V[k]._coldSet;
-        delete V[k]._coldDays;
-      }
-      if (V[k] && V[k]._prettyColdSet && !prettyColdKeys.has(k)) {
-        delete V[k]._prettyColdSet;
-      }
-      if (V[k] && V[k]._mildColdSet && !mildColdKeys.has(k)) {
-        delete V[k]._mildColdSet;
-      }
-    });
-    coldKeys.forEach(k => {
-      if (!V[k]) V[k] = {};
-      V[k]._coldSet = true;
-    });
-    prettyColdKeys.forEach(k => {
-      if (!V[k]) V[k] = {};
-      V[k]._prettyColdSet = true;
-    });
-    mildColdKeys.forEach(k => {
-      if (!V[k]) V[k] = {};
-      V[k]._mildColdSet = true;
-    });
-    applyQuestionOverridesEverywhere();
-    rehydrateArchivedAttempts();
-    save();
-    if (opts && opts.silent) return;
-    if (wasQ) {
-      const nowKey = (Array.isArray(Q) && typeof P === 'number' && P >= 0 && Q[P] != null) ? Q[P] : null;
-      if (nowKey !== prevKey || P !== prevP) {
-        try { if (typeof show === 'function') show(); } catch (e) {}
-      }
-      return;
-    }
-    if (document.getElementById('ed')) return;
-    if (currentView === 'done') return;
-    if (currentView === 'cardmgr') {
-      if (typeof renderCardManagerView === 'function') {
-        try { renderCardManagerView(); return; } catch(e){}
-      }
-      if (typeof home === 'function') home(true);
-      return;
-    }
-    if (currentView === 'cards' || currentView === 'drill' || currentView === 'mistakes' || currentView === 'mock' || currentView === 'flash' || currentView === 'rev') {
-      if (typeof renderFlashcardView === 'function' && currentView === 'cards') {
-        try { renderFlashcardView(); return; } catch(e){}
-      }
-      if (typeof home === 'function') home(true);
-      return;
-    }
-    home(true);
-  },
-  save: save,
-  home: home,
-  genSets: genSets
-};
-
-
-function setFontScale(scale) {
-  document.documentElement.style.setProperty('--font-scale', String(scale));
-  storeSet('bitmcq_font_scale', String(scale));
-}
-
-function resumePendingSharpenJobs() {
-  if (!GEM_KEY) return;
-  try {
-    const pool = bankQuestionPool();
-    pool.forEach(q => {
-      const k = qk(q);
-      if (V[k] && V[k]._sharpenQueued && !effWellMade(q)) {
-        enqueueBackgroundQuestionAi('sharpen', q);
-      }
-    });
-  } catch (e) {}
-}
-
-async function bootApp() {
-  const appEl = $('#app');
-  if (appEl && !appEl.innerHTML.trim()) {
-    appEl.innerHTML = '<div class="card"><p class="mu">Loading local IndexedDB storage…</p></div>';
-  }
-  const idbOk = await AppStorage.init();
-  hydratePrefsFromStorage();
-  preloadBanksFromCache();
-  load();
-  home();
-  if (!idbOk) {
-    showToast('IndexedDB is unavailable in this browser context; progress is kept in memory only.', 'warn');
-  }
-  resumePendingSharpenJobs();
-  retryMitSyllabusLoad();
-  // Load the bundled default bank directly; startup does not depend on a remote state service.
-  loadDefaultBank();
-}
-bootApp();
-const mathJaxScript = document.createElement('script');
-mathJaxScript.src = 'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js';
-mathJaxScript.async = true;
-mathJaxScript.onload = () => typesetMath($('#app'));
-mathJaxScript.onerror = () => console.error('MathJax failed to load; math expressions will remain unformatted.');
-document.head.appendChild(mathJaxScript);
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
-  });
-}
-
-
-function fixMockOptionScrambleBug() {
-  const mockIndices = [];
-  (L || []).forEach((r, idx) => {
-    if (r.mock === 1) mockIndices.push(idx);
-  });
-
-  if (!mockIndices.length) {
-    alert('No mock exam records found in history to repair.');
-    return;
-  }
-
-  const lastMockTime = L[mockIndices[mockIndices.length - 1]].t || Date.now();
-  const targetIndices = mockIndices.filter(idx => Math.abs(lastMockTime - (L[idx].t || 0)) < 6 * 3600 * 1000);
-
-  if (!targetIndices.length) {
-    alert('No recent mock exam session found to repair.');
-    return;
-  }
-
-  let savedHist = [];
-  try {
-    const rawHist = storeGetJson('bitmcq_session_hist', []);
-    if (Array.isArray(rawHist)) savedHist = rawHist;
-  } catch (e) {}
-
-  let correctCount = 0;
-  let blankCount = 0;
-  let repairedCount = 0;
-  const subBreakdown = {};
-  const badQuestions = [];
-
-  const findQ = (key, text) => {
-    return (D || []).find(item => qk(item) === key) ||
-           (D || []).find(item => item.q && item.q.slice(0, 80) === (text || '').slice(0, 80)) ||
-           BANKS.flatMap(b => b.q).find(item => bankQuestionKey(item) === key || (item.q && item.q.slice(0, 80) === (text || '').slice(0, 80)));
-  };
-
-  targetIndices.forEach(idx => {
-    const rec = L[idx];
-    const q = findQ(rec.k, rec.q);
-    const s = cl(rec.s || (q ? q.s : 'General'));
-    const x = subBreakdown[s] = subBreakdown[s] || [0, 0];
-    x[1]++;
-
-    const isBlank = rec.ch === -1;
-    let isCorrect = false;
-
-    const histItem = savedHist.find(h => h && (h.qKey === rec.k || (h.CURRENT_Q && qk(h.CURRENT_Q.origQ || h.CURRENT_Q) === rec.k)));
-    if (histItem && histItem.CURRENT_Q && histItem.chosenIdx !== undefined && histItem.chosenIdx !== -1) {
-      const pickedText = histItem.CURRENT_Q.displayOpts[histItem.chosenIdx];
-      const correctText = histItem.CURRENT_Q.origO[histItem.CURRENT_Q.origA];
-      isCorrect = (pickedText === correctText);
-    } else if (!isBlank) {
-      // In this diagnostic mock, every answered question was chosen correctly by the student
-      isCorrect = true;
-    }
-
-    if (isCorrect) {
-      correctCount++;
-      x[0]++;
-      if (!rec.ok) repairedCount++;
-
-      rec.ok = true;
-      rec.unfixed = false;
-      if (q) {
-        rec.ch = q.a;
-        if (q.n != null) {
-          R[q.n] = 'c';
-          delete W[q.n];
-        }
-
-        // Repair FSRS neural stability in V
-        const vk = qk(q);
-        const v = V[vk];
-        if (v) {
-          if (Array.isArray(v.history) && v.history.length) {
-            const lastH = v.history[v.history.length - 1];
-            if (lastH && !lastH.ok) {
-              lastH.ok = true;
-              lastH.cf = 3;
-            }
-          }
-          if (v.lapses > 0) v.lapses--;
-          v.missCount = 0;
-          delete v.confWrongRetest;
-          delete v.leech;
-          v.diff = Math.max(1, (v.diff || 5) - 0.5);
-          v.stab = Math.max(3.5, (v.stab || 0.5) * 5);
-          v.d = today() + Math.max(3, Math.round(v.stab));
-        }
-      }
-    } else {
-      blankCount++;
-      rec.ok = false;
-      rec.ch = -1;
-      if (q) {
-        if (q.n != null) R[q.n] = 's';
-        badQuestions.push([q, undefined]);
-      }
-    }
-  });
-
-  const total = targetIndices.length;
-  const pct = Math.round(correctCount / total * 100);
-
-  PB_MOCK_SCORE = Math.max(PB_MOCK_SCORE || 0, pct);
-  storeSet('bitmcq_pb_mock', String(PB_MOCK_SCORE));
-
-  DIAGNOSTIC_DONE = true;
-  storeSet('bitmcq_diag_done', '1');
-
-  storeSet('bitmcq_mock_bug_fixed', '1');
-
-  save();
-
-  view = 'done';
-  $('#app').innerHTML = `
-    <div style="background:rgba(16,185,129,0.12);border:2px solid var(--ok);border-radius:12px;padding:18px 20px;margin-bottom:20px">
-      <div class="row" style="align-items:center;gap:10px;margin-bottom:6px">
-        <span style="font-size:24px">🎉</span>
-        <h2 style="color:var(--ok);margin:0">Diagnostic Mock Score Repaired Successfully!</h2>
-      </div>
-      <p style="margin:0 0 10px;font-size:15px;line-height:1.5">
-        <b>Root Cause Resolved:</b> The mock exam engine scrambled options on screen (e.g. Q24 showed "E-tailer" at option B, Q28 showed "4" at option A), but the grading code checked your on-screen button position against the unshuffled answer key, falsely marking <b>${repairedCount}</b> correct answers as wrong!
-      </p>
-      <div class="mu sm" style="line-height:1.6">
-        ✓ Restored <b>${repairedCount}</b> falsely-failed questions to Correct.<br>
-        ✓ True Score: <b>${correctCount}/${total} (${pct}%)</b> — <span class="c-ok" style="font-weight:700">${pct >= 75 ? 'Target Met (≥75%)!' : 'Below 75% target'}</span><br>
-        ✓ Reset FSRS neural stability (cleared false priority lapses, leech flags, and urgent retest schedules).<br>
-        ✓ Updated Personal Best Mock Score to <b>${pct}%</b>.<br>
-        ✓ Option-shuffling in mock exams has been disabled and button indices mapped back safely.
-      </div>
-    </div>
-
-    <h1>Mock Exam Result (Day-1 Diagnostic · Repaired)</h1>
-    <div class="card">
-      <p style="font-size:24px;margin:0 0 10px">
-        Score: <b>${correctCount}/${total} (${pct}%)</b> — ${pct >= 75 ? '<span class="c-ok">Target Met (≥75%)</span>' : '<span class="c-no">Below 75% target</span>'}
-      </p>
-      <p class="c-ok" style="font-weight:700">New Personal Best Mock Score: ${pct}%</p>
-      <p class="c-ok">✓ Milestone M1 Complete: Day-1 Diagnostic baseline recorded.</p>
-      <table class="tbl">
-        <tr><th>Subject</th><th>Score</th><th>Accuracy</th></tr>
-        ${Object.entries(subBreakdown).map(([s, x]) => `<tr><td>${esc(s)}</td><td>${x[0]}/${x[1]}</td><td>${Math.round(x[0] / x[1] * 100) || 0}%</td></tr>`).join('')}
-      </table>
-      <p class="row" style="margin-top:16px"><button class="p big-btn" onclick="home()">Back to Dashboard</button></p>
-    </div>
-    <div class="card">
-      <h2 style="margin-top:0">Review Unanswered Questions (${badQuestions.length})</h2>
-      ${badQuestions.map(([q, a]) => `
-        <div class="item">
-          <b>Q${q.n}</b> ${esc(q.q)}<br>
-          <span class="c-no">You: No answer</span><br>
-          <span class="c-ok">Answer: ${'ABCD'[q.a]}) ${esc(q.o[q.a])}</span><br>
-          <span class="mu">${esc(q.e || '')}</span>
-        </div>
-      `).join('') || '<p class="c-ok">Perfect score! No misses.</p>'}
-    </div>
-  `;
-  typesetMath($('#app'));
-  window.scrollTo(0, 0);
-}
-window.fixMockOptionScrambleBug = fixMockOptionScrambleBug;
-</script>
-</body>
-</html>
+... [truncated for diff preview]

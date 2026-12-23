@@ -1,0 +1,733 @@
+[
+  {
+    "id": "gap-001",
+    "subject": "E-Commerce",
+    "unit": "U1",
+    "quick": true,
+    "tag": "S",
+    "stem": "Which law is Nepal's dedicated statute for e-commerce?",
+    "options": [
+      "Payment and Settlement Act, 2075",
+      "Electronic Transactions Act, 2063",
+      "Electronic Commerce Act, 2081",
+      "Consumer Protection Act, 2075"
+    ],
+    "answer": 2,
+    "why": "The 2081 Act is e-commerce specific. ETA covers e-records and cyber offences, the others cover consumers and payments.",
+    "topic_id": "BIT403.U1.T9"
+  },
+  {
+    "id": "gap-002",
+    "subject": "E-Commerce",
+    "unit": "U1",
+    "quick": false,
+    "tag": "T",
+    "stem": "A seller in Nepal wants to start selling through its own website. What does the E-Commerce Act, 2081 require for this platform?",
+    "options": [
+      "Certifying it with the Controller of Certification",
+      "Listing it with the designated government body",
+      "Licensing it as a PSP by Nepal Rastra Bank",
+      "Registering it as a public limited company"
+    ],
+    "answer": 1,
+    "why": "Platforms must be listed. PSP licences are for payment firms, the Controller deals with digital certificates, and no public company is required.",
+    "topic_id": "BIT403.U1.T9"
+  },
+  {
+    "id": "gap-003",
+    "subject": "E-Commerce",
+    "unit": "U1",
+    "quick": false,
+    "tag": "T",
+    "stem": "Which is the most typical barrier to fully prepaid online shopping in Nepal?",
+    "options": [
+      "Legal ban on card payments for online orders",
+      "Lack of any licensed digital wallet service",
+      "Absence of mobile data services in cities",
+      "Low buyer trust, leading to cash on delivery"
+    ],
+    "answer": 3,
+    "why": "Trust keeps cash on delivery common. Wallets, cards and mobile data all exist.",
+    "topic_id": "BIT403.U1.T9"
+  },
+  {
+    "id": "gap-004",
+    "subject": "E-Commerce",
+    "unit": "U3",
+    "quick": true,
+    "tag": "S",
+    "stem": "Forging the source address of packets so they appear to come from a trusted host is called:",
+    "options": [
+      "Sniffing",
+      "Phishing",
+      "Session hijacking",
+      "IP spoofing"
+    ],
+    "answer": 3,
+    "why": "Spoofing falsifies identity. Phishing lures a person, sniffing only listens, hijacking takes over a live session.",
+    "topic_id": "BIT403.U3.T3"
+  },
+  {
+    "id": "gap-005",
+    "subject": "E-Commerce",
+    "unit": "U3",
+    "quick": false,
+    "tag": "T",
+    "stem": "A user gets an email that appears to be from their bank, clicks its link and enters a password on a fake page. The overall attack of tricking the user into giving the password is:",
+    "options": [
+      "Pharming",
+      "Phishing",
+      "Sniffing",
+      "Spoofing"
+    ],
+    "answer": 1,
+    "why": "Phishing steals data by deceiving the user. The forged sender is spoofing, only a technique within it. Pharming redirects without a lure.",
+    "topic_id": "BIT403.U3.T3"
+  },
+  {
+    "id": "gap-006",
+    "subject": "E-Commerce",
+    "unit": "U3",
+    "quick": false,
+    "tag": "T",
+    "stem": "A user types the correct bank URL but DNS poisoning sends them to a fake site. This is best described as:",
+    "options": [
+      "Pharming",
+      "Phishing",
+      "Vishing",
+      "Smishing"
+    ],
+    "answer": 0,
+    "why": "Pharming redirects at the name resolution level. Phishing needs a lure, smishing uses SMS, vishing uses voice.",
+    "topic_id": "BIT403.U3.T3"
+  },
+  {
+    "id": "gap-007",
+    "subject": "E-Commerce",
+    "unit": "U3",
+    "quick": true,
+    "tag": "S",
+    "stem": "Under the Electronic Transactions Act, 2063, who licenses Certifying Authorities?",
+    "options": [
+      "The Information Technology Tribunal",
+      "The Nepal Telecommunications Authority",
+      "The Controller of Certification",
+      "The Registrar of Companies"
+    ],
+    "answer": 2,
+    "why": "The Controller licenses and supervises CAs. The Tribunal adjudicates; NTA regulates telecom.",
+    "topic_id": "BIT403.U3.T16"
+  },
+  {
+    "id": "gap-008",
+    "subject": "E-Commerce",
+    "unit": "U3",
+    "quick": true,
+    "tag": "S",
+    "stem": "Which body does ETA 2063 provide to hear offences under the Act at first instance?",
+    "options": [
+      "Appellate IT Tribunal",
+      "Supreme Court",
+      "Controller of Certification",
+      "Information Technology Tribunal"
+    ],
+    "answer": 3,
+    "why": "The IT Tribunal is first instance; the Appellate Tribunal hears appeals. The Controller is a regulator.",
+    "topic_id": "BIT403.U3.T16"
+  },
+  {
+    "id": "gap-009",
+    "subject": "E-Commerce",
+    "unit": "U3",
+    "quick": false,
+    "tag": "S",
+    "stem": "Which technology does ETA 2063 rely on to give legal recognition to digital signatures?",
+    "options": [
+      "Biometric matching",
+      "One-time passwords",
+      "Symmetric cryptosystem",
+      "Asymmetric cryptosystem"
+    ],
+    "answer": 3,
+    "why": "The Act uses a private and public key pair. A shared secret, biometric or OTP does not form a digital signature.",
+    "topic_id": "BIT403.U3.T16"
+  },
+  {
+    "id": "gap-010",
+    "subject": "Management Information System",
+    "unit": "U3",
+    "quick": true,
+    "tag": "S",
+    "stem": "In the value chain model, which is a primary activity?",
+    "options": [
+      "Outbound logistics",
+      "Human resource management",
+      "Procurement",
+      "Technology development"
+    ],
+    "answer": 0,
+    "why": "Outbound logistics is primary. The other three are support activities.",
+    "topic_id": "BIT353.U3.T5"
+  },
+  {
+    "id": "gap-011",
+    "subject": "Management Information System",
+    "unit": "U3",
+    "quick": false,
+    "tag": "T",
+    "stem": "What mainly distinguishes a value web from a value chain?",
+    "options": [
+      "It connects a firm to just one long-term supplier",
+      "It covers only the internal support activities of a firm",
+      "It links firms in a flexible, demand-driven network",
+      "It adds value in a fixed, linear order of activities"
+    ],
+    "answer": 2,
+    "why": "A value web is networked and adaptable across firms. The linear order describes the traditional chain.",
+    "topic_id": "BIT353.U3.T5"
+  },
+  {
+    "id": "gap-012",
+    "subject": "E-Commerce",
+    "unit": "U5",
+    "quick": true,
+    "tag": "S",
+    "stem": "In three-tier e-commerce architecture, where does the business logic mainly run?",
+    "options": [
+      "Application server",
+      "Web browser",
+      "Database server",
+      "DNS server"
+    ],
+    "answer": 0,
+    "why": "Logic sits in the middle tier. The browser is presentation, the database stores data, DNS resolves names.",
+    "topic_id": "BIT403.U5.T4"
+  },
+  {
+    "id": "gap-013",
+    "subject": "E-Commerce",
+    "unit": "U5",
+    "quick": false,
+    "tag": "T",
+    "stem": "An online store computes discounts and validates orders. These rules belong to which layer?",
+    "options": [
+      "Application (business logic) layer",
+      "Presentation layer",
+      "Network layer",
+      "Data layer"
+    ],
+    "answer": 0,
+    "why": "Rules are business logic. Presentation displays, data stores, network transports.",
+    "topic_id": "BIT403.U5.T4"
+  },
+  {
+    "id": "gap-014",
+    "subject": "E-Commerce",
+    "unit": "U5",
+    "quick": false,
+    "tag": "T",
+    "stem": "What is the main benefit of separating presentation, logic and data layers?",
+    "options": [
+      "One layer can change with little effect on the others",
+      "Security controls are needed only at the database",
+      "All processing is moved onto the client's device",
+      "Network communication between parts is eliminated"
+    ],
+    "answer": 0,
+    "why": "Layering gives maintainability and scalability. It does not remove network calls or the need for security in each layer.",
+    "topic_id": "BIT403.U5.T4"
+  },
+  {
+    "id": "gap-015",
+    "subject": "E-Commerce",
+    "unit": "U4",
+    "quick": true,
+    "tag": "S",
+    "stem": "In a double auction:",
+    "options": [
+      "Sellers underbid one another for one buyer",
+      "Buyers raise bids for a single seller's item",
+      "Buyers submit bids and sellers submit asks",
+      "One seller lowers the price until accepted"
+    ],
+    "answer": 2,
+    "why": "Both sides compete. The others are Dutch, English and reverse auctions.",
+    "topic_id": "BIT403.U4.T5"
+  },
+  {
+    "id": "gap-016",
+    "subject": "E-Commerce",
+    "unit": "U4",
+    "quick": false,
+    "tag": "T",
+    "stem": "Which is the closest real-world example of a continuous double auction?",
+    "options": [
+      "Order matching on a stock exchange",
+      "Fixed-price online retail store",
+      "Price-dropping flower auction",
+      "Government sealed-bid tendering"
+    ],
+    "answer": 0,
+    "why": "Exchanges match many bids and asks continuously. Tendering is reverse/sealed-bid, the flower auction is Dutch.",
+    "topic_id": "BIT403.U4.T5"
+  },
+  {
+    "id": "gap-017",
+    "subject": "E-Commerce",
+    "unit": "U4",
+    "quick": true,
+    "tag": "S",
+    "stem": "SET was developed mainly by:",
+    "options": [
+      "Visa and MasterCard",
+      "NIST and IETF",
+      "RSA and VeriSign",
+      "IBM and Netscape"
+    ],
+    "answer": 0,
+    "why": "Visa and MasterCard led SET; the others were participants or unrelated standards bodies. Netscape is linked with SSL.",
+    "topic_id": "BIT403.U4.T6"
+  },
+  {
+    "id": "gap-018",
+    "subject": "E-Commerce",
+    "unit": "U4",
+    "quick": true,
+    "tag": "S",
+    "stem": "What is the main purpose of the dual signature in SET?",
+    "options": [
+      "Encrypt the whole transaction twice with the same session key",
+      "Let the merchant and bank both read the full order and card details",
+      "Link order and payment data while showing each party only its part",
+      "Require two cardholders to approve a high-value transaction"
+    ],
+    "answer": 2,
+    "why": "It preserves privacy and integrity: merchant sees OI, bank sees PI, and the two stay linked.",
+    "topic_id": "BIT403.U4.T6"
+  },
+  {
+    "id": "gap-019",
+    "subject": "E-Commerce",
+    "unit": "U4",
+    "quick": false,
+    "tag": "T",
+    "stem": "With H as hash, PI as payment information and OI as order information, the dual signature is the cardholder's private-key encryption of:",
+    "options": [
+      "H(PI || OI)",
+      "H( H(PI) || H(OI) )",
+      "H(PI) || H(OI)",
+      "H( H(PI) ) || OI"
+    ],
+    "answer": 1,
+    "why": "Each part is hashed, the digests are concatenated and hashed again. H(PI||OI) would force a verifier to see both.",
+    "topic_id": "BIT403.U4.T6"
+  },
+  {
+    "id": "gap-020",
+    "subject": "E-Commerce",
+    "unit": "U4",
+    "quick": false,
+    "tag": "T",
+    "stem": "To verify the dual signature, what does the merchant receive along with OI and the signature?",
+    "options": [
+      "The plaintext of PI",
+      "The message digest of OI only",
+      "The message digest of PI",
+      "The cardholder's private key"
+    ],
+    "answer": 2,
+    "why": "Merchant hashes OI, combines it with PIMD and compares. It never sees plain PI, and private keys are never shared.",
+    "topic_id": "BIT403.U4.T6"
+  },
+  {
+    "id": "gap-021",
+    "subject": "E-Commerce",
+    "unit": "U4",
+    "quick": true,
+    "tag": "S",
+    "stem": "In SET, the bank that holds the merchant's account is the:",
+    "options": [
+      "Issuer",
+      "Acquirer",
+      "Certificate authority",
+      "Payment gateway"
+    ],
+    "answer": 1,
+    "why": "Acquirer serves the merchant, issuer serves the cardholder, the gateway processes payment messages, the CA issues certificates.",
+    "topic_id": "BIT403.U4.T6"
+  },
+  {
+    "id": "gap-022",
+    "subject": "E-Commerce",
+    "unit": "U4",
+    "quick": false,
+    "tag": "T",
+    "stem": "In a SET purchase, what happens right after the merchant receives and verifies the order and payment message?",
+    "options": [
+      "It ships the goods to the cardholder",
+      "It requests capture of the funds",
+      "It requests authorization through the payment gateway",
+      "It decrypts and stores the card number"
+    ],
+    "answer": 2,
+    "why": "Authorization comes before confirmation, shipping and capture. The merchant cannot decrypt the card data.",
+    "topic_id": "BIT403.U4.T6"
+  },
+  {
+    "id": "gap-023",
+    "subject": "E-Commerce",
+    "unit": "U4",
+    "quick": true,
+    "tag": "S",
+    "stem": "Which institution regulates payment systems in Nepal?",
+    "options": [
+      "Nepal Clearing House Ltd.",
+      "Nepal Rastra Bank",
+      "Nepal Telecommunications Authority",
+      "Securities Board of Nepal"
+    ],
+    "answer": 1,
+    "why": "NRB licenses and oversees. NCHL is an operator, NTA covers telecom, SEBON covers securities.",
+    "topic_id": "BIT403.U4.T7"
+  },
+  {
+    "id": "gap-024",
+    "subject": "E-Commerce",
+    "unit": "U4",
+    "quick": true,
+    "tag": "S",
+    "stem": "connectIPS is operated by:",
+    "options": [
+      "Nepal Clearing House Ltd.",
+      "Fonepay Payment Service Ltd.",
+      "eSewa Ltd.",
+      "Nepal Rastra Bank"
+    ],
+    "answer": 0,
+    "why": "connectIPS is NCHL's product. NRB regulates; Fonepay and eSewa run their own services.",
+    "topic_id": "BIT403.U4.T7"
+  },
+  {
+    "id": "gap-025",
+    "subject": "E-Commerce",
+    "unit": "U4",
+    "quick": false,
+    "tag": "T",
+    "stem": "In Nepal's payment framework, a company offering a mobile wallet directly to customers is mainly licensed as a:",
+    "options": [
+      "Payment System Operator",
+      "Payment Service Provider",
+      "Development bank",
+      "Certifying Authority"
+    ],
+    "answer": 1,
+    "why": "PSPs serve end users; PSOs run the switching and clearing infrastructure.",
+    "topic_id": "BIT403.U4.T7"
+  },
+  {
+    "id": "gap-026",
+    "subject": "E-Commerce",
+    "unit": "U4",
+    "quick": true,
+    "tag": "S",
+    "stem": "Nepal's large-value interbank transfers settled individually in real time use:",
+    "options": [
+      "ACH batch clearing",
+      "ECC",
+      "POS switching",
+      "RTGS"
+    ],
+    "answer": 3,
+    "why": "RTGS settles gross and in real time. ECC clears cheques, ACH works in batches, POS is for card purchases.",
+    "topic_id": "BIT403.U4.T7"
+  },
+  {
+    "id": "gap-027",
+    "subject": "Management Information System",
+    "unit": "U4",
+    "quick": true,
+    "tag": "S",
+    "stem": "In Mason's PAPA framework, the two A's stand for:",
+    "options": [
+      "Accountability and Authorization",
+      "Accuracy and Authentication",
+      "Accountability and Accessibility",
+      "Accuracy and Accessibility"
+    ],
+    "answer": 3,
+    "why": "PAPA: Privacy, Accuracy, Property, Accessibility. Accountability belongs to Laudon's dimensions.",
+    "topic_id": "BIT353.U4.T1"
+  },
+  {
+    "id": "gap-028",
+    "subject": "Management Information System",
+    "unit": "U4",
+    "quick": false,
+    "tag": "S",
+    "stem": "Which is one of Laudon's five moral dimensions of the information age?",
+    "options": [
+      "System scalability",
+      "Data redundancy",
+      "System quality",
+      "Market share"
+    ],
+    "answer": 2,
+    "why": "The five: information rights, property rights, accountability and control, system quality, quality of life.",
+    "topic_id": "BIT353.U4.T1"
+  },
+  {
+    "id": "gap-029",
+    "subject": "Management Information System",
+    "unit": "U4",
+    "quick": false,
+    "tag": "T",
+    "stem": "Staff are expected to answer work messages at midnight because of mobile devices. Which moral dimension is most involved?",
+    "options": [
+      "System quality",
+      "Quality of life",
+      "Property rights",
+      "Information rights"
+    ],
+    "answer": 1,
+    "why": "Blurred work and family boundaries is quality of life. System quality concerns errors and data quality.",
+    "topic_id": "BIT353.U4.T8"
+  },
+  {
+    "id": "gap-030",
+    "subject": "Management Information System",
+    "unit": "U4",
+    "quick": false,
+    "tag": "T",
+    "stem": "A law lets customers recover damages from a firm whose faulty system harmed them. This feature of the political system is:",
+    "options": [
+      "Accountability",
+      "Liability",
+      "Responsibility",
+      "Due process"
+    ],
+    "answer": 1,
+    "why": "Liability permits recovery of damages. Accountability identifies who answers, responsibility is accepting duties, due process ensures fair application of law.",
+    "topic_id": "BIT353.U4.T3"
+  },
+  {
+    "id": "gap-031",
+    "subject": "Management Information System",
+    "unit": "U4",
+    "quick": false,
+    "tag": "T",
+    "stem": "A firm has logs and assigned roles so it can determine who took an action in its system. This mainly supports:",
+    "options": [
+      "Due process",
+      "Responsibility",
+      "Liability",
+      "Accountability"
+    ],
+    "answer": 3,
+    "why": "Accountability is being able to tell who did what. Liability is legal redress.",
+    "topic_id": "BIT353.U4.T3"
+  },
+  {
+    "id": "gap-032",
+    "subject": "Management Information System",
+    "unit": "U4",
+    "quick": true,
+    "tag": "S",
+    "stem": "Accepting the potential costs, duties and obligations for one's decisions is:",
+    "options": [
+      "Due process",
+      "Accountability",
+      "Responsibility",
+      "Liability"
+    ],
+    "answer": 2,
+    "why": "This is the definition of responsibility.",
+    "topic_id": "BIT353.U4.T3"
+  },
+  {
+    "id": "gap-033",
+    "subject": "Management Information System",
+    "unit": "U3",
+    "quick": false,
+    "tag": "T",
+    "stem": "According to transaction cost theory, IT tends to let firms:",
+    "options": [
+      "Add management layers to control agents",
+      "Shrink by outsourcing as market costs fall",
+      "Grow by making every component in-house",
+      "Keep the same size as costs are unaffected"
+    ],
+    "answer": 1,
+    "why": "Cheaper market transactions favour contracting out. Agency theory is about monitoring costs.",
+    "topic_id": "BIT353.U3.T2"
+  },
+  {
+    "id": "gap-034",
+    "subject": "Management Information System",
+    "unit": "U3",
+    "quick": true,
+    "tag": "S",
+    "stem": "A common effect of information systems on organisation structure is:",
+    "options": [
+      "Flattening of the hierarchy",
+      "Slower upward information flow",
+      "More middle management layers",
+      "Narrower spans of control"
+    ],
+    "answer": 0,
+    "why": "IT spreads information, allowing wider spans and fewer layers.",
+    "topic_id": "BIT353.U3.T2"
+  },
+  {
+    "id": "gap-035",
+    "subject": "Management Information System",
+    "unit": "U3",
+    "quick": false,
+    "tag": "T",
+    "stem": "Employees quietly avoid a new system because it threatens their influence. This is mainly:",
+    "options": [
+      "An information rights violation",
+      "A technical incompatibility",
+      "A system quality defect",
+      "Organisational resistance"
+    ],
+    "answer": 3,
+    "why": "Change to power and tasks provokes resistance, even when the system works.",
+    "topic_id": "BIT353.U3.T2"
+  },
+  {
+    "id": "gap-036",
+    "subject": "Management Information System",
+    "unit": "U5",
+    "quick": true,
+    "tag": "S",
+    "stem": "The main purpose of business intelligence is to:",
+    "options": [
+      "Replace managers with automated control",
+      "Protect databases from unauthorised access",
+      "Record daily transactions as they happen",
+      "Turn data into information that supports decisions"
+    ],
+    "answer": 3,
+    "why": "BI analyses data for decisions. Recording is TPS work; protection is security.",
+    "topic_id": "BIT353.U5.T6"
+  },
+  {
+    "id": "gap-037",
+    "subject": "Management Information System",
+    "unit": "U5",
+    "quick": false,
+    "tag": "T",
+    "stem": "A manager drills into sales by region, product and month in a multidimensional view. This is:",
+    "options": [
+      "OLTP",
+      "Data mining",
+      "OLAP",
+      "ETL"
+    ],
+    "answer": 2,
+    "why": "OLAP is interactive multidimensional analysis. OLTP processes transactions, ETL loads data, mining discovers hidden patterns.",
+    "topic_id": "BIT353.U5.T6"
+  },
+  {
+    "id": "gap-038",
+    "subject": "E-Commerce",
+    "unit": "U6",
+    "quick": true,
+    "tag": "S",
+    "stem": "Under which model does the advertiser pay only when a user completes a specified action such as a purchase?",
+    "options": [
+      "CTR",
+      "CPC",
+      "CPA",
+      "CPM"
+    ],
+    "answer": 2,
+    "why": "CPA pays per action, CPC per click, CPM per thousand impressions. CTR is a metric.",
+    "topic_id": "BIT403.U6.T6"
+  },
+  {
+    "id": "gap-039",
+    "subject": "E-Commerce",
+    "unit": "U6",
+    "quick": false,
+    "tag": "T",
+    "stem": "At a CPM of Rs 200, what does an ad shown 50,000 times cost?",
+    "options": [
+      "Rs 1,000",
+      "Rs 10,000",
+      "Rs 100,000",
+      "Rs 10,000,000"
+    ],
+    "answer": 1,
+    "why": "50,000/1,000 x 200 = 10,000. Wrong values come from misplacing the thousand.",
+    "topic_id": "BIT403.U6.T6"
+  },
+  {
+    "id": "gap-040",
+    "subject": "E-Commerce",
+    "unit": "U6",
+    "quick": false,
+    "tag": "T",
+    "stem": "A campaign costs Rs 5,000 for 100,000 impressions, 1,000 clicks and 50 purchases. What is the effective CPA?",
+    "options": [
+      "Rs 0.05",
+      "Rs 5",
+      "Rs 50",
+      "Rs 100"
+    ],
+    "answer": 3,
+    "why": "5,000/50 = 100. Rs 5 is CPC, Rs 50 is CPM, Rs 0.05 is cost per impression.",
+    "topic_id": "BIT403.U6.T6"
+  },
+  {
+    "id": "gap-041",
+    "subject": "Management Information System",
+    "unit": "U1",
+    "quick": true,
+    "tag": "S",
+    "stem": "Complementary assets for IT are best described as:",
+    "options": [
+      "Financial reserves held against project failure",
+      "Investments needed to derive value from technology",
+      "Software bundled free with a computer purchase",
+      "Spare hardware kept to replace failed equipment"
+    ],
+    "answer": 1,
+    "why": "They are organisational, managerial and social investments that let IT produce value.",
+    "topic_id": "BIT353.U1.T3"
+  },
+  {
+    "id": "gap-042",
+    "subject": "Management Information System",
+    "unit": "U1",
+    "quick": false,
+    "tag": "T",
+    "stem": "Which is a managerial complementary asset?",
+    "options": [
+      "A decentralised decision-making structure",
+      "Strong senior management support for change",
+      "Laws and regulations for online business",
+      "Internet and telecommunications infrastructure"
+    ],
+    "answer": 1,
+    "why": "Management support is managerial. Decentralisation is organisational; infrastructure and law are social.",
+    "topic_id": "BIT353.U1.T3"
+  },
+  {
+    "id": "gap-043",
+    "subject": "Management Information System",
+    "unit": "U1",
+    "quick": false,
+    "tag": "T",
+    "stem": "Two firms buy the same ERP, but only one gains productivity. The most likely explanation is that the successful firm:",
+    "options": [
+      "Invested in process redesign and staff training",
+      "Spent less time on management involvement",
+      "Kept its old workflows completely unchanged",
+      "Bought a newer version of the same hardware"
+    ],
+    "answer": 0,
+    "why": "Value depends on complementary investments, not the software alone.",
+    "topic_id": "BIT353.U1.T3"
+  }
+]

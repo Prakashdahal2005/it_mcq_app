@@ -1,6 +1,6 @@
 {
   "meta": {
-    "total_questions": 1957,
+    "total_questions": 1826,
     "subjects": 19,
     "schema": "id, question (markdown; KaTeX $..$ for maths), options A-D, answer, level 0-3, type, unit/unit_name/unit_conf, regeneratable, shuffle_safe, giveaway_risk, explanation (null = fill with Gemini), source"
   },
@@ -8,7 +8,7 @@
     {
       "subject": "Introduction to IT",
       "subject_code": "BIT101",
-      "question_count": 116,
+      "question_count": 107,
       "questions": [
         {
           "id": 1,
@@ -517,29 +517,6 @@
           "topic_id": "BIT101.U2.T11"
         },
         {
-          "id": 24,
-          "question": "Optical disks read and write data using:",
-          "options": {
-            "A": "Electric current only",
-            "B": "Ink",
-            "C": "Laser light",
-            "D": "Magnetic heads only"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT101",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 2,
-          "unit_name": "2 Computer hardware",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT101.U2.T13"
-        },
-        {
           "id": 25,
           "question": "The concentric circles on a magnetic disk surface along which data is stored are called:",
           "options": {
@@ -977,29 +954,6 @@
           "topic_id": "BIT101.U7.T2"
         },
         {
-          "id": 55,
-          "question": "Generation of computers using transistors is",
-          "options": {
-            "A": "second",
-            "B": "first",
-            "C": "third",
-            "D": "fourth"
-          },
-          "answer": "A",
-          "level": 3,
-          "type": "recall",
-          "tag": "L3 - BIT101",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 1,
-          "unit_name": "1 Introduction to computer",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT101.U1.T3"
-        },
-        {
           "id": 56,
           "question": "Generation using ICs is",
           "options": {
@@ -1228,29 +1182,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT101.U4.T1"
-        },
-        {
-          "id": 70,
-          "question": "Octal uses digits",
-          "options": {
-            "A": "0 to 7",
-            "B": "0 to 8",
-            "C": "0 to 15",
-            "D": "0 to 9"
-          },
-          "answer": "A",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT101",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 4,
-          "unit_name": "4 Data representation",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT101.U4.T3"
         },
         {
           "id": 71,
@@ -1690,29 +1621,6 @@
           "topic_id": "BIT101.U1.T5"
         },
         {
-          "id": 97,
-          "question": "Generation of computers associated with artificial intelligence is",
-          "options": {
-            "A": "second",
-            "B": "first",
-            "C": "third",
-            "D": "fifth"
-          },
-          "answer": "D",
-          "level": 3,
-          "type": "recall",
-          "tag": "L3 - BIT101",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 1,
-          "unit_name": "1 Introduction to computer",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT101.U1.T3"
-        },
-        {
           "id": 99,
           "question": "The instruction cycle is",
           "options": {
@@ -2122,29 +2030,6 @@
           "topic_id": "BIT101.U8.T2"
         },
         {
-          "id": "U8-03",
-          "question": "Which is a societal impact of IT rather than a purely organizational one?",
-          "options": {
-            "A": "Reduced paperwork within one department",
-            "B": "Improved inventory accuracy in one warehouse",
-            "C": "Faster payroll processing for one company",
-            "D": "A widening digital divide between connected and unconnected groups"
-          },
-          "answer": "D",
-          "level": 1,
-          "type": "sibling",
-          "tag": "L1 - BIT101",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 8,
-          "unit_name": "8 Application and impact of IT",
-          "unit_conf": "high",
-          "explanation": "The digital divide affects society broadly, while the other options are internal organizational outcomes.",
-          "source": "original",
-          "topic_id": "BIT101.U8.T2"
-        },
-        {
           "id": "U8-04",
           "question": "Which statement best describes IT-business alignment?",
           "options": {
@@ -2375,29 +2260,6 @@
           "topic_id": "BIT101.U7.T1"
         },
         {
-          "id": "RBB-BIT101-P1-Q1",
-          "question": "The fundamental building block of an analog computer is the ______",
-          "options": {
-            "A": "Transistor switch (logic)",
-            "B": "Operational amplifier (Op-Amp)",
-            "C": "Magnetic core memory",
-            "D": "IC microprocessor"
-          },
-          "answer": "B",
-          "level": 1,
-          "type": "pair",
-          "tag": "L1 - BIT101",
-          "topic_id": "BIT101.U1.T4",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 1,
-          "unit_name": "1 Introduction to computer",
-          "unit_conf": "high",
-          "explanation": "Analog computers model continuous quantities (voltage) and use op-amps for summing, integrating, differentiating. Transistor switches/microprocessors = digital.",
-          "source": "rbb-loksewa"
-        },
-        {
           "id": "RBB-BIT101-P1-Q2",
           "question": "Which computer is best suited for weather forecasting / climate modelling?",
           "options": {
@@ -2559,29 +2421,6 @@
           "source": "rbb-loksewa"
         },
         {
-          "id": "RBB-BIT101-P1-Q42",
-          "question": "______ is a common data-warehousing technique for handling large-scale aggregation quickly.",
-          "options": {
-            "A": "Foreign keys",
-            "B": "Materialized views",
-            "C": "Normalization",
-            "D": "Triggers"
-          },
-          "answer": "B",
-          "level": 1,
-          "type": "pair",
-          "tag": "L1 - BIT101",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 6,
-          "unit_name": "6 Database systems",
-          "unit_conf": "medium",
-          "explanation": "Materialized view = physically stored precomputed result (aggregates); ordinary view is virtual.",
-          "source": "rbb-loksewa",
-          "topic_id": "BIT101.U6.T4"
-        },
-        {
           "id": "PP-S13-Q39",
           "question": "In a standard machine instruction format, which part contains the operation code (opcode)?",
           "options": {
@@ -2626,59 +2465,13 @@
           "giveaway_risk": false,
           "unit_conf": "high",
           "source": "past-papers-loksewa"
-        },
-        {
-          "id": "PP-S14-Q65",
-          "question": "What is the effective encryption key length used by the standard Data Encryption Standard (DES)?",
-          "options": {
-            "A": "56 bits",
-            "B": "64 bits",
-            "C": "128 bits",
-            "D": "48 bits"
-          },
-          "answer": "A",
-          "level": 0,
-          "type": "recall",
-          "tag": "L0 - BIT101",
-          "topic_id": "BIT101.U7.T3",
-          "explanation": "Although DES accepts a 64-bit input key, 8 bits are discarded as parity-check bits, leaving an effective cryptographic key length of exactly 56 bits.",
-          "unit": 7,
-          "unit_name": "Computer security",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit_conf": "high",
-          "source": "past-papers-loksewa"
-        },
-        {
-          "id": "PP-S4-Q30",
-          "question": "The Triple Data Encryption Standard (3DES) algorithm is categorized under which cryptographic algorithm type?",
-          "options": {
-            "A": "Symmetric-key algorithm",
-            "B": "Asymmetric-key algorithm",
-            "C": "Public-key algorithm",
-            "D": "Cryptographic hash function"
-          },
-          "answer": "A",
-          "level": 0,
-          "type": "recall",
-          "tag": "L0 - BIT101",
-          "topic_id": "BIT101.U7.T3",
-          "explanation": "3DES applies the symmetric DES block cipher three times in succession (encrypt-decrypt-encrypt) using shared secret keys, making it a symmetric-key cryptosystem.",
-          "unit": 7,
-          "unit_name": "Computer security",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit_conf": "high",
-          "source": "past-papers-loksewa"
         }
       ]
     },
     {
       "subject": "C Programming",
       "subject_code": "BIT102",
-      "question_count": 83,
+      "question_count": 73,
       "questions": [
         {
           "id": 1,
@@ -2702,29 +2495,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT102.U11.T3"
-        },
-        {
-          "id": 2,
-          "question": "Which of the following is a valid C identifier?",
-          "options": {
-            "A": "_total2",
-            "B": "2nd_value",
-            "C": "float",
-            "D": "my-var"
-          },
-          "answer": "A",
-          "level": 1,
-          "type": "sibling",
-          "tag": "L1 - BIT102",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 2,
-          "unit_name": "2 Elements of C",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT102.U2.T3"
         },
         {
           "id": 3,
@@ -2886,29 +2656,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT102.U5.T4"
-        },
-        {
-          "id": 10,
-          "question": "What is the output?\n\n```c\nint a[2][3] = {{1, 2, 3}, {4, 5, 6}};\nprintf(\"%d %d\", a[1][0], *(*a + 4));\n```",
-          "options": {
-            "A": "4 5",
-            "B": "1 5",
-            "C": "5 5",
-            "D": "4 4"
-          },
-          "answer": "A",
-          "level": 1,
-          "type": "trace",
-          "tag": "L1 - BIT102",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 4,
-          "unit_name": "4 Operators and expressions",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT102.U4.T10"
         },
         {
           "id": 11,
@@ -3118,75 +2865,6 @@
           "topic_id": "BIT102.U10.T8"
         },
         {
-          "id": 20,
-          "question": "What is the maximum number of characters that fgets(s, 6, stdin) stores from the input (excluding the terminating '\\0')?",
-          "options": {
-            "A": "7",
-            "B": "5",
-            "C": "4",
-            "D": "6"
-          },
-          "answer": "B",
-          "level": 3,
-          "type": "calc",
-          "tag": "L3 - BIT102",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 11,
-          "unit_name": "11 File handling",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT102.U11.T5"
-        },
-        {
-          "id": 21,
-          "question": "A successful call fwrite(a, sizeof(int), 10, fp) with a 4-byte int returns:",
-          "options": {
-            "A": "0",
-            "B": "40",
-            "C": "1",
-            "D": "10"
-          },
-          "answer": "D",
-          "level": 3,
-          "type": "recall",
-          "tag": "L3 - BIT102",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 11,
-          "unit_name": "11 File handling",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT102.U11.T3"
-        },
-        {
-          "id": 22,
-          "question": "After fseek(fp, 0, SEEK_END), what does ftell(fp) return?",
-          "options": {
-            "A": "The size of the file in bytes",
-            "B": "Zero",
-            "C": "The address of the FILE structure",
-            "D": "The number of lines in the file"
-          },
-          "answer": "A",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT102",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 11,
-          "unit_name": "11 File handling",
-          "unit_conf": "low",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT102.U11.T3"
-        },
-        {
           "id": 23,
           "question": "C was developed by",
           "options": {
@@ -3325,52 +3003,6 @@
           "topic_id": "BIT102.U9.T7"
         },
         {
-          "id": 31,
-          "question": "In C, 7/2 evaluates to",
-          "options": {
-            "A": "3.5",
-            "B": "4",
-            "C": "2",
-            "D": "3"
-          },
-          "answer": "D",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT102",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 4,
-          "unit_name": "4 Operators and expressions",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT102.U4.T4"
-        },
-        {
-          "id": 32,
-          "question": "The % operator in C cannot be applied to",
-          "options": {
-            "A": "int operands",
-            "B": "floating point operands",
-            "C": "char operands",
-            "D": "long operands"
-          },
-          "answer": "B",
-          "level": 1,
-          "type": "sibling",
-          "tag": "L1 - BIT102",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 4,
-          "unit_name": "4 Operators and expressions",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT102.U4.T9"
-        },
-        {
           "id": 33,
           "question": "Which has higher precedence?",
           "options": {
@@ -3507,29 +3139,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT102.U6.T4"
-        },
-        {
-          "id": 42,
-          "question": "By default, C passes arguments by",
-          "options": {
-            "A": "reference",
-            "B": "value",
-            "C": "name",
-            "D": "result"
-          },
-          "answer": "B",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT102",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 7,
-          "unit_name": "7 Functions",
-          "unit_conf": "low",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT102.U7.T4"
         },
         {
           "id": 43,
@@ -3831,29 +3440,6 @@
           "topic_id": "BIT102.U11.T3"
         },
         {
-          "id": 62,
-          "question": "The header file for sqrt is",
-          "options": {
-            "A": "string.h",
-            "B": "stdio.h",
-            "C": "math.h",
-            "D": "stdlib.h"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT102",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 11,
-          "unit_name": "11 File handling",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT102.U11.T3"
-        },
-        {
           "id": 63,
           "question": "The size of char in C is",
           "options": {
@@ -3921,29 +3507,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT102.U9.T2"
-        },
-        {
-          "id": 66,
-          "question": "The operator to access the value at an address is",
-          "options": {
-            "A": "%",
-            "B": "@",
-            "C": "&",
-            "D": "*"
-          },
-          "answer": "D",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT102",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 4,
-          "unit_name": "4 Operators and expressions",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT102.U4.T9"
         },
         {
           "id": 67,
@@ -4592,7 +4155,7 @@
     {
       "subject": "Digital Logic",
       "subject_code": "BIT103",
-      "question_count": 74,
+      "question_count": 72,
       "questions": [
         {
           "id": 1,
@@ -5145,29 +4708,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT103.U5.T4"
-        },
-        {
-          "id": 30,
-          "question": "A 4-bit ripple counter has how many states?",
-          "options": {
-            "A": "16",
-            "B": "8",
-            "C": "4",
-            "D": "32"
-          },
-          "answer": "A",
-          "level": 0,
-          "type": "calc",
-          "tag": "L1 - BIT103",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 6,
-          "unit_name": "6 Counters, registers and memory",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT103.U6.T1"
         },
         {
           "id": 31,
@@ -5768,29 +5308,6 @@
           "topic_id": "BIT103.U1.T3"
         },
         {
-          "id": 68,
-          "question": "The output of a NAND gate is 0 when",
-          "options": {
-            "A": "all inputs are 0",
-            "B": "inputs differ",
-            "C": "any input is 0",
-            "D": "all inputs are 1"
-          },
-          "answer": "D",
-          "level": 0,
-          "type": "calc",
-          "tag": "L1 - BIT103",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 2,
-          "unit_name": "2 Digital design fundamentals and Boolean algebra",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT103.U2.T4"
-        },
-        {
           "id": 69,
           "question": "The output of a NOR gate is 1 when",
           "options": {
@@ -6296,7 +5813,7 @@
     {
       "subject": "Microprocessor and Computer Architecture",
       "subject_code": "BIT151",
-      "question_count": 106,
+      "question_count": 93,
       "questions": [
         {
           "id": 2,
@@ -6345,29 +5862,6 @@
           "topic_id": "BIT151.U2.T10"
         },
         {
-          "id": 4,
-          "question": "After the instructions MVI A, 0FH; MVI B, F0H; ANA B, the accumulator and the zero flag are:",
-          "options": {
-            "A": "0FH and Z = 0",
-            "B": "FFH and Z = 1",
-            "C": "FFH and Z = 0",
-            "D": "00H and Z = 1"
-          },
-          "answer": "D",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT151",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 2,
-          "unit_name": "2 Intel 8085",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT151.U2.T11"
-        },
-        {
           "id": 5,
           "question": "Which 8085 interrupt is non-maskable and both edge- and level-sensitive?",
           "options": {
@@ -6389,29 +5883,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT151.U2.T8"
-        },
-        {
-          "id": 7,
-          "question": "Which statement about SAP-1 is correct?",
-          "options": {
-            "A": "It has a larger instruction set than SAP-2",
-            "B": "It has a 4-bit address and therefore 16 memory locations of 8 bits each",
-            "C": "It has a 16-bit address and can access 64 KB",
-            "D": "It has a stack pointer and supports subroutine calls"
-          },
-          "answer": "B",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT151",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 6,
-          "unit_name": "6 Input and output organization",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT151.U6.T3"
         },
         {
           "id": 8,
@@ -6504,29 +5975,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT151.U4.T6"
-        },
-        {
-          "id": 12,
-          "question": "In Booth's algorithm, the multiplier 0110 (+6) is recoded, from MSB to LSB, as:",
-          "options": {
-            "A": "−1 0 +1 0",
-            "B": "0 +1 +1 0",
-            "C": "+1 0 0 −1",
-            "D": "+1 0 −1 0"
-          },
-          "answer": "D",
-          "level": 3,
-          "type": "recall",
-          "tag": "L3 - BIT151",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 7,
-          "unit_name": "7 Memory organization",
-          "unit_conf": "low",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT151.U7.T1"
         },
         {
           "id": 13,
@@ -6665,29 +6113,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT151.U8.T2"
-        },
-        {
-          "id": 19,
-          "question": "8085 is a",
-          "options": {
-            "A": "4-bit",
-            "B": "16-bit",
-            "C": "32-bit",
-            "D": "8-bit microprocessor"
-          },
-          "answer": "D",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT151",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 2,
-          "unit_name": "2 Intel 8085",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT151.U2.T13"
         },
         {
           "id": 20,
@@ -6920,29 +6345,6 @@
           "topic_id": "BIT151.U8.T1"
         },
         {
-          "id": 34,
-          "question": "The 8085 has how many flags?",
-          "options": {
-            "A": "4",
-            "B": "8",
-            "C": "6",
-            "D": "5"
-          },
-          "answer": "D",
-          "level": 1,
-          "type": "calc",
-          "tag": "L1 - BIT151",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 2,
-          "unit_name": "2 Intel 8085",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT151.U2.T10"
-        },
-        {
           "id": 35,
           "question": "PUSH decrements the stack pointer because",
           "options": {
@@ -6964,52 +6366,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT151.U4.T6"
-        },
-        {
-          "id": 36,
-          "question": "The vector address of TRAP in 8085 is",
-          "options": {
-            "A": "0034H",
-            "B": "003CH",
-            "C": "0024H",
-            "D": "002CH"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT151",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 2,
-          "unit_name": "2 Intel 8085",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT151.U2.T5"
-        },
-        {
-          "id": 41,
-          "question": "SAP-1 memory has",
-          "options": {
-            "A": "4 KB",
-            "B": "64 KB",
-            "C": "16 bytes",
-            "D": "256 bytes"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT151",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 1,
-          "unit_name": "1 Introduction to microprocessor",
-          "unit_conf": "low",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT151.U1.T3"
         },
         {
           "id": 42,
@@ -7196,29 +6552,6 @@
           "topic_id": "BIT151.U2.T13"
         },
         {
-          "id": 53,
-          "question": "CMA",
-          "options": {
-            "A": "clears carry",
-            "B": "rotates",
-            "C": "complements the accumulator",
-            "D": "adds one"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT151",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 2,
-          "unit_name": "2 Intel 8085",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT151.U2.T5"
-        },
-        {
           "id": 54,
           "question": "XCHG",
           "options": {
@@ -7240,29 +6573,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT151.U2.T5"
-        },
-        {
-          "id": 55,
-          "question": "Addressing mode of MOV A,B is",
-          "options": {
-            "A": "indirect",
-            "B": "register",
-            "C": "immediate",
-            "D": "direct"
-          },
-          "answer": "B",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT151",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 4,
-          "unit_name": "4 Control unit and CPU",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT151.U4.T6"
         },
         {
           "id": 56,
@@ -7332,29 +6642,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT151.U3.T1"
-        },
-        {
-          "id": 64,
-          "question": "Booth's algorithm is efficient for multipliers with",
-          "options": {
-            "A": "only alternating bits",
-            "B": "no bits",
-            "C": "only zeros",
-            "D": "long runs of 1s"
-          },
-          "answer": "D",
-          "level": 3,
-          "type": "recall",
-          "tag": "L3 - BIT151",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 5,
-          "unit_name": "5 Fixed-point computer arithmetic",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT151.U5.T4"
         },
         {
           "id": 65,
@@ -7817,29 +7104,6 @@
           "topic_id": "BIT151.U2.T6"
         },
         {
-          "id": 109,
-          "question": "EI and DI",
-          "options": {
-            "A": "enable and disable DMA",
-            "B": "enable and disable stack",
-            "C": "enable and disable interrupts",
-            "D": "enable and disable cache"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT151",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 7,
-          "unit_name": "7 Memory organization",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT151.U7.T1"
-        },
-        {
           "id": 111,
           "question": "RST 7.5 is",
           "options": {
@@ -8070,29 +7334,6 @@
           "topic_id": "BIT151.U2.T5"
         },
         {
-          "id": 126,
-          "question": "With A = B5H and CY = 0, the instruction RAL leaves:",
-          "options": {
-            "A": "A = 6AH, CY = 1",
-            "B": "A = 5AH, CY = 1",
-            "C": "A = 6BH, CY = 0",
-            "D": "A = 6AH, CY = 0"
-          },
-          "answer": "A",
-          "level": 1,
-          "type": "calc",
-          "tag": "L1 - BIT151",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 2,
-          "unit_name": "2 Intel 8085",
-          "unit_conf": "high",
-          "explanation": "B5H = 1011 0101. RAL rotates left through carry: the old bit 7 (1) goes to CY and the old CY (0) enters bit 0, giving 0110 1010 = 6AH.",
-          "source": "added",
-          "topic_id": "BIT151.U2.T11"
-        },
-        {
           "id": 127,
           "question": "A 5-stage pipeline executes 12 instructions with no stalls. The number of clock cycles needed is:",
           "options": {
@@ -8320,28 +7561,6 @@
           "source": "sibling",
           "unit": 1,
           "topic_id": "BIT151.U1.T2"
-        },
-        {
-          "id": "S037",
-          "question": "The 8085 has a 16-bit address bus, so it can address at most",
-          "options": {
-            "A": "16 KB of memory",
-            "B": "256 bytes of memory",
-            "C": "64 KB of memory",
-            "D": "1 MB of memory"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT151",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit_name": "8085 memory",
-          "explanation": "2¹⁶ = 64 KB. 1 MB is the 8086 sibling; 256 B would be an 8-bit address.",
-          "source": "sibling",
-          "unit": 8085,
-          "topic_id": "BIT151.U2.T2"
         },
         {
           "id": "S038",
@@ -8736,7 +7955,7 @@
     {
       "subject": "Object Oriented Programming, C++",
       "subject_code": "BIT153",
-      "question_count": 85,
+      "question_count": 83,
       "questions": [
         {
           "id": 1,
@@ -8898,52 +8117,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT153.U3.T6"
-        },
-        {
-          "id": 8,
-          "question": "A binary operator overloaded as a non-static member function takes how many explicit parameters?",
-          "options": {
-            "A": "3",
-            "B": "2",
-            "C": "1",
-            "D": "0"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT153",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 4,
-          "unit_name": "4 Operator overloading",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT153.U4.T1"
-        },
-        {
-          "id": 9,
-          "question": "How does the compiler distinguish the overloaded postfix ++ from the prefix ++?",
-          "options": {
-            "A": "They use different operator symbols",
-            "B": "The postfix version has an extra dummy int parameter",
-            "C": "The postfix version returns a reference",
-            "D": "The postfix version is declared const"
-          },
-          "answer": "B",
-          "level": 0,
-          "type": "sibling",
-          "tag": "L1 - BIT153",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 4,
-          "unit_name": "4 Operator overloading",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT153.U4.T1"
         },
         {
           "id": 10,
@@ -10694,7 +9867,7 @@
     {
       "subject": "Data Structures and Algorithms",
       "subject_code": "BIT201",
-      "question_count": 106,
+      "question_count": 98,
       "questions": [
         {
           "id": 1,
@@ -11088,29 +10261,6 @@
           "topic_id": "BIT201.U9.T1"
         },
         {
-          "id": 18,
-          "question": "A hash table of size 11 uses h(k) = k mod 11 with linear probing. Keys 22, 33 and 44 are inserted in this order. Key 44 is stored at index:",
-          "options": {
-            "A": "0",
-            "B": "1",
-            "C": "2",
-            "D": "4"
-          },
-          "answer": "C",
-          "level": 3,
-          "type": "calc",
-          "tag": "L3 - BIT201",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 9,
-          "unit_name": "9 Searching",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT201.U9.T2"
-        },
-        {
           "id": 19,
           "question": "For a sparse graph with V vertices and E edges (E much smaller than V²), which representation uses the least space?",
           "options": {
@@ -11502,52 +10652,6 @@
           "topic_id": "BIT201.U7.T2"
         },
         {
-          "id": 38,
-          "question": "In a max-heap the root is",
-          "options": {
-            "A": "smallest",
-            "B": "random",
-            "C": "largest",
-            "D": "median"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT201",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 7,
-          "unit_name": "7 Tree",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT201.U7.T1"
-        },
-        {
-          "id": 39,
-          "question": "AVL tree balance factor lies in",
-          "options": {
-            "A": "−2 to 2",
-            "B": "0 only",
-            "C": "1 only",
-            "D": "−1, 0, 1"
-          },
-          "answer": "D",
-          "level": 2,
-          "type": "recall",
-          "tag": "L2 - BIT201",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 7,
-          "unit_name": "7 Tree",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT201.U7.T2"
-        },
-        {
           "id": 40,
           "question": "Which sort is stable and O(n log n) always?",
           "options": {
@@ -11753,29 +10857,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT201.U7.T8"
-        },
-        {
-          "id": 53,
-          "question": "Building a heap from n elements takes",
-          "options": {
-            "A": "O(n)",
-            "B": "O(log n)",
-            "C": "O(n log n)",
-            "D": "O(n²)"
-          },
-          "answer": "A",
-          "level": 0,
-          "type": "recall",
-          "tag": "L1 - BIT201",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 7,
-          "unit_name": "7 Tree",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT201.U7.T7"
         },
         {
           "id": 54,
@@ -12077,29 +11158,6 @@
           "topic_id": "BIT201.U7.T1"
         },
         {
-          "id": 70,
-          "question": "Parent of node at index i in a 1-indexed heap is at",
-          "options": {
-            "A": "2i",
-            "B": "2i+1",
-            "C": "i/2",
-            "D": "i−1"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT201",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 7,
-          "unit_name": "7 Tree",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT201.U7.T7"
-        },
-        {
           "id": 71,
           "question": "Selection sort is",
           "options": {
@@ -12399,29 +11457,6 @@
           "topic_id": "BIT201.U8.T1"
         },
         {
-          "id": 87,
-          "question": "Shell sort is a generalization of",
-          "options": {
-            "A": "merge sort",
-            "B": "bubble sort",
-            "C": "heap sort",
-            "D": "insertion sort"
-          },
-          "answer": "D",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT201",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 8,
-          "unit_name": "8 Sorting",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT201.U8.T2"
-        },
-        {
           "id": 88,
           "question": "A DAG has",
           "options": {
@@ -12581,52 +11616,6 @@
           "explanation": "Sorted input makes a right-skewed chain; 6 nodes give height 5. 6 would be the node count.",
           "source": "added",
           "topic_id": "BIT201.U7.T1"
-        },
-        {
-          "id": 96,
-          "question": "The minimum number of nodes in an AVL tree of height 3 (a single node has height 0) is:",
-          "options": {
-            "A": "5",
-            "B": "8",
-            "C": "7",
-            "D": "15"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "calc",
-          "tag": "L1 - BIT201",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 7,
-          "unit_name": "7 Tree",
-          "unit_conf": "high",
-          "explanation": "N(h) = N(h−1) + N(h−2) + 1 with N(0) = 1, N(1) = 2: N(2) = 4, N(3) = 7. 15 is the maximum for a perfect tree.",
-          "source": "added",
-          "topic_id": "BIT201.U7.T8"
-        },
-        {
-          "id": 97,
-          "question": "Keys 3, 9, 2, 1, 4, 5 are inserted one by one into an empty max-heap. The array (0-indexed level order) is:",
-          "options": {
-            "A": "[9, 5, 4, 3, 2, 1]",
-            "B": "[9, 4, 5, 1, 3, 2]",
-            "C": "[9, 4, 2, 1, 3, 5]",
-            "D": "[9, 3, 5, 1, 4, 2]"
-          },
-          "answer": "B",
-          "level": 1,
-          "type": "calc",
-          "tag": "L1 - BIT201",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 7,
-          "unit_name": "7 Tree",
-          "unit_conf": "high",
-          "explanation": "Insert at the end and sift up: after all inserts the array is [9, 4, 5, 1, 3, 2].",
-          "source": "added",
-          "topic_id": "BIT201.U7.T8"
         },
         {
           "id": 98,
@@ -13134,7 +12123,7 @@
     {
       "subject": "Database Management System",
       "subject_code": "BIT202",
-      "question_count": 111,
+      "question_count": 103,
       "questions": [
         {
           "id": 1,
@@ -13367,29 +12356,6 @@
           "topic_id": "BIT202.U4.T5"
         },
         {
-          "id": 11,
-          "question": "Which statement about a (non-materialized) view is correct?",
-          "options": {
-            "A": "It cannot be used in the FROM clause of another query",
-            "B": "It stores its own physical copy of the data",
-            "C": "It is always updatable",
-            "D": "It is a virtual table defined by a query, and its rows are derived when it is accessed"
-          },
-          "answer": "D",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT202",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 4,
-          "unit_name": "4 SQL",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT202.U4.T6"
-        },
-        {
           "id": 12,
           "question": "R(A, B, C, D, E) has the functional dependencies A → B, B → C and CD → E. The closure {A, D}⁺ is:",
           "options": {
@@ -13612,29 +12578,6 @@
           "regeneratable": false,
           "shuffle_safe": true,
           "giveaway_risk": false,
-          "unit": 2,
-          "unit_name": "2 ER model",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT202.U2.T1"
-        },
-        {
-          "id": 25,
-          "question": "In an ER diagram a diamond represents",
-          "options": {
-            "A": "an attribute",
-            "B": "a domain",
-            "C": "an entity",
-            "D": "a relationship"
-          },
-          "answer": "D",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT202",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
           "unit": 2,
           "unit_name": "2 ER model",
           "unit_conf": "high",
@@ -14540,29 +13483,6 @@
           "topic_id": "BIT202.U6.T4"
         },
         {
-          "id": 73,
-          "question": "An entity set with total participation in a relationship",
-          "options": {
-            "A": "has no attributes",
-            "B": "has no key",
-            "C": "may not participate",
-            "D": "every entity must participate"
-          },
-          "answer": "D",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT202",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 3,
-          "unit_name": "3 Relational model",
-          "unit_conf": "low",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT202.U3.T6"
-        },
-        {
           "id": 74,
           "question": "ORDER BY sorts results",
           "options": {
@@ -14584,29 +13504,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT202.U4.T6"
-        },
-        {
-          "id": 76,
-          "question": "A DBMS reduces redundancy through",
-          "options": {
-            "A": "more files",
-            "B": "removing keys",
-            "C": "centralized data management",
-            "D": "duplicating tables"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT202",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 5,
-          "unit_name": "5 Relational database design",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT202.U5.T4"
         },
         {
           "id": 83,
@@ -14793,29 +13690,6 @@
           "topic_id": "BIT202.U4.T5"
         },
         {
-          "id": 97,
-          "question": "Functional dependency X → Y means",
-          "options": {
-            "A": "no relation",
-            "B": "Y determines X always",
-            "C": "X determines Y",
-            "D": "X equals Y"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT202",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 5,
-          "unit_name": "5 Relational database design",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT202.U5.T3"
-        },
-        {
           "id": 98,
           "question": "Armstrong's axioms are used to",
           "options": {
@@ -14837,29 +13711,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT202.U5.T3"
-        },
-        {
-          "id": 99,
-          "question": "COMMIT",
-          "options": {
-            "A": "locks tables",
-            "B": "makes transaction changes permanent",
-            "C": "undoes changes",
-            "D": "starts a transaction"
-          },
-          "answer": "B",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT202",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 6,
-          "unit_name": "6 Transaction processing and concurrency control",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT202.U6.T1"
         },
         {
           "id": 100,
@@ -14906,29 +13757,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT202.U4.T6"
-        },
-        {
-          "id": 102,
-          "question": "The relational model was proposed by",
-          "options": {
-            "A": "Michael Stonebraker",
-            "B": "Peter Chen",
-            "C": "Charles Bachman",
-            "D": "E. F. Codd"
-          },
-          "answer": "D",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT202",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 3,
-          "unit_name": "3 Relational model",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT202.U3.T6"
         },
         {
           "id": 103,
@@ -15293,28 +14121,6 @@
           "source": "sibling",
           "unit": 7,
           "topic_id": "BIT202.U7.T2"
-        },
-        {
-          "id": "S054",
-          "question": "GRANT and REVOKE belong to which SQL sublanguage?",
-          "options": {
-            "A": "DCL",
-            "B": "TCL",
-            "C": "DML",
-            "D": "DDL"
-          },
-          "answer": "A",
-          "level": 0,
-          "type": "recall",
-          "tag": "L1 - BIT202",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit_name": "DDL / DML / DCL / TCL",
-          "explanation": "DCL controls access; TCL is COMMIT / ROLLBACK.",
-          "source": "sibling",
-          "unit": 4,
-          "topic_id": "BIT202.U4.T5"
         },
         {
           "id": "S055",
@@ -15688,7 +14494,7 @@
     {
       "subject": "Operating Systems",
       "subject_code": "BIT204",
-      "question_count": 91,
+      "question_count": 89,
       "questions": [
         {
           "id": 1,
@@ -16542,29 +15348,6 @@
           "topic_id": "BIT204.U4.T9"
         },
         {
-          "id": 53,
-          "question": "Which file allocation method has no external fragmentation and supports direct access with index blocks?",
-          "options": {
-            "A": "Sequential",
-            "B": "Linked",
-            "C": "Indexed",
-            "D": "Contiguous"
-          },
-          "answer": "C",
-          "level": 3,
-          "type": "recall",
-          "tag": "L3 - BIT204",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 4,
-          "unit_name": "4 Memory management and file systems",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT204.U4.T4"
-        },
-        {
           "id": 54,
           "question": "RAID 1 provides",
           "options": {
@@ -16839,29 +15622,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT204.U4.T2"
-        },
-        {
-          "id": 92,
-          "question": "A single-level directory structure suffers from",
-          "options": {
-            "A": "naming conflicts among users",
-            "B": "no files",
-            "C": "no names",
-            "D": "too many levels"
-          },
-          "answer": "A",
-          "level": 3,
-          "type": "recall",
-          "tag": "L3 - BIT204",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 4,
-          "unit_name": "4 Memory management and file systems",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT204.U4.T12"
         },
         {
           "id": 96,
@@ -17785,7 +16545,7 @@
     {
       "subject": "Web Technology",
       "subject_code": "BIT251",
-      "question_count": 135,
+      "question_count": 127,
       "questions": [
         {
           "id": 1,
@@ -17947,29 +16707,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT251/BIT301.U6.T1"
-        },
-        {
-          "id": 9,
-          "question": "In jQuery, which selector selects all elements with the class item?",
-          "options": {
-            "A": "$(\".item\")",
-            "B": "$(\"*item\")",
-            "C": "$(\"item\")",
-            "D": "$(\"#item\")"
-          },
-          "answer": "A",
-          "level": 3,
-          "type": "recall",
-          "tag": "L3 - BIT251",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 11,
-          "unit_name": "11 Working with databases",
-          "unit_conf": "low",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT251/BIT301.U11.T2"
         },
         {
           "id": 11,
@@ -18154,29 +16891,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT251/BIT301.U6.T6"
-        },
-        {
-          "id": 23,
-          "question": "Which HTTP method is idempotent and used to retrieve data?",
-          "options": {
-            "A": "GET",
-            "B": "CONNECT",
-            "C": "POST",
-            "D": "PATCH"
-          },
-          "answer": "A",
-          "level": 0,
-          "type": "recall",
-          "tag": "L1 - BIT251",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 1,
-          "unit_name": "1 Introduction",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT251/BIT301.U1.T5"
         },
         {
           "id": 24,
@@ -18938,29 +17652,6 @@
           "topic_id": "BIT251/BIT301.U3.T4"
         },
         {
-          "id": 77,
-          "question": "JavaScript's NaN === NaN evaluates to",
-          "options": {
-            "A": "false",
-            "B": "true",
-            "C": "undefined",
-            "D": "error"
-          },
-          "answer": "A",
-          "level": 0,
-          "type": "recall",
-          "tag": "L0 - BIT251",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 4,
-          "unit_name": "4 JavaScript",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT251/BIT301.U4.T11"
-        },
-        {
           "id": 78,
           "question": "PHP mysqli prepared statements help to",
           "options": {
@@ -19467,29 +18158,6 @@
           "topic_id": "BIT251/BIT301.U3.T3"
         },
         {
-          "id": 131,
-          "question": "The CSS property to align text centre is",
-          "options": {
-            "A": "text-align: center",
-            "B": "font-align",
-            "C": "text-center",
-            "D": "align: center"
-          },
-          "answer": "A",
-          "level": 0,
-          "type": "recall",
-          "tag": "L0 - BIT251",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 3,
-          "unit_name": "3 CSS",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT251/BIT301.U3.T3"
-        },
-        {
           "id": 132,
           "question": "The CSS property that removes underline from links is",
           "options": {
@@ -19904,29 +18572,6 @@
           "topic_id": "BIT251/BIT301.U8.T4"
         },
         {
-          "id": 153,
-          "question": "The function to check if a value is not a number is",
-          "options": {
-            "A": "notNumber()",
-            "B": "isNaN()",
-            "C": "checkNaN()",
-            "D": "isNumber()"
-          },
-          "answer": "B",
-          "level": 1,
-          "type": "sibling",
-          "tag": "L1 - BIT251",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 7,
-          "unit_name": "7 Functions",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT251/BIT301.U7.T1"
-        },
-        {
           "id": 154,
           "question": "The array method that adds an element at the end is",
           "options": {
@@ -19936,29 +18581,6 @@
             "D": "insert()"
           },
           "answer": "A",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT251",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 8,
-          "unit_name": "8 Strings and arrays",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT251/BIT301.U8.T4"
-        },
-        {
-          "id": 155,
-          "question": "The array method that removes the last element is",
-          "options": {
-            "A": "delete()",
-            "B": "pop()",
-            "C": "remove()",
-            "D": "shift()"
-          },
-          "answer": "B",
           "level": 1,
           "type": "recall",
           "tag": "L1 - BIT251",
@@ -20224,29 +18846,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT251/BIT301.U6.T6"
-        },
-        {
-          "id": 180,
-          "question": "The PHP function to get string length is",
-          "options": {
-            "A": "strlen()",
-            "B": "length()",
-            "C": "count()",
-            "D": "size()"
-          },
-          "answer": "A",
-          "level": 0,
-          "type": "recall",
-          "tag": "L0 - BIT251",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 8,
-          "unit_name": "8 Strings and arrays",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT251/BIT301.U8.T4"
         },
         {
           "id": 181,
@@ -20541,29 +19140,6 @@
           "source": "sibling",
           "unit": 5,
           "topic_id": "BIT251/BIT301.U5.T1"
-        },
-        {
-          "id": "U13-01",
-          "question": "Which php.ini directive controls whether PHP error messages are displayed in the browser?",
-          "options": {
-            "A": "display_errors",
-            "B": "error_log",
-            "C": "max_execution_time",
-            "D": "upload_max_filesize"
-          },
-          "answer": "A",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT251",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 13,
-          "unit_name": "13 Debugging PHP",
-          "unit_conf": "high",
-          "explanation": "display_errors controls browser display of errors; error_log sets the log destination, and the other directives control execution time or uploads.",
-          "source": "original",
-          "topic_id": "BIT251/BIT301.U13.T3"
         },
         {
           "id": "U13-02",
@@ -20892,7 +19468,7 @@
     {
       "subject": "Systems Analysis and Design",
       "subject_code": "BIT253",
-      "question_count": 100,
+      "question_count": 94,
       "questions": [
         {
           "id": 1,
@@ -21677,29 +20253,6 @@
           "topic_id": "BIT253.U4.T6"
         },
         {
-          "id": 44,
-          "question": "Testing how modules work together after they are combined is:",
-          "options": {
-            "A": "Integration testing",
-            "B": "Unit testing",
-            "C": "Acceptance testing",
-            "D": "Alpha testing"
-          },
-          "answer": "A",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT253",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 5,
-          "unit_name": "5 Implementation and maintenance",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT253.U5.T1"
-        },
-        {
           "id": 46,
           "question": "Fixing a bug found after the system is installed is:",
           "options": {
@@ -21746,29 +20299,6 @@
           "topic_id": "BIT253.U1.T5"
         },
         {
-          "id": 50,
-          "question": "Which model emphasizes risk analysis in each iteration?",
-          "options": {
-            "A": "V-model",
-            "B": "Spiral",
-            "C": "Big bang",
-            "D": "Waterfall"
-          },
-          "answer": "B",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT253",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 3,
-          "unit_name": "3 Analysis",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT253.U3.T2"
-        },
-        {
           "id": 51,
           "question": "Which technique collects requirements by directly questioning users?",
           "options": {
@@ -21801,29 +20331,6 @@
             "D": "Just Another Design"
           },
           "answer": "B",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT253",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 3,
-          "unit_name": "3 Analysis",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT253.U3.T2"
-        },
-        {
-          "id": 53,
-          "question": "Observing users at their workplace is",
-          "options": {
-            "A": "observation",
-            "B": "benchmarking",
-            "C": "brainstorming",
-            "D": "questionnaire"
-          },
-          "answer": "A",
           "level": 1,
           "type": "recall",
           "tag": "L1 - BIT253",
@@ -21951,29 +20458,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT253.U5.T1"
-        },
-        {
-          "id": 69,
-          "question": "Which maintenance fixes errors found after delivery?",
-          "options": {
-            "A": "Corrective",
-            "B": "Perfective",
-            "C": "Adaptive",
-            "D": "Preventive"
-          },
-          "answer": "A",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT253",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 5,
-          "unit_name": "5 Implementation and maintenance",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT253.U5.T6"
         },
         {
           "id": 70,
@@ -22735,29 +21219,6 @@
           "topic_id": "BIT253.U3.T2"
         },
         {
-          "id": 131,
-          "question": "The tool used to show relationships between entities is",
-          "options": {
-            "A": "flowchart",
-            "B": "DFD",
-            "C": "ER diagram",
-            "D": "Gantt chart"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT253",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 3,
-          "unit_name": "3 Analysis",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT253.U3.T2"
-        },
-        {
           "id": 132,
           "question": "The tool used to schedule project tasks over time is",
           "options": {
@@ -22870,28 +21331,6 @@
           "source": "sibling",
           "unit": 6,
           "topic_id": "BIT253.U6.T3"
-        },
-        {
-          "id": "S072",
-          "question": "Which SDLC model suits unclear requirements when users need an early working sample?",
-          "options": {
-            "A": "Waterfall",
-            "B": "RAD",
-            "C": "Prototyping",
-            "D": "Spiral"
-          },
-          "answer": "C",
-          "level": 0,
-          "type": "recall",
-          "tag": "L1 - BIT253",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit_name": "SDLC models",
-          "explanation": "Spiral = risk, RAD = speed, waterfall = fixed requirements.",
-          "source": "sibling",
-          "unit": 2,
-          "topic_id": "BIT253.U2.T4"
         },
         {
           "id": "S073",
@@ -23194,7 +21633,7 @@
     {
       "subject": "Network and Data Communications",
       "subject_code": "BIT254",
-      "question_count": 98,
+      "question_count": 96,
       "questions": [
         {
           "id": 1,
@@ -23358,29 +21797,6 @@
           "topic_id": "BIT254.U3.T3"
         },
         {
-          "id": 8,
-          "question": "A CRC uses the generator polynomial x³ + x + 1 (divisor 1011). How many zero bits are appended to the dataword before division?",
-          "options": {
-            "A": "1",
-            "B": "3",
-            "C": "2",
-            "D": "4"
-          },
-          "answer": "B",
-          "level": 2,
-          "type": "calc",
-          "tag": "L2 - BIT254",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 3,
-          "unit_name": "3 Data link layer",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT254.U3.T5"
-        },
-        {
           "id": 9,
           "question": "Using bit stuffing with the flag 01111110 (insert a 0 after five consecutive 1s), the data 0111111011 is transmitted as:",
           "options": {
@@ -23440,29 +21856,6 @@
           "type": "recall",
           "tag": "L2 - BIT254",
           "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 4,
-          "unit_name": "4 Network layer",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT254.U4.T2"
-        },
-        {
-          "id": 12,
-          "question": "The directed broadcast address of the host 192.168.5.130/26 is:",
-          "options": {
-            "A": "192.168.5.255",
-            "B": "192.168.5.191",
-            "C": "192.168.5.190",
-            "D": "192.168.5.129"
-          },
-          "answer": "B",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT254",
-          "regeneratable": true,
           "shuffle_safe": true,
           "giveaway_risk": false,
           "unit": 4,
@@ -25450,7 +23843,7 @@
     {
       "subject": "Software Engineering",
       "subject_code": "BIT302",
-      "question_count": 98,
+      "question_count": 90,
       "questions": [
         {
           "id": 1,
@@ -25612,52 +24005,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT302.U6.T5"
-        },
-        {
-          "id": 8,
-          "question": "In Kruchten's 4+1 view model, which view shows how the software is decomposed into modules and packages for development?",
-          "options": {
-            "A": "Logical view",
-            "B": "Physical view",
-            "C": "Development view",
-            "D": "Process view"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT302",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 5,
-          "unit_name": "5 Architectural design",
-          "unit_conf": "low",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT302.U5.T2"
-        },
-        {
-          "id": 9,
-          "question": "Which design pattern defines a one-to-many dependency so that when one object changes state all its dependents are notified automatically?",
-          "options": {
-            "A": "Factory",
-            "B": "Observer",
-            "C": "Singleton",
-            "D": "Facade"
-          },
-          "answer": "B",
-          "level": 3,
-          "type": "recall",
-          "tag": "L3 - BIT302",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 6,
-          "unit_name": "6 Design and implementation",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT302.U6.T1"
         },
         {
           "id": 11,
@@ -26097,29 +24444,6 @@
           "topic_id": "BIT302.U8.T1"
         },
         {
-          "id": 42,
-          "question": "Which of the following is a project management activity?",
-          "options": {
-            "A": "Coding",
-            "B": "Risk management",
-            "C": "Unit testing",
-            "D": "Database design"
-          },
-          "answer": "B",
-          "level": 1,
-          "type": "sibling",
-          "tag": "L1 - BIT302",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 8,
-          "unit_name": "8 Project management and planning",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT302.U8.T1"
-        },
-        {
           "id": 43,
           "question": "A bar chart showing tasks against a calendar timeline is a:",
           "options": {
@@ -26233,52 +24557,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT302.U1.T2"
-        },
-        {
-          "id": 51,
-          "question": "Scrum's time-boxed iteration is called a",
-          "options": {
-            "A": "sprint",
-            "B": "baseline",
-            "C": "milestone",
-            "D": "release"
-          },
-          "answer": "A",
-          "level": 0,
-          "type": "recall",
-          "tag": "L1 - BIT302",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 2,
-          "unit_name": "2 Software process models",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT302.U2.T1"
-        },
-        {
-          "id": 52,
-          "question": "In Scrum, the team's prioritized list of features is the",
-          "options": {
-            "A": "daily scrum",
-            "B": "burn chart",
-            "C": "product backlog",
-            "D": "sprint review"
-          },
-          "answer": "C",
-          "level": 0,
-          "type": "recall",
-          "tag": "L1 - BIT302",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 8,
-          "unit_name": "8 Project management and planning",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT302.U8.T7"
         },
         {
           "id": 53,
@@ -26902,29 +25180,6 @@
           "topic_id": "BIT302.U2.T1"
         },
         {
-          "id": 115,
-          "question": "Which Scrum event lasts at most 15 minutes daily?",
-          "options": {
-            "A": "Sprint review",
-            "B": "Sprint planning",
-            "C": "Retrospective",
-            "D": "Daily scrum"
-          },
-          "answer": "D",
-          "level": 0,
-          "type": "recall",
-          "tag": "L1 - BIT302",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 2,
-          "unit_name": "2 Software process models",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT302.U2.T1"
-        },
-        {
           "id": 119,
           "question": "Which testing level follows unit testing?",
           "options": {
@@ -27086,29 +25341,6 @@
           "topic_id": "BIT302.U1.T2"
         },
         {
-          "id": 136,
-          "question": "Which is a layered technology foundation of software engineering?",
-          "options": {
-            "A": "Coding speed",
-            "B": "Hardware",
-            "C": "Marketing",
-            "D": "Quality focus"
-          },
-          "answer": "D",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT302",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 5,
-          "unit_name": "5 Architectural design",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT302.U5.T2"
-        },
-        {
           "id": 137,
           "question": "Which life cycle model includes risk analysis at its core?",
           "options": {
@@ -27222,29 +25454,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT302.U9.T1"
-        },
-        {
-          "id": 155,
-          "question": "The agile manifesto was published in",
-          "options": {
-            "A": "2001",
-            "B": "1981",
-            "C": "1991",
-            "D": "2011"
-          },
-          "answer": "A",
-          "level": 0,
-          "type": "recall",
-          "tag": "L1 - BIT302",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 2,
-          "unit_name": "2 Software process models",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT302.U2.T5"
         },
         {
           "id": 156,
@@ -27707,7 +25916,7 @@
     {
       "subject": "Management Information System",
       "subject_code": "BIT353",
-      "question_count": 121,
+      "question_count": 117,
       "questions": [
         {
           "id": 2,
@@ -28952,29 +27161,6 @@
           "topic_id": "BIT353.U1.T3"
         },
         {
-          "id": 94,
-          "question": "Output returned to people to evaluate or correct input is",
-          "options": {
-            "A": "feedback",
-            "B": "storage",
-            "C": "processing",
-            "D": "data"
-          },
-          "answer": "A",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT353",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 1,
-          "unit_name": "1 Information systems in global business",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT353.U1.T2"
-        },
-        {
           "id": 95,
           "question": "Raw facts describing events are called",
           "options": {
@@ -29872,29 +28058,6 @@
           "topic_id": "BIT353.U6.T2"
         },
         {
-          "id": 242,
-          "question": "Semistructured decisions are best supported by",
-          "options": {
-            "A": "DSS",
-            "B": "only paper",
-            "C": "a calculator",
-            "D": "TPS"
-          },
-          "answer": "A",
-          "level": 1,
-          "type": "sibling",
-          "tag": "L1 - BIT353",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 7,
-          "unit_name": "7 Enhancing decision making",
-          "unit_conf": "low",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT353.U7.T1"
-        },
-        {
           "id": 243,
           "question": "Executive dashboards are mainly for",
           "options": {
@@ -30147,28 +28310,6 @@
           "topic_id": "BIT353.U2.T2"
         },
         {
-          "id": "S097",
-          "question": "Which system helps middle managers with non-routine decisions through what-if analysis?",
-          "options": {
-            "A": "Decision support system",
-            "B": "Transaction processing system",
-            "C": "Executive support system",
-            "D": "Management information system"
-          },
-          "answer": "A",
-          "level": 0,
-          "type": "recall",
-          "tag": "L1 - BIT353",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit_name": "DSS",
-          "explanation": "MIS = routine summary reports.",
-          "source": "sibling",
-          "unit": 2,
-          "topic_id": "BIT353.U2.T2"
-        },
-        {
           "id": "S098",
           "question": "Which is NOT one of Porter's five competitive forces?",
           "options": {
@@ -30257,29 +28398,6 @@
           "explanation": "E-commerce covers buying and selling electronically, while e-business is broader and includes internal and partner-facing digital processes.",
           "source": "original",
           "topic_id": "BIT353.U2.T1"
-        },
-        {
-          "id": "U2-03",
-          "question": "Which is the best example of social business rather than ordinary collaboration?",
-          "options": {
-            "A": "Two employees exchanging email about a report",
-            "B": "A manager holding a face-to-face team meeting",
-            "C": "Employees using an internal social platform to share expertise across departments",
-            "D": "A customer calling a help desk"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "sibling",
-          "tag": "L1 - BIT353",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 2,
-          "unit_name": "2 Global business and collaboration",
-          "unit_conf": "high",
-          "explanation": "Social business uses social platforms and networks to improve collaboration and knowledge sharing across the organization; the other options are ordinary collaboration or support channels.",
-          "source": "original",
-          "topic_id": "BIT353.U2.T5"
         },
         {
           "id": "U2-04",
@@ -30493,31 +28611,8 @@
     {
       "subject": "E-Commerce",
       "subject_code": "BIT403",
-      "question_count": 121,
+      "question_count": 111,
       "questions": [
-        {
-          "id": 1,
-          "question": "A customer orders a physical book online and it is delivered by courier. This is an example of:",
-          "options": {
-            "A": "C2C e-commerce",
-            "B": "partial e-commerce",
-            "C": "pure e-commerce",
-            "D": "social e-commerce"
-          },
-          "answer": "B",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT403",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 2,
-          "unit_name": "2 Business models",
-          "unit_conf": "low",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT403.U2.T6"
-        },
         {
           "id": 2,
           "question": "Which element of a business model answers the question \"Why will customers buy from us?\"",
@@ -30816,52 +28911,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT403.U6.T6"
-        },
-        {
-          "id": 20,
-          "question": "Two-way communication between merchant and consumer, as in an online chat, is the feature:",
-          "options": {
-            "A": "Interactivity",
-            "B": "Information density",
-            "C": "Richness",
-            "D": "Ubiquity"
-          },
-          "answer": "A",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT403",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 1,
-          "unit_name": "1 Introduction",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT403.U1.T2"
-        },
-        {
-          "id": 21,
-          "question": "Targeting marketing messages to individuals based on name, interests and past purchases is:",
-          "options": {
-            "A": "Universal standards",
-            "B": "Interactivity",
-            "C": "Richness",
-            "D": "Personalization"
-          },
-          "answer": "D",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT403",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 6,
-          "unit_name": "6 Marketing and advertising",
-          "unit_conf": "low",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT403.U6.T1"
         },
         {
           "id": 22,
@@ -31508,29 +29557,6 @@
           "topic_id": "BIT403.U4.T1"
         },
         {
-          "id": 54,
-          "question": "SET was developed jointly by:",
-          "options": {
-            "A": "Visa and MasterCard",
-            "B": "Microsoft and Google",
-            "C": "PayPal and eBay",
-            "D": "IBM and Intel"
-          },
-          "answer": "A",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT403",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 3,
-          "unit_name": "3 Security",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT403.U3.T6"
-        },
-        {
           "id": 55,
           "question": "In an English auction:",
           "options": {
@@ -31575,29 +29601,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT403.U5.T1"
-        },
-        {
-          "id": 57,
-          "question": "Software that tracks the items a customer has selected for purchase is the:",
-          "options": {
-            "A": "Web crawler",
-            "B": "Catalog server",
-            "C": "Payment gateway",
-            "D": "Shopping cart"
-          },
-          "answer": "D",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT403",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 5,
-          "unit_name": "5 Building an e-commerce system",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT403.U5.T2"
         },
         {
           "id": 58,
@@ -31759,29 +29762,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT403.U1.T2"
-        },
-        {
-          "id": 69,
-          "question": "An auction site where individuals sell to individuals is",
-          "options": {
-            "A": "C2B",
-            "B": "C2C",
-            "C": "B2C",
-            "D": "B2B"
-          },
-          "answer": "B",
-          "level": 0,
-          "type": "recall",
-          "tag": "L1 - BIT403",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 2,
-          "unit_name": "2 Business models",
-          "unit_conf": "low",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT403.U2.T4"
         },
         {
           "id": 70,
@@ -32219,29 +30199,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT403.U4.T5"
-        },
-        {
-          "id": 171,
-          "question": "Which catalog suits a store with frequently changing prices and stock?",
-          "options": {
-            "A": "Fixed list",
-            "B": "Printed catalog",
-            "C": "Dynamic catalog",
-            "D": "Static catalog"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT403",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 5,
-          "unit_name": "5 Building an e-commerce system",
-          "unit_conf": "low",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT403.U5.T1"
         },
         {
           "id": 173,
@@ -32727,29 +30684,6 @@
           "topic_id": "BIT403.U1.T4"
         },
         {
-          "id": 242,
-          "question": "Selling through social networks is called",
-          "options": {
-            "A": "local commerce",
-            "B": "offline commerce",
-            "C": "telecommerce",
-            "D": "social e-commerce"
-          },
-          "answer": "D",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT403",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 1,
-          "unit_name": "1 Introduction",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT403.U1.T4"
-        },
-        {
           "id": 243,
           "question": "Which is a B2C example?",
           "options": {
@@ -32955,28 +30889,6 @@
           "topic_id": "BIT403.U2.T4"
         },
         {
-          "id": "S078",
-          "question": "A DDoS attack differs from a DoS attack because",
-          "options": {
-            "A": "the flood comes from many compromised computers at once",
-            "B": "the flood comes from a single attacking machine on one network",
-            "C": "it encrypts stored files and demands a payment",
-            "D": "it steals passwords instead of flooding the target servers"
-          },
-          "answer": "A",
-          "level": 0,
-          "type": "sibling",
-          "tag": "L1 - BIT403",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit_name": "DoS ≠ DDoS",
-          "explanation": "Distributed = many sources.",
-          "source": "sibling",
-          "unit": 5,
-          "topic_id": "BIT403.U5.T5"
-        },
-        {
           "id": "S079",
           "question": "Ensuring that a message was not altered in transit is the security dimension of",
           "options": {
@@ -32996,29 +30908,6 @@
           "explanation": "Confidentiality = secrecy; authenticity = identity; nonrepudiation = cannot deny.",
           "source": "sibling",
           "topic_id": "BIT403.U5.T1"
-        },
-        {
-          "id": 263,
-          "question": "In a Vickrey auction, the winning bidder typically pays:",
-          "options": {
-            "A": "The highest bidder wins and pays the highest bid",
-            "B": "The lowest bidder wins and pays the second-lowest bid",
-            "C": "The highest bidder wins and pays the second-highest bid",
-            "D": "All bidders pay the same fixed amount after the auction"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT403",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 4,
-          "unit_name": "4 Payment systems",
-          "unit_conf": "high",
-          "explanation": "A Vickrey auction is a sealed-bid second-price auction: the highest bidder wins but pays the second-highest bid.",
-          "source": "scope-expansion",
-          "topic_id": "BIT403.U4.T5"
         },
         {
           "id": 264,
@@ -33278,7 +31167,7 @@
     {
       "subject": "Computer Graphics",
       "subject_code": "BIT304",
-      "question_count": 67,
+      "question_count": 64,
       "questions": [
         {
           "id": 1,
@@ -33488,29 +31377,6 @@
           "topic_id": "BIT304.U3.T1"
         },
         {
-          "id": 10,
-          "question": "In Liang–Barsky clipping, p_k = 0 for a clipping boundary means that the line is:",
-          "options": {
-            "A": "leaving the window across that boundary",
-            "B": "parallel to that boundary",
-            "C": "perpendicular to that boundary",
-            "D": "entering the window across that boundary"
-          },
-          "answer": "B",
-          "level": 3,
-          "type": "calc",
-          "tag": "L3 - BIT304",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 4,
-          "unit_name": "4 2D viewing and clipping",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT304.U4.T5"
-        },
-        {
           "id": 12,
           "question": "Which projection makes objects that are farther from the viewer appear smaller, using a centre of projection at a finite distance?",
           "options": {
@@ -33532,29 +31398,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT304.U5.T4"
-        },
-        {
-          "id": 13,
-          "question": "A Bézier curve defined by 5 control points has degree:",
-          "options": {
-            "A": "3",
-            "B": "5",
-            "C": "4",
-            "D": "6"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT304",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 6,
-          "unit_name": "6 3D object representation and curves",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT304.U6.T5"
         },
         {
           "id": 14,
@@ -33647,29 +31490,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT304.U8.T1"
-        },
-        {
-          "id": 18,
-          "question": "In OpenGL (GLUT), which function registers the callback that is called whenever the window needs to be redrawn?",
-          "options": {
-            "A": "glutMouseFunc",
-            "B": "glutKeyboardFunc",
-            "C": "glutIdleFunc",
-            "D": "glutDisplayFunc"
-          },
-          "answer": "D",
-          "level": 3,
-          "type": "recall",
-          "tag": "L3 - BIT304",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 10,
-          "unit_name": "10 OpenGL",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT304.U10.T1"
         },
         {
           "id": 19,
@@ -34821,7 +32641,7 @@
     {
       "subject": "Artificial Intelligence",
       "subject_code": "BIT252",
-      "question_count": 110,
+      "question_count": 106,
       "questions": [
         {
           "id": 2,
@@ -35121,29 +32941,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT252.U7.T1"
-        },
-        {
-          "id": 15,
-          "question": "A perceptron has weight w = 0.5, learning rate η = 0.1, input x = 2, target t = 1 and actual output y = 0. Using w_new = w + η(t − y)x, the new weight is:",
-          "options": {
-            "A": "0.9",
-            "B": "0.7",
-            "C": "0.5",
-            "D": "0.6"
-          },
-          "answer": "B",
-          "level": 2,
-          "type": "calc",
-          "tag": "L2 - BIT252",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 5,
-          "unit_name": "5 Neural networks",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT252.U5.T5"
         },
         {
           "id": 16,
@@ -36894,52 +34691,6 @@
           "topic_id": "BIT252.U4.T6"
         },
         {
-          "id": 193,
-          "question": "LISP stands for",
-          "options": {
-            "A": "language programming",
-            "B": "list processing",
-            "C": "list programming",
-            "D": "logic processing"
-          },
-          "answer": "B",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT252",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 4,
-          "unit_name": "4 Knowledge representation",
-          "unit_conf": "low",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT252.U4.T6"
-        },
-        {
-          "id": 194,
-          "question": "LISP was developed by",
-          "options": {
-            "A": "John McCarthy",
-            "B": "Bjarne Stroustrup",
-            "C": "Dennis Ritchie",
-            "D": "Alan Turing"
-          },
-          "answer": "A",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT252",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 1,
-          "unit_name": "1 Introduction",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT252.U1.T3"
-        },
-        {
           "id": 196,
           "question": "DENDRAL was an expert system for",
           "options": {
@@ -36961,29 +34712,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "BIT252.U7.T1"
-        },
-        {
-          "id": 199,
-          "question": "Fuzzy logic was introduced by",
-          "options": {
-            "A": "Frank Rosenblatt",
-            "B": "Alan Turing",
-            "C": "Lotfi Zadeh",
-            "D": "John McCarthy"
-          },
-          "answer": "C",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - BIT252",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 4,
-          "unit_name": "4 Knowledge representation",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "BIT252.U4.T6"
         },
         {
           "id": 201,
@@ -37353,7 +35081,7 @@
     {
       "subject": "Basic Mathematics: Calculus & Functions",
       "subject_code": "MTH104",
-      "question_count": 151,
+      "question_count": 136,
       "questions": [
         {
           "id": 1,
@@ -38161,29 +35889,6 @@
           "topic_id": "MTH104.U1.T4"
         },
         {
-          "id": 36,
-          "question": "A spherical balloon's radius grows at 0.5 cm/s. When $r=2$ cm, the volume grows at (cm$^3$/s)",
-          "options": {
-            "A": "$4\\pi$",
-            "B": "$16\\pi$",
-            "C": "$\\tfrac{32\\pi}{3}$",
-            "D": "$8\\pi$"
-          },
-          "answer": "D",
-          "level": 3,
-          "type": "calc",
-          "tag": "L3 - MTH104",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 6,
-          "unit_name": "6 Applications of definite integrals",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH104.U6.T1"
-        },
-        {
           "id": 37,
           "question": "A particle has position $s(t)=t^3-6t^2$. Its velocity at $t=2$ is",
           "options": {
@@ -38690,29 +36395,6 @@
           "topic_id": "MTH104.U6.T1"
         },
         {
-          "id": 59,
-          "question": "A box is made from a 12 cm square sheet by cutting squares of side $x$ from the corners. Volume $x(12-2x)^2$ is maximum at $x=$",
-          "options": {
-            "A": "3",
-            "B": "1",
-            "C": "4",
-            "D": "2"
-          },
-          "answer": "D",
-          "level": 3,
-          "type": "calc",
-          "tag": "L3 - MTH104",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 6,
-          "unit_name": "6 Applications of definite integrals",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH104.U6.T1"
-        },
-        {
           "id": 60,
           "question": "A farmer has 100 m of fence for a rectangular pen with one side along a river (no fence there). The maximum area (m$^2$) is",
           "options": {
@@ -38757,29 +36439,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "MTH104.U4.T1"
-        },
-        {
-          "id": 62,
-          "question": "Newton's method for $f(x)=x^2-2$ with $x_0=1$ gives $x_1=$",
-          "options": {
-            "A": "2",
-            "B": "0.5",
-            "C": "1.5",
-            "D": "1.4"
-          },
-          "answer": "C",
-          "level": 3,
-          "type": "calc",
-          "tag": "L3 - MTH104",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 4,
-          "unit_name": "4 Applications of derivatives",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH104.U4.T7"
         },
         {
           "id": 63,
@@ -39173,75 +36832,6 @@
           "topic_id": "MTH104.U6.T1"
         },
         {
-          "id": 80,
-          "question": "A solid lies between $x=0$ and $x=3$ with cross-sectional area $A(x)=2x$. Its volume is",
-          "options": {
-            "A": "18",
-            "B": "6",
-            "C": "3",
-            "D": "9"
-          },
-          "answer": "D",
-          "level": 3,
-          "type": "calc",
-          "tag": "L3 - MTH104",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 6,
-          "unit_name": "6 Applications of definite integrals",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH104.U6.T4"
-        },
-        {
-          "id": 81,
-          "question": "The region under $y=\\sqrt x$ for $0\\le x\\le4$ is revolved about the $x$-axis. The volume is",
-          "options": {
-            "A": "$16\\pi$",
-            "B": "$8\\pi$",
-            "C": "$4\\pi$",
-            "D": "$\\tfrac{16\\pi}{3}$"
-          },
-          "answer": "B",
-          "level": 3,
-          "type": "calc",
-          "tag": "L3 - MTH104",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 6,
-          "unit_name": "6 Applications of definite integrals",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH104.U6.T1"
-        },
-        {
-          "id": 82,
-          "question": "The arc length of $y=2x$ from $x=0$ to $x=3$ is",
-          "options": {
-            "A": "3",
-            "B": "6",
-            "C": "$3\\sqrt5$",
-            "D": "9"
-          },
-          "answer": "C",
-          "level": 3,
-          "type": "calc",
-          "tag": "L3 - MTH104",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 6,
-          "unit_name": "6 Applications of definite integrals",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH104.U6.T2"
-        },
-        {
           "id": 83,
           "question": "A force $F(x)=3x$ N acts from $x=0$ to $x=4$ m. The work done (J) is",
           "options": {
@@ -39288,29 +36878,6 @@
           "topic_id": "MTH104.U6.T2"
         },
         {
-          "id": 85,
-          "question": "A rod on $[0,2]$ has density $\\delta(x)=x$. Its centre of mass is at $\\bar x=$",
-          "options": {
-            "A": "$\\tfrac83$",
-            "B": "1",
-            "C": "$\\tfrac23$",
-            "D": "$\\tfrac43$"
-          },
-          "answer": "D",
-          "level": 1,
-          "type": "calc",
-          "tag": "L1 - MTH104",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 6,
-          "unit_name": "6 Applications of definite integrals",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH104.U6.T5"
-        },
-        {
           "id": 86,
           "question": "$\\displaystyle\\int xe^x\\,dx=$",
           "options": {
@@ -39318,29 +36885,6 @@
             "B": "$\\dfrac{x^2}{2}e^x+C$",
             "C": "$xe^x+e^x+C$",
             "D": "$xe^x-e^x+C$"
-          },
-          "answer": "D",
-          "level": 0,
-          "type": "calc",
-          "tag": "L0 - MTH104",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 5,
-          "unit_name": "5 Integration",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH104.U5.T3"
-        },
-        {
-          "id": 87,
-          "question": "$\\displaystyle\\int x\\ln x\\,dx=$",
-          "options": {
-            "A": "$\\dfrac{x^2}{2}\\ln x+\\dfrac{x^2}{4}+C$",
-            "B": "$x\\ln x-x+C$",
-            "C": "$\\dfrac{x^2}{2}\\ln x-\\dfrac{x^2}{2}+C$",
-            "D": "$\\dfrac{x^2}{2}\\ln x-\\dfrac{x^2}{4}+C$"
           },
           "answer": "D",
           "level": 0,
@@ -39665,121 +37209,6 @@
             "D": "$y=1+e^{-x}$"
           },
           "answer": "B",
-          "level": 1,
-          "type": "calc",
-          "tag": "L1 - MTH104",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 8,
-          "unit_name": "8 First order differential equations",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH104.U8.T1"
-        },
-        {
-          "id": 102,
-          "question": "For the autonomous equation $y'=y(y-2)$, the stable equilibrium is",
-          "options": {
-            "A": "neither (both are unstable)",
-            "B": "$y=2$",
-            "C": "$y=1$",
-            "D": "$y=0$"
-          },
-          "answer": "D",
-          "level": 1,
-          "type": "calc",
-          "tag": "L1 - MTH104",
-          "regeneratable": true,
-          "shuffle_safe": false,
-          "giveaway_risk": false,
-          "unit": 8,
-          "unit_name": "8 First order differential equations",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH104.U8.T1"
-        },
-        {
-          "id": 103,
-          "question": "For $y'=x+y$, $y(0)=1$, Euler's method with $h=0.2$ gives $y(0.2)\\approx$",
-          "options": {
-            "A": "1.2",
-            "B": "1.4",
-            "C": "1.1",
-            "D": "1.02"
-          },
-          "answer": "A",
-          "level": 3,
-          "type": "calc",
-          "tag": "L3 - MTH104",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 8,
-          "unit_name": "8 First order differential equations",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH104.U8.T3"
-        },
-        {
-          "id": 104,
-          "question": "For $y'=y$, $y(0)=1$, Euler's method with $h=0.5$ gives $y(1)\\approx$",
-          "options": {
-            "A": "1.5",
-            "B": "2.25",
-            "C": "2.5",
-            "D": "2"
-          },
-          "answer": "B",
-          "level": 3,
-          "type": "calc",
-          "tag": "L3 - MTH104",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 8,
-          "unit_name": "8 First order differential equations",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH104.U8.T3"
-        },
-        {
-          "id": 105,
-          "question": "On the slope field of $y'=x-y$, the slope at $(2,1)$ is",
-          "options": {
-            "A": "1",
-            "B": "3",
-            "C": "$-1$",
-            "D": "2"
-          },
-          "answer": "A",
-          "level": 1,
-          "type": "calc",
-          "tag": "L1 - MTH104",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 8,
-          "unit_name": "8 First order differential equations",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH104.U8.T1"
-        },
-        {
-          "id": 106,
-          "question": "For the system $x'=x$, $y'=-y$, the origin is a",
-          "options": {
-            "A": "saddle point",
-            "B": "centre",
-            "C": "stable node",
-            "D": "unstable node"
-          },
-          "answer": "A",
           "level": 1,
           "type": "calc",
           "tag": "L1 - MTH104",
@@ -40254,29 +37683,6 @@
           "topic_id": "MTH104.U10.T5"
         },
         {
-          "id": 127,
-          "question": "The directional derivative of $f(x,y)=x^2y$ at $(1,2)$ in the direction of the unit vector $\\left(\\tfrac35,\\tfrac45\\right)$ is",
-          "options": {
-            "A": "$\\tfrac{16}{5}$",
-            "B": "1",
-            "C": "4",
-            "D": "$\\tfrac{12}{5}$"
-          },
-          "answer": "A",
-          "level": 0,
-          "type": "calc",
-          "tag": "L0 - MTH104",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 3,
-          "unit_name": "3 Differentiation",
-          "unit_conf": "low",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH104.U3.T1"
-        },
-        {
           "id": 128,
           "question": "The maximum rate of change of $f(x,y)=x^2+y^2$ at $(3,4)$ is",
           "options": {
@@ -40436,29 +37842,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "MTH104.U2.T2"
-        },
-        {
-          "id": 135,
-          "question": "Using Lagrange multipliers, the maximum of $xy$ subject to $x+y=10$ is",
-          "options": {
-            "A": "50",
-            "B": "5",
-            "C": "25",
-            "D": "10"
-          },
-          "answer": "C",
-          "level": 3,
-          "type": "calc",
-          "tag": "L3 - MTH104",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 10,
-          "unit_name": "10 Partial derivatives",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH104.U10.T8"
         },
         {
           "id": "S001",
@@ -40825,7 +38208,7 @@
     {
       "subject": "Linear Algebra and Abstract Algebra",
       "subject_code": "MTH168",
-      "question_count": 102,
+      "question_count": 90,
       "questions": [
         {
           "id": 1,
@@ -40918,29 +38301,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "MTH168.U1.T2"
-        },
-        {
-          "id": 5,
-          "question": "Balancing $x\\,\\mathrm{C_2H_6}+y\\,\\mathrm{O_2}\\to z\\,\\mathrm{CO_2}+w\\,\\mathrm{H_2O}$ with smallest positive integers gives $(x,y,z,w)=$",
-          "options": {
-            "A": "$(1,4,2,3)$",
-            "B": "$(2,7,4,6)$",
-            "C": "$(2,6,4,6)$",
-            "D": "$(2,5,4,6)$"
-          },
-          "answer": "B",
-          "level": 1,
-          "type": "calc",
-          "tag": "L1 - MTH168",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 1,
-          "unit_name": "1 Linear equations",
-          "unit_conf": "low",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH168.U1.T1"
         },
         {
           "id": 6,
@@ -41398,29 +38758,6 @@
           "unit": 3,
           "unit_name": "3 Matrix algebra",
           "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH168.U3.T2"
-        },
-        {
-          "id": 26,
-          "question": "In a Leontief model with consumption matrix $C=\\begin{bmatrix}0.5&0\\\\0&0.5\\end{bmatrix}$ and final demand $\\mathbf d=(10,20)$, the production vector solving $(I-C)\\mathbf x=\\mathbf d$ is",
-          "options": {
-            "A": "$(10,20)$",
-            "B": "$(20,40)$",
-            "C": "$(15,30)$",
-            "D": "$(5,10)$"
-          },
-          "answer": "B",
-          "level": 1,
-          "type": "calc",
-          "tag": "L1 - MTH168",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 3,
-          "unit_name": "3 Matrix algebra",
-          "unit_conf": "low",
           "explanation": null,
           "source": "original",
           "topic_id": "MTH168.U3.T2"
@@ -41886,29 +39223,6 @@
           "topic_id": "MTH168.U5.T4"
         },
         {
-          "id": 47,
-          "question": "The dimension of $P_2$, the space of polynomials of degree at most 2, is",
-          "options": {
-            "A": "3",
-            "B": "1",
-            "C": "2",
-            "D": "4"
-          },
-          "answer": "A",
-          "level": 1,
-          "type": "calc",
-          "tag": "L1 - MTH168",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 6,
-          "unit_name": "6 Vector space continued",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH168.U6.T1"
-        },
-        {
           "id": 48,
           "question": "Relative to the basis $\\mathcal B=\\{(1,1),(1,-1)\\}$, the coordinate vector of $\\mathbf x=(3,1)$ is",
           "options": {
@@ -42022,29 +39336,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "MTH168.U6.T1"
-        },
-        {
-          "id": 53,
-          "question": "If $P_{\\mathcal B}$ changes coordinates from $\\mathcal B$ to the standard basis, then $[\\mathbf x]_{\\mathcal B}=$",
-          "options": {
-            "A": "$P_{\\mathcal B}^{T}\\mathbf x$",
-            "B": "$P_{\\mathcal B}\\mathbf x$",
-            "C": "$\\mathbf x P_{\\mathcal B}$",
-            "D": "$P_{\\mathcal B}^{-1}\\mathbf x$"
-          },
-          "answer": "D",
-          "level": 2,
-          "type": "calc",
-          "tag": "L2 - MTH168",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 6,
-          "unit_name": "6 Vector space continued",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH168.U6.T2"
         },
         {
           "id": 54,
@@ -42392,75 +39683,6 @@
           "topic_id": "MTH168.U7.T1"
         },
         {
-          "id": 69,
-          "question": "For $\\mathbf x'=A\\mathbf x$, if $A$ has eigenpair $\\lambda=-2$, $\\mathbf v=(1,1)$, a solution is",
-          "options": {
-            "A": "$e^{-2t}\\begin{bmatrix}1\\\\1\\end{bmatrix}$",
-            "B": "$e^{-t}\\begin{bmatrix}1\\\\1\\end{bmatrix}$",
-            "C": "$-2e^{t}\\begin{bmatrix}1\\\\1\\end{bmatrix}$",
-            "D": "$e^{2t}\\begin{bmatrix}1\\\\1\\end{bmatrix}$"
-          },
-          "answer": "A",
-          "level": 0,
-          "type": "calc",
-          "tag": "L0 - MTH168",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 7,
-          "unit_name": "7 Eigenvalues and eigenvectors",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH168.U7.T2"
-        },
-        {
-          "id": 70,
-          "question": "In $\\mathbf x_{k+1}=A\\mathbf x_k$, if $A$ has eigenvalues 0.5 and 0.8, the origin is",
-          "options": {
-            "A": "a centre",
-            "B": "a repeller",
-            "C": "a saddle point",
-            "D": "an attractor"
-          },
-          "answer": "D",
-          "level": 0,
-          "type": "calc",
-          "tag": "L0 - MTH168",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 7,
-          "unit_name": "7 Eigenvalues and eigenvectors",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH168.U7.T1"
-        },
-        {
-          "id": 71,
-          "question": "In $\\mathbf x_{k+1}=A\\mathbf x_k$, if $A$ has eigenvalues 1.2 and 0.5, the origin is",
-          "options": {
-            "A": "a centre",
-            "B": "an attractor",
-            "C": "a repeller",
-            "D": "a saddle point"
-          },
-          "answer": "D",
-          "level": 0,
-          "type": "calc",
-          "tag": "L0 - MTH168",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": true,
-          "unit": 7,
-          "unit_name": "7 Eigenvalues and eigenvectors",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH168.U7.T1"
-        },
-        {
           "id": 72,
           "question": "The vectors $(1,2,3)$ and $(2,-1,0)$ are",
           "options": {
@@ -42574,75 +39796,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "MTH168.U8.T2"
-        },
-        {
-          "id": 77,
-          "question": "In the Gram–Schmidt process with $\\mathbf v_1=(1,1)$ and $\\mathbf v_2=(1,0)$, the second orthogonal vector is",
-          "options": {
-            "A": "$(1,-1)$",
-            "B": "$\\left(\\tfrac12,-\\tfrac12\\right)$",
-            "C": "$(0,-1)$",
-            "D": "$\\left(-\\tfrac12,\\tfrac12\\right)$"
-          },
-          "answer": "B",
-          "level": 3,
-          "type": "calc",
-          "tag": "L3 - MTH168",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 8,
-          "unit_name": "8 Orthogonality and least squares",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH168.U8.T2"
-        },
-        {
-          "id": 78,
-          "question": "The least-squares solution of $\\begin{bmatrix}1\\\\1\\\\1\\end{bmatrix}x=\\begin{bmatrix}1\\\\2\\\\6\\end{bmatrix}$ is $\\hat x=$",
-          "options": {
-            "A": "1",
-            "B": "2",
-            "C": "9",
-            "D": "3"
-          },
-          "answer": "D",
-          "level": 0,
-          "type": "calc",
-          "tag": "L0 - MTH168",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 8,
-          "unit_name": "8 Orthogonality and least squares",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH168.U8.T4"
-        },
-        {
-          "id": 79,
-          "question": "The least-squares line $y=c+mx$ through $(0,1),(1,2),(2,2)$ has slope $m=$",
-          "options": {
-            "A": "$\\tfrac23$",
-            "B": "1",
-            "C": "$\\tfrac13$",
-            "D": "$\\tfrac12$"
-          },
-          "answer": "D",
-          "level": 1,
-          "type": "calc",
-          "tag": "L1 - MTH168",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 8,
-          "unit_name": "8 Orthogonality and least squares",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH168.U8.T4"
         },
         {
           "id": 80,
@@ -42806,29 +39959,6 @@
           "topic_id": "MTH168.U10.T1"
         },
         {
-          "id": 87,
-          "question": "Which of the following is a field?",
-          "options": {
-            "A": "$\\mathbb{Z}_6$",
-            "B": "$\\mathbb{Z}_9$",
-            "C": "$\\mathbb{Z}_8$",
-            "D": "$\\mathbb{Z}_7$"
-          },
-          "answer": "D",
-          "level": 3,
-          "type": "calc",
-          "tag": "L3 - MTH168",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 10,
-          "unit_name": "10 Rings and fields",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH168.U10.T1"
-        },
-        {
           "id": 88,
           "question": "Which pair are zero divisors in $\\mathbb{Z}_6$?",
           "options": {
@@ -42873,29 +40003,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "MTH168.U10.T2"
-        },
-        {
-          "id": 90,
-          "question": "Which of the following is a ring but NOT a field?",
-          "options": {
-            "A": "$\\mathbb{Z}$",
-            "B": "$\\mathbb{Q}$",
-            "C": "$\\mathbb{Z}_5$",
-            "D": "$\\mathbb{R}$"
-          },
-          "answer": "A",
-          "level": 3,
-          "type": "calc",
-          "tag": "L3 - MTH168",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 10,
-          "unit_name": "10 Rings and fields",
-          "unit_conf": "medium",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "MTH168.U10.T1"
         },
         {
           "id": "S010",
@@ -43173,7 +40280,7 @@
     {
       "subject": "Basic Statistics",
       "subject_code": "STA154",
-      "question_count": 82,
+      "question_count": 77,
       "questions": [
         {
           "id": 1,
@@ -43378,29 +40485,6 @@
           "unit": 2,
           "unit_name": "2 Diagrammatical and graphical presentation",
           "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "STA154.U2.T1"
-        },
-        {
-          "id": 10,
-          "question": "A \"less than\" ogive is drawn by plotting cumulative frequencies against",
-          "options": {
-            "A": "the upper class boundaries",
-            "B": "the class midpoints",
-            "C": "the class widths",
-            "D": "the lower class boundaries"
-          },
-          "answer": "A",
-          "level": 1,
-          "type": "calc",
-          "tag": "L1 - STA154",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 2,
-          "unit_name": "2 Diagrammatical and graphical presentation",
-          "unit_conf": "medium",
           "explanation": null,
           "source": "original",
           "topic_id": "STA154.U2.T1"
@@ -44556,29 +41640,6 @@
           "topic_id": "STA154.U7.T5"
         },
         {
-          "id": 61,
-          "question": "A population has mean 50 and SD 12. For samples of size 36, the sampling distribution of $\\bar X$ has mean and SD",
-          "options": {
-            "A": "50 and 0.33",
-            "B": "50 and 2",
-            "C": "8.3 and 2",
-            "D": "50 and 12"
-          },
-          "answer": "B",
-          "level": 3,
-          "type": "calc",
-          "tag": "L3 - STA154",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 7,
-          "unit_name": "7 Sampling and sampling distribution",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "STA154.U7.T1"
-        },
-        {
           "id": 62,
           "question": "The standard error of a sample proportion with $p=0.5$ and $n=100$ is",
           "options": {
@@ -44600,29 +41661,6 @@
           "explanation": null,
           "source": "original",
           "topic_id": "STA154.U7.T5"
-        },
-        {
-          "id": 63,
-          "question": "A 95% confidence interval for $\\mu$ with $\\bar x=50$, $\\sigma=10$, $n=100$ (use $z=1.96$) is",
-          "options": {
-            "A": "$(48.04,\\ 51.96)$",
-            "B": "$(49.0,\\ 51.0)$",
-            "C": "$(47.5,\\ 52.5)$",
-            "D": "$(30.4,\\ 69.6)$"
-          },
-          "answer": "A",
-          "level": 3,
-          "type": "calc",
-          "tag": "L3 - STA154",
-          "regeneratable": true,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 7,
-          "unit_name": "7 Sampling and sampling distribution",
-          "unit_conf": "high",
-          "explanation": null,
-          "source": "original",
-          "topic_id": "STA154.U7.T8"
         },
         {
           "id": 64,
@@ -44967,28 +42005,6 @@
           "topic_id": "STA154.U6.T2"
         },
         {
-          "id": "S020",
-          "question": "Temperature measured in °C is on which scale?",
-          "options": {
-            "A": "Nominal",
-            "B": "Interval",
-            "C": "Ratio",
-            "D": "Ordinal"
-          },
-          "answer": "B",
-          "level": 1,
-          "type": "recall",
-          "tag": "L1 - STA154",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit_name": "scales of measurement",
-          "explanation": "Equal intervals but no true zero. Ratio is the trap: 0 °C is not 'no temperature'.",
-          "source": "sibling",
-          "unit": 1,
-          "topic_id": "STA154.U1.T2"
-        },
-        {
           "id": 76,
           "question": "What is a distinguishing feature of a Pareto chart?",
           "options": {
@@ -45033,29 +42049,6 @@
           "explanation": "Bayes' rule gives $P(B\\mid A)=P(A\\mid B)P(B)/P(A)=0.4\\times0.5/0.2=1.0$.",
           "source": "scope-expansion",
           "topic_id": "STA154.U4.T4"
-        },
-        {
-          "id": 78,
-          "question": "Which distribution commonly models the number of independent events occurring in a fixed interval at a constant average rate?",
-          "options": {
-            "A": "Binomial",
-            "B": "Poisson",
-            "C": "Normal",
-            "D": "Uniform"
-          },
-          "answer": "B",
-          "level": 1,
-          "type": "sibling",
-          "tag": "L1 - STA154",
-          "regeneratable": false,
-          "shuffle_safe": true,
-          "giveaway_risk": false,
-          "unit": 6,
-          "unit_name": "6 Probability distributions",
-          "unit_conf": "high",
-          "explanation": "The Poisson distribution models event counts in a fixed interval under the usual constant-rate and independence assumptions.",
-          "source": "scope-expansion",
-          "topic_id": "STA154.U6.T2"
         }
       ]
     }
