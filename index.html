@@ -4373,12 +4373,91 @@ function stats() {
   return `<span class="chip c-ok">✓ ${cnt('c')}</span><span class="chip c-no">✗ ${cnt('w')}</span><span class="chip c-sk">⏭ ${cnt('s')}</span>`;
 }
 
+const STREAK_MIN_ANSWERED = 5;
+const STREAK_MIN_ACTIVE_SEC = 300;
+const STREAK_MAX_SEC_PER_Q = 180;
+const STREAK_RESTORE_EARN_EVERY = 10;
+const STREAK_RESTORE_MAX = 1;
+
+function streakStatus() {
+  const daily = new Map();
+  let firstDay = Infinity;
+  const endDay = today();
+
+  for (const r of (L || [])) {
+    if (!r || r.t == null || r.skipped || r.ch === -1) continue;
+    const d = localDayIndex(r.t);
+    if (!Number.isFinite(d) || d > endDay) continue;
+    let entry = daily.get(d);
+    if (!entry) {
+      entry = { answered: 0, activeSec: 0 };
+      daily.set(d, entry);
+    }
+    entry.answered++;
+    if (typeof r.tm === 'number' && Number.isFinite(r.tm) && r.tm > 0) {
+      entry.activeSec += Math.min(r.tm, STREAK_MAX_SEC_PER_Q);
+    }
+  }
+
+  const qualifying = new Set();
+  for (const [d, entry] of daily.entries()) {
+    if (entry.answered >= STREAK_MIN_ANSWERED || entry.activeSec >= STREAK_MIN_ACTIVE_SEC) {
+      qualifying.add(d);
+      if (d < firstDay) firstDay = d;
+    }
+  }
+
+  let currentStreak = 0;
+  let earnProgress = 0;
+  let restores = 0;
+  let prevDayMissed = false;
+  let lastRestoreUsedDay = null;
+
+  if (Number.isFinite(firstDay)) {
+    for (let d = firstDay; d <= endDay; d++) {
+      if (qualifying.has(d)) {
+        currentStreak++;
+        if (restores < STREAK_RESTORE_MAX) {
+          earnProgress++;
+          if (earnProgress >= STREAK_RESTORE_EARN_EVERY) {
+            restores = STREAK_RESTORE_MAX;
+            earnProgress = 0;
+          }
+        }
+        prevDayMissed = false;
+      } else if (d < endDay) {
+        // Past missed day: restore bridges at most 1 missed day (never 2 consecutive)
+        if (!prevDayMissed && restores > 0 && currentStreak > 0) {
+          restores = 0;
+          earnProgress = 0;
+          prevDayMissed = true;
+          lastRestoreUsedDay = d;
+        } else {
+          currentStreak = 0;
+          earnProgress = 0;
+          restores = 0;
+          prevDayMissed = true;
+        }
+      }
+      // If d === endDay and not yet qualified, today is still in progress:
+      // keep currentStreak as-is without consuming a restore.
+    }
+  }
+
+  const todayEntry = daily.get(endDay) || { answered: 0, activeSec: 0 };
+  return {
+    days: currentStreak,
+    qualifiedToday: qualifying.has(endDay),
+    todayAnswered: todayEntry.answered,
+    todayActiveSec: Math.round(todayEntry.activeSec),
+    restores,
+    earnProgress,
+    usedYesterday: lastRestoreUsedDay === endDay - 1 && !qualifying.has(endDay)
+  };
+}
+
 function streak() {
-  const d = new Set(L.map(r => localDayIndex(r.t)));
-  let n = 0, t = today();
-  if (!d.has(t)) t--;
-  while (d.has(t)) { n++; t--; }
-  return n;
+  return streakStatus().days;
 }
 
 
@@ -9675,7 +9754,23 @@ function home(preserveScroll = false) {
           <div class="mu">Interleaved · easy first, capped due review, weak subjects, and fresh questions</div>
         </div>
         <div class="row hide-quiet">
-          <span class="chip">🔥 ${streak()}d streak</span>
+          ${(() => {
+            const st = streakStatus();
+            const mins = Math.floor(st.todayActiveSec / 60);
+            const secs = String(st.todayActiveSec % 60).padStart(2, '0');
+            const reqText = `Today: ${st.todayAnswered}/${STREAK_MIN_ANSWERED} answered · ${mins}m ${secs}s / 5m 00s`;
+            const restoreText = st.restores > 0
+              ? `Restore ready (${st.restores}/${STREAK_RESTORE_MAX}, non-compounding — bridges 1 missed day only)`
+              : `Next restore: ${st.earnProgress}/${STREAK_RESTORE_EARN_EVERY} active days`;
+            const warnText = st.usedYesterday && st.days > 0 ? '&#10;Restore used yesterday — practice today so you don\'t miss 2 days in a row.' : '';
+            const suffix = st.restores > 0
+              ? ' · 🛡'
+              : (st.usedYesterday && st.days > 0
+                ? ' · save today'
+                : (!st.qualifiedToday && (st.todayAnswered > 0 || st.todayActiveSec > 0) ? ` · ${st.todayAnswered}/${STREAK_MIN_ANSWERED}` : ''));
+            const style = st.usedYesterday && st.days > 0 ? ' style="border-color:var(--warn,#f59e0b)"' : '';
+            return `<span class="chip"${style} title="Daily floor: ${STREAK_MIN_ANSWERED} answered Qs or 5 active min&#10;${reqText}&#10;${restoreText}${warnText}">🔥 ${st.days}d streak${suffix}</span>`;
+          })()}
           ${dailyDueRemaining > 0 ? `<button class="chip c-ok" style="cursor:pointer" onclick="startDueReview()" title="All due MCQs: L0/L1 grouped by subject first, L2 subjectwise last">MCQs due: <b>${dailyDueRemaining}</b>${dueDone ? ` <span class="mu" style="font-size:10px">· ${dueDone} done today</span>` : ''}${hiddenDue ? ` <span class="mu" style="font-size:10px">· ${hiddenDue} hidden</span>` : ''}</button>` : ''}
           ${codeTraceDue ? `<button class="chip c-sk" style="cursor:pointer" onclick="startCodeTraceSession(true)">Code trace due: <b>${codeTraceDue}</b></button>` : ''}
           ${weeklyMock.completed ? `<span class="chip c-ok">📅 Weekly mock: <b>done</b></span>` : (weeklyMock.started ? `<button class="chip c-sk" style="cursor:pointer" onclick="resumeActiveMock()">📅 Weekly mock: <b>resume</b></button>` : `<button class="chip c-sk" style="cursor:pointer" onclick="mock(100,false)">📅 Weekly mock: <b>start (full)</b></button>`)}
