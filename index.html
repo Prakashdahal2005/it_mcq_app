@@ -4220,7 +4220,7 @@ function dueKeys(quickOnly = false) {
   pool.forEach(q => {
     const v = V[qk(q)];
     if (v && v.d <= t) {
-      addDue(q, sessionKeyForQuestion(q), duePriorityInfo(q, v, t, nowMs), true);
+      addDue(q, questionUid(q) || qk(q) || sessionKeyForQuestion(q), duePriorityInfo(q, v, t, nowMs), true);
     }
   });
 
@@ -4972,17 +4972,36 @@ function formatQuestionForClipboard(qObj) {
     lines.push(`[${qObj.s}]`);
   }
   const stem = qObj.q || '';
-  lines.push(stem);
+  const stemHtml = typeof qObj.stemHtml === 'string' && qObj.stemHtml.trim()
+    ? qObj.stemHtml.trim()
+    : (qObj.origQ && typeof qObj.origQ.stemHtml === 'string' && qObj.origQ.stemHtml.trim() ? qObj.origQ.stemHtml.trim() : '');
+  if (stem) {
+    lines.push(stem);
+  }
+  if (stemHtml) {
+    lines.push('```html\n' + stemHtml + '\n```');
+  }
   if (Array.isArray(qObj.code) && qObj.code.length) {
     lines.push('```\n' + qObj.code.join('\n') + '\n```');
   }
   lines.push('');
 
   const opts = qObj.displayOpts || qObj.o || qObj.origO || [];
+  const rawOptsHtml = Array.isArray(qObj.displayOptsHtml) && qObj.displayOptsHtml.length === opts.length
+    ? qObj.displayOptsHtml
+    : (Array.isArray(qObj.optionsHtml) && qObj.optionsHtml.length === opts.length
+      ? qObj.optionsHtml
+      : (qObj.origQ && Array.isArray(qObj.origQ.optionsHtml) && qObj.origQ.optionsHtml.length === opts.length
+        ? qObj.origQ.optionsHtml
+        : null));
   if (Array.isArray(opts) && opts.length > 0) {
     opts.forEach((opt, idx) => {
       const label = 'ABCD'[idx] || String(idx + 1);
+      const optHtml = rawOptsHtml && typeof rawOptsHtml[idx] === 'string' ? rawOptsHtml[idx].trim() : '';
       lines.push(`${label}) ${opt}`);
+      if (optHtml) {
+        lines.push('```html\n' + optHtml + '\n```');
+      }
     });
     lines.push('');
   }
