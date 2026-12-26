@@ -4181,12 +4181,18 @@ function duePriorityInfo(q, v, t, nowMs) {
   prio += Math.min(240, daysOverdue * 8);
 
   if (isColdQuestion(q)) prio -= 5000;
+  const isIndep = typeof isIndependentSubject === 'function' && isIndependentSubject(q && q.s);
+  const isIq = typeof isIqSubject === 'function' && isIqSubject(q && q.s);
+  if (isIndep) prio -= 1000;
+  if (isIq) prio -= 500;
 
   return {
     prio,
     lvl,
     lastRevised,
-    stab: typeof v.stab === 'number' ? v.stab : 0
+    stab: typeof v.stab === 'number' ? v.stab : 0,
+    isIndep,
+    isIq
   };
 }
 
@@ -4213,7 +4219,7 @@ function dueKeys(quickOnly = false) {
     const id = questionUid(q) || qk(q) || String(key);
     const prev = byIdentity.get(id);
     if (!prev || (fromActive && !prev.fromActive) || (fromActive === prev.fromActive && info.prio > prev.prio)) {
-      byIdentity.set(id, { n: key, prio: info.prio, lvl: info.lvl, lastRevised: info.lastRevised, stab: info.stab, fromActive: !!fromActive, isCold: isColdQuestion(q), q });
+      byIdentity.set(id, { n: key, prio: info.prio, lvl: info.lvl, lastRevised: info.lastRevised, stab: info.stab, fromActive: !!fromActive, isCold: isColdQuestion(q), isIndep: !!info.isIndep, isIq: !!info.isIq, q });
     }
   }
 
@@ -4238,6 +4244,9 @@ function dueKeys(quickOnly = false) {
     [...byIdentity.values()].map(item => item.q)
   ).map(q => questionUid(q) || qk(q)));
   const itemComparator = (a, b) =>
+    (a.isIndep ? 1 : 0) - (b.isIndep ? 1 : 0) ||
+    (a.isIq ? 1 : 0) - (b.isIq ? 1 : 0) ||
+    (a.isCold ? 1 : 0) - (b.isCold ? 1 : 0) ||
     b.prio - a.prio ||
     a.lvl - b.lvl ||
     a.lastRevised - b.lastRevised ||
@@ -4258,9 +4267,16 @@ function dueKeys(quickOnly = false) {
   };
   const eligibleItems = [...byIdentity.values()]
     .filter(item => preferredIds.has(questionUid(item.q) || qk(item.q)));
+  const mitItems = eligibleItems.filter(item => !item.isIndep);
+  const indepItems = eligibleItems.filter(item => item.isIndep && !item.isIq);
+  const iqItems = eligibleItems.filter(item => item.isIq);
   const sorted = [
-    ...groupSubjectwise(eligibleItems.filter(item => item.lvl < 2)),
-    ...groupSubjectwise(eligibleItems.filter(item => item.lvl >= 2))
+    ...groupSubjectwise(mitItems.filter(item => item.lvl < 2)),
+    ...groupSubjectwise(mitItems.filter(item => item.lvl >= 2)),
+    ...groupSubjectwise(indepItems.filter(item => item.lvl < 2)),
+    ...groupSubjectwise(indepItems.filter(item => item.lvl >= 2)),
+    ...groupSubjectwise(iqItems.filter(item => item.lvl < 2)),
+    ...groupSubjectwise(iqItems.filter(item => item.lvl >= 2))
   ];
   let coldCount = 0;
   return sorted
@@ -7973,6 +7989,7 @@ function buildTodaySession(minutes = 15, quickOnly = false) {
   for (const candidateKey of due) {
     if (dueAdded >= dueCap) break;
     const candQ = byN(candidateKey);
+    if (candQ && isIndependentSubject(candQ.s)) continue;
     const v = candQ ? V[qk(candQ)] : null;
     const isLeech = v && v.missCount >= 3;
     if (isLeech) {
@@ -8074,9 +8091,12 @@ function buildTodaySession(minutes = 15, quickOnly = false) {
   }
 
   // Independent (non-MIT) bonus: rarely include at most 1 item so it never displaces MIT prep.
-  const indepPool = pool.filter(q => isIndependentSubject(q.s) && !addedIdentities.has(questionUid(q) || qk(q)));
-  if (indepPool.length && Math.random() < 0.35) {
+  const indepPool = pool.filter(q => isIndependentSubject(q.s) && !isColdQuestion(q) && !addedIdentities.has(questionUid(q) || qk(q)));
+  if (indepPool.length && Math.random() < 0.1) {
     indepPool.sort((a, b) => {
+      const aIq = isIqSubject(a.s) ? 1 : 0;
+      const bIq = isIqSubject(b.s) ? 1 : 0;
+      if (aIq !== bIq) return aIq - bIq;
       const aDue = dueIdentities.has(questionUid(a) || qk(a)) ? 0 : 1;
       const bDue = dueIdentities.has(questionUid(b) || qk(b)) ? 0 : 1;
       if (aDue !== bDue) return aDue - bDue;
@@ -8188,6 +8208,10 @@ const INDEPENDENT_SUBJECTS = new Set([
 
 function isIndependentSubject(subject) {
   return INDEPENDENT_SUBJECTS.has(canonSubj(subject));
+}
+
+function isIqSubject(subject) {
+  return canonSubj(subject) === 'General Reasoning';
 }
 
 let celebrationKeyHandler = null;
@@ -8798,6 +8822,7 @@ function getConceptGapsList(limit = 5) {
 
   pool.forEach(q => {
     if (!q || isQuestionDeleted(q) || isPrettyColdQuestion(q) || isMildColdQuestion(q) || !practiceQueueEligible(q)) return;
+    if (isIndependentSubject(q.s)) return;
     if (effLevel(q) >= 2) return;
     const k = qk(q);
     const uid = questionUid(q) || k;
