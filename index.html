@@ -4161,8 +4161,7 @@ function dueLastRevisedMs(v) {
 function duePriorityInfo(q, v, t, nowMs) {
   // High-quality revision priority:
   // 1. Confident wrong / recent misses (+10000 / +4000 / +2000)
-  // 2. Lowest level first: L0 (+1200), L1 (+800), L2 (+400), L3 (0)
-  // 3. Oldest last-revised timestamp & most overdue days
+  // 2. Oldest last-revised timestamp & most overdue days (all levels together)
   let prio = 0;
   if (v.confWrongRetest) prio += 10000;
   else if (v.missCount > 0) {
@@ -4175,7 +4174,6 @@ function duePriorityInfo(q, v, t, nowMs) {
   const daysSinceRevised = lastRevised > 0 ? Math.max(0, (nowMs - lastRevised) / 864e5) : 90;
   const daysOverdue = Math.max(0, t - (v.d != null ? v.d : t));
 
-  prio += (3 - lvl) * 400;
   prio += Math.min(100, (v.missCount || 0) * 15);
   prio += Math.min(360, daysSinceRevised * 6);
   prio += Math.min(240, daysOverdue * 8);
@@ -4271,22 +4269,11 @@ function dueKeys(quickOnly = false) {
   const indepItems = eligibleItems.filter(item => item.isIndep && !item.isIq);
   const iqItems = eligibleItems.filter(item => item.isIq);
   const sorted = [
-    ...groupSubjectwise(mitItems.filter(item => item.lvl < 2)),
-    ...groupSubjectwise(mitItems.filter(item => item.lvl >= 2)),
-    ...groupSubjectwise(indepItems.filter(item => item.lvl < 2)),
-    ...groupSubjectwise(indepItems.filter(item => item.lvl >= 2)),
-    ...groupSubjectwise(iqItems.filter(item => item.lvl < 2)),
-    ...groupSubjectwise(iqItems.filter(item => item.lvl >= 2))
+    ...groupSubjectwise(mitItems),
+    ...groupSubjectwise(indepItems),
+    ...groupSubjectwise(iqItems)
   ];
-  let coldCount = 0;
-  return sorted
-    .filter(item => {
-      if (!item.isCold) return true;
-      if (coldCount >= COLD_DUE_SESSION_CAP) return false;
-      coldCount++;
-      return true;
-    })
-    .map(item => item.n);
+  return sorted.map(item => item.n);
 }
 
 function findQuestionByRawKey(key) {
@@ -5058,6 +5045,79 @@ function sharpenCurrentQuestion() {
   showToast('🎯 Marked to sharpen in background. You can keep practicing!');
 
   enqueueBackgroundQuestionAi('sharpen', rawQ);
+}
+
+function isQuestionRevalued(q) {
+  if (!q) return false;
+  const k = qk(q);
+  const vRec = V[k];
+  return !!(vRec && vRec._variant && vRec._variant.revalued);
+}
+
+function isQuestionQueuedToRevalue(q) {
+  if (!q) return false;
+  const uid = (typeof questionUid === 'function' ? questionUid(q) : null) || (typeof qk === 'function' ? qk(q) : null);
+  const active = window._backgroundQuestionAiKeys;
+  if (active && uid && active.has(`revalue:${uid}`)) return true;
+  const k = qk(q);
+  return !!(V[k] && V[k]._revalueQueued);
+}
+
+function updateRevalueButtonUI(q) {
+  const btn = document.getElementById('revalue-btn');
+  if (!btn || !q) return;
+  const queued = isQuestionQueuedToRevalue(q);
+  const revalued = isQuestionRevalued(q);
+  if (queued) {
+    btn.disabled = true;
+    btn.textContent = '⏳ Swapping values...';
+    btn.title = 'Swapping numeric values in background queue; you can continue practicing';
+    btn.style.background = '#e0f2fe';
+    btn.style.color = '#075985';
+    btn.style.borderColor = '#7dd3fc';
+  } else if (revalued) {
+    btn.disabled = false;
+    btn.innerHTML = '🔢 New values ✓';
+    btn.title = 'Values were swapped for this question (click again to generate fresh numbers)';
+    btn.style.background = '#dcfce7';
+    btn.style.color = '#166534';
+    btn.style.borderColor = '#86efac';
+  } else {
+    btn.disabled = false;
+    btn.innerHTML = '🔢 Swap values';
+    btn.title = 'Keep exact wording & method, only change numeric values and recompute options in background';
+    btn.style.background = '#e0f2fe';
+    btn.style.color = '#0369a1';
+    btn.style.borderColor = '#7dd3fc';
+  }
+}
+
+function revalueCurrentQuestion() {
+  if (!CURRENT_Q || P >= Q.length) return;
+  const rawQ = (CURRENT_Q && CURRENT_Q.origQ) ? CURRENT_Q.origQ : byN(Q[P]);
+  if (!rawQ) return;
+  if ((typeof rawQ.stemHtml === 'string' && rawQ.stemHtml.trim()) || (Array.isArray(rawQ.optionsHtml) && rawQ.optionsHtml.length > 0)) {
+    showToast('Swap values is skipped for figure/table HTML questions.', 'warn');
+    return;
+  }
+  if (!GEM_KEY) {
+    showToast('A Gemini API key is required to swap question values. Please add your Gemini key in Settings (⚙).', 'warn');
+    return;
+  }
+  if (isQuestionQueuedToRevalue(rawQ)) {
+    showToast('This question is already queued for value swapping.', 'info');
+    return;
+  }
+
+  const k = qk(rawQ);
+  V[k] = V[k] || {};
+  V[k]._revalueQueued = true;
+  save();
+
+  updateRevalueButtonUI(rawQ);
+  showToast('🔢 Queued value swap in background. You can keep practicing!');
+
+  enqueueBackgroundQuestionAi('revalue', rawQ);
 }
 
 function formatQuestionForClipboard(qObj) {
@@ -6060,9 +6120,64 @@ async function drainBackgroundQuestionAiQueue() {
       } else {
         showToast(`🎯 Q${job.q.n != null ? job.q.n : ''} sharpened in background for your next review.`);
       }
+    } else if (job.kind === 'revalue') {
+      const k = qk(job.q);
+      if (isQuestionQuarantined(job.q)) {
+        if (V[k]) delete V[k]._revalueQueued;
+        return;
+      }
+      await rewriteQuestionWithGemini(job.q, {
+        background: true,
+        revalue: true
+      });
+      if (V[k]) delete V[k]._revalueQueued;
+      clearMockAnswerForQuestion(job.q);
+      for (let i = 0; i < sessionHistory.length; i++) {
+        if (sessionHistory[i] && sessionHistory[i].qKey === k) sessionHistory[i] = null;
+      }
+      save();
+      const isCurrentActiveView = typeof view !== 'undefined' && view === 'q';
+      const currentRaw = isCurrentActiveView ? ((CURRENT_Q && CURRENT_Q.origQ) ? CURRENT_Q.origQ : (typeof byN === 'function' && typeof P === 'number' && Q && Q[P] != null ? byN(Q[P]) : null)) : null;
+      if (isCurrentActiveView && currentRaw && (questionUid(currentRaw) || qk(currentRaw)) === (questionUid(job.q) || qk(job.q))) {
+        sessionHistory[P] = null;
+        show();
+        showToast('🔢 Question values swapped with freshly computed options!');
+      } else {
+        showToast(`🔢 Q${job.q.n != null ? job.q.n : ''} values swapped in background for your next review.`);
+      }
     }
   } catch (err) {
-    if (job.kind === 'sharpen') {
+    if (job.kind === 'revalue') {
+      const k = qk(job.q);
+      if (err && (err.noRetry || err.code === 'low-confidence')) {
+        if (V[k]) delete V[k]._revalueQueued;
+        save();
+        console.info(`Background revalue skipped for ${job.key}:`, err.message || err);
+        showToast(`ℹ️ Q${job.q.n != null ? job.q.n : ''} kept unchanged — no numeric values to swap.`, 'info');
+        const isCurrentActiveView = typeof view !== 'undefined' && view === 'q';
+        const currentRaw = isCurrentActiveView ? ((CURRENT_Q && CURRENT_Q.origQ) ? CURRENT_Q.origQ : (typeof byN === 'function' && typeof P === 'number' && Q && Q[P] != null ? byN(Q[P]) : null)) : null;
+        if (isCurrentActiveView && currentRaw && (questionUid(currentRaw) || qk(currentRaw)) === (questionUid(job.q) || qk(job.q))) {
+          updateRevalueButtonUI(job.q);
+        }
+      } else {
+        job.attempts = (job.attempts || 0) + 1;
+        if (job.attempts < 3) {
+          console.warn(`Background revalue attempt ${job.attempts}/3 failed for ${job.key}; keeping in queue:`, err);
+          backgroundQuestionAiQueue.push(job);
+          delayNext = 4000;
+        } else {
+          if (V[k]) delete V[k]._revalueQueued;
+          save();
+          console.warn(`Background revalue failed after 3 attempts for ${job.key}:`, err);
+          showToast(`⚠️ Q${job.q.n != null ? job.q.n : ''} values could not be swapped after 3 attempts. Original kept unchanged.`, 'warn');
+          const isCurrentActiveView = typeof view !== 'undefined' && view === 'q';
+          const currentRaw = isCurrentActiveView ? ((CURRENT_Q && CURRENT_Q.origQ) ? CURRENT_Q.origQ : (typeof byN === 'function' && typeof P === 'number' && Q && Q[P] != null ? byN(Q[P]) : null)) : null;
+          if (isCurrentActiveView && currentRaw && (questionUid(currentRaw) || qk(currentRaw)) === (questionUid(job.q) || qk(job.q))) {
+            updateRevalueButtonUI(job.q);
+          }
+        }
+      }
+    } else if (job.kind === 'sharpen') {
       const k = qk(job.q);
       if (err && (err.noRetry || err.code === 'low-confidence')) {
         if (V[k]) delete V[k]._sharpenQueued;
@@ -10674,6 +10789,21 @@ function show() {
             }" ${isQuestionQueuedToSharpen(rawQ) ? 'disabled' : ''}>
               ${isQuestionQueuedToSharpen(rawQ) ? '⏳ Sharpen queued...' : `${isQuestionSharpened(rawQ) ? '🎯 Sharpened ✓' : '🎯 Sharpen MCQ'} <kbd class="kbd-badge sm">S</kbd>`}
             </button>
+            <button class="sm" id="revalue-btn" style="padding:2px 8px;font-size:11px;${
+              isQuestionQueuedToRevalue(rawQ)
+                ? 'background:#e0f2fe;color:#075985;border-color:#7dd3fc'
+                : (isQuestionRevalued(rawQ)
+                  ? 'background:#dcfce7;color:#166534;border-color:#86efac'
+                  : 'background:#e0f2fe;color:#0369a1;border-color:#7dd3fc')
+            }" onclick="revalueCurrentQuestion()" title="${
+              isQuestionQueuedToRevalue(rawQ)
+                ? 'Swapping numeric values in background queue; you can continue practicing'
+                : (isQuestionRevalued(rawQ)
+                  ? 'Values were swapped for this question (click again to generate fresh numbers)'
+                  : 'Keep exact wording & method, only change numeric values and recompute options in background')
+            }" ${isQuestionQueuedToRevalue(rawQ) ? 'disabled' : ''}>
+              ${isQuestionQueuedToRevalue(rawQ) ? '⏳ Swapping values...' : (isQuestionRevalued(rawQ) ? '🔢 New values ✓' : '🔢 Swap values')}
+            </button>
             <button class="sm" id="refresh-now-btn" style="padding:2px 8px;font-size:11px;background:var(--ac-bg);color:var(--ac);border-color:var(--ac)" onclick="regenerateCurrentQuestion()" title="Generate a fresh verified sibling variant within the same unit and topic">
               ✨ Sibling variant
             </button>
@@ -11756,27 +11886,32 @@ async function rewriteQuestionWithGemini(targetQ, opts = {}) {
 
     const isCorrection = opts.correction === true;
     const isSharpen = opts.sharpen === true;
-    const isCold = isColdQuestion(targetQ) && !isCorrection && !isSharpen;
+    const isRevalue = opts.revalue === true;
+    const isCold = isColdQuestion(targetQ) && !isCorrection && !isSharpen && !isRevalue;
     const coldRule = isCold
       ? ' SPECIAL RULE: This is a replacement for a question the student marked too easy. Keep the same broad concept and exact subject/unit/topic, but test a clearly DIFFERENT microconcept within that subunit. Do not paraphrase, reuse the same fact, or merely change numbers/scenario. If no genuinely useful sibling microconcept exists, set "confident": false and explain in "skip_reason".'
       : '';
     const promptB = isCorrection
       ? 'You are an expert exam writer reviewing a question flagged as possibly incorrect. Correct factual, mathematical, coding, answer-key, or explanation errors while preserving the original learning objective and difficulty. Do not introduce an unrelated concept. If the source is already correct, return a corrected equivalent question with the same intended answer. Solve it independently and return a clear explanation. '
-      : (isSharpen
-        ? 'You are an expert entrance exam item-writer. Upgrade this low-quality MCQ into a crisp, high-yield entrance exam question testing the EXACT SAME core concept, formula, or mechanism. CRITICAL QUALITY RULES: 1. DO NOT be stupid or artificial: no trick wording, no pedantic nitpicks, no nonsensical/made-up distractors, no joke options, and no "all/none of the above". 2. DO NOT make the question long or bloated just to fake difficulty: no story fluff, no padded preamble, no walls of text, and no redundant clauses. Write a tight, direct stem (1–2 short sentences, ideally under 35 words). 3. Distractors: Provide THREE realistic, competitive distractors from the exact same technical domain (adjacent algorithms, near-miss parameters, or genuine technical misconceptions). 4. STRICT OPTION BREVITY: Keep all 4 options short and crisp (1 to 7 words each; never write paragraphs, full sentences, or "Term: definition" in options). 5. STRICT CONFIDENCE GATE: If this concept is too trivial, already optimal, or you are NOT 100% confident that your sharpened version is a genuinely superior, unambiguous MCQ within the exact same core concept without bloating or weak distractors, set "confident": false and "unsharpenable": true — do NOT force a mediocre rewrite. '
-        : (isCold
-          ? 'You are an expert exam writer. Create ONE new MCQ in the SAME SUBJECT and SAME UNIT/TOPIC as the source, testing a SIBLING sub-skill or adjacent idea rather than repeating the exact same fact with reworded options. State source_microconcept and microconcept separately, and explain the relationship in sibling_reason. If the unit offers no meaningful sibling or you are not confident it is a strong, unambiguous MCQ, set "confident": false and explain in "skip_reason".'
-          : 'You are an expert entrance exam item-writer. Create ONE fresh, high-yield MCQ variant that tests the EXACT SAME core concept, principle, or skill as the source question (same subject, unit, and topic_id). CRITICAL QUALITY RULES: 1. Stay strictly within the exact same core concept — do NOT drift to an unrelated topic or obscure trivia. 2. Test genuine understanding (a fresh scenario, reverse angle, calculation/trace, or concrete consequence), NOT lazy word-swapping, trick wording, or pedantic nitpicks. 3. Keep the stem tight and direct (1–2 short sentences, no bloated preamble or story fluff). 4. Provide THREE realistic, competitive distractors from the exact same technical domain; NEVER use "All of the above", "None of the above", joke options, or obviously wrong filler. Keep all 4 options concise and parallel in length. 5. STRICT CONFIDENCE GATE: If the source question does not lend itself to a genuinely strong variant or you are NOT 100% confident that your variant is a crisp, unambiguous, entrance-grade MCQ within the exact same core concept, DO NOT force a bad question — set "confident": false and explain why in "skip_reason".'));
+      : (isRevalue
+        ? 'You are a precise math/calculation item generator. Your ONLY task is to substitute NEW numeric values into this calculation/math/stat/reasoning question and recompute the exact answer and 3 distractors. STRICT RULES: 1. Keep the EXACT same wording, structure, formula, units, and question type — do NOT rephrase, expand, or change the concept. 2. Choose clean, realistic NEW numbers (avoid 0, 1, equal/trivial numbers, and do not reuse the source numbers or anything in "avoid") so the calculation stays the same difficulty. 3. Solve carefully step by step in "working" and double-check all arithmetic. 4. Update all 4 options to match the exact format and units of the source: 1 exact correct answer and 3 distinct, plausible wrong values from common calculation slips (sign error, missed factor, wrong operation, off-by-one/rounding). 5. If this question has NO numeric/calculative values that can be meaningfully changed, set "confident": false and explain in "skip_reason". '
+        : (isSharpen
+          ? 'You are an expert entrance exam item-writer. Upgrade this low-quality MCQ into a crisp, high-yield entrance exam question testing the EXACT SAME core concept, formula, or mechanism. CRITICAL QUALITY RULES: 1. DO NOT be stupid or artificial: no trick wording, no pedantic nitpicks, no nonsensical/made-up distractors, no joke options, and no "all/none of the above". 2. DO NOT make the question long or bloated just to fake difficulty: no story fluff, no padded preamble, no walls of text, and no redundant clauses. Write a tight, direct stem (1–2 short sentences, ideally under 35 words). 3. Distractors: Provide THREE realistic, competitive distractors from the exact same technical domain (adjacent algorithms, near-miss parameters, or genuine technical misconceptions). 4. STRICT OPTION BREVITY: Keep all 4 options short and crisp (1 to 7 words each; never write paragraphs, full sentences, or "Term: definition" in options). 5. STRICT CONFIDENCE GATE: If this concept is too trivial, already optimal, or you are NOT 100% confident that your sharpened version is a genuinely superior, unambiguous MCQ within the exact same core concept without bloating or weak distractors, set "confident": false and "unsharpenable": true — do NOT force a mediocre rewrite. '
+          : (isCold
+            ? 'You are an expert exam writer. Create ONE new MCQ in the SAME SUBJECT and SAME UNIT/TOPIC as the source, testing a SIBLING sub-skill or adjacent idea rather than repeating the exact same fact with reworded options. State source_microconcept and microconcept separately, and explain the relationship in sibling_reason. If the unit offers no meaningful sibling or you are not confident it is a strong, unambiguous MCQ, set "confident": false and explain in "skip_reason".'
+            : 'You are an expert entrance exam item-writer. Create ONE fresh, high-yield MCQ variant that tests the EXACT SAME core concept, principle, or skill as the source question (same subject, unit, and topic_id). CRITICAL QUALITY RULES: 1. Stay strictly within the exact same core concept — do NOT drift to an unrelated topic or obscure trivia. 2. Test genuine understanding (a fresh scenario, reverse angle, calculation/trace, or concrete consequence), NOT lazy word-swapping, trick wording, or pedantic nitpicks. 3. Keep the stem tight and direct (1–2 short sentences, no bloated preamble or story fluff). 4. Provide THREE realistic, competitive distractors from the exact same technical domain; NEVER use "All of the above", "None of the above", joke options, or obviously wrong filler. Keep all 4 options concise and parallel in length. 5. STRICT CONFIDENCE GATE: If the source question does not lend itself to a genuinely strong variant or you are NOT 100% confident that your variant is a crisp, unambiguous, entrance-grade MCQ within the exact same core concept, DO NOT force a bad question — set "confident": false and explain why in "skip_reason".')));
     const fullPrompt = isCorrection
       ? promptB + ' Rules: Keep the same subject, unit, topic_id, learning objective, and difficulty. Correct the flagged error rather than avoiding or paraphrasing the source. Solve independently in "working"; ensure the answer and explanation agree. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","source_microconcept":"string","microconcept":"string","sibling_reason":"string"}'
-      : (isSharpen
-        ? promptB + ' Rules: 1. Keep the exact same subject, unit, topic_id, and core concept. 2. Solve step by step in "working". 3. STRICT BREVITY & QUALITY: stem must be tight and direct (under 40 words, never bloated); all 4 options must be concise terms/phrases (under 8 words each; NO paragraphs, NO definitions in options, NO dumb/obvious distractors). 4. Each wrong option must be a specific plausible misconception named in "slips". 5. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","concept":"string","confident":true,"unsharpenable":false,"skip_reason":"string"}'
-        : (isCold
-          ? promptB + coldRule + ' Rules: 1. Keep the same subject, unit, topic_id, and difficulty as the source. 2. Solve it step by step yourself first in "working". 3. Each wrong option must be a specific plausible slip named in "slips". 4. Keep the four options similar in length, but never sacrifice correctness for length. 5. Avoid degenerate values (0, 1, equal numbers), do not reuse numbers or stems listed in "avoid", and do not duplicate any prior variant. 6. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","source_microconcept":"string","microconcept":"string","sibling_reason":"string","confident":true,"skip_reason":"string"}'
-          : promptB + ' Rules: 1. Keep the exact same subject, unit, topic_id, core concept, and difficulty as the source. 2. Solve it step by step yourself first in "working". 3. Each wrong option must be a specific plausible slip named in "slips". 4. Keep all 4 options concise, natural, and similar in length. 5. Avoid degenerate values (0, 1, equal numbers), do not reuse stems or values listed in "avoid", and do not duplicate any prior variant. 6. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","concept":"string","confident":true,"skip_reason":"string"}'));
+      : (isRevalue
+        ? promptB + 'Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","confident":true,"skip_reason":"string"}'
+        : (isSharpen
+          ? promptB + ' Rules: 1. Keep the exact same subject, unit, topic_id, and core concept. 2. Solve step by step in "working". 3. STRICT BREVITY & QUALITY: stem must be tight and direct (under 40 words, never bloated); all 4 options must be concise terms/phrases (under 8 words each; NO paragraphs, NO definitions in options, NO dumb/obvious distractors). 4. Each wrong option must be a specific plausible misconception named in "slips". 5. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","concept":"string","confident":true,"unsharpenable":false,"skip_reason":"string"}'
+          : (isCold
+            ? promptB + coldRule + ' Rules: 1. Keep the same subject, unit, topic_id, and difficulty as the source. 2. Solve it step by step yourself first in "working". 3. Each wrong option must be a specific plausible slip named in "slips". 4. Keep the four options similar in length, but never sacrifice correctness for length. 5. Avoid degenerate values (0, 1, equal numbers), do not reuse numbers or stems listed in "avoid", and do not duplicate any prior variant. 6. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","source_microconcept":"string","microconcept":"string","sibling_reason":"string","confident":true,"skip_reason":"string"}'
+            : promptB + ' Rules: 1. Keep the exact same subject, unit, topic_id, core concept, and difficulty as the source. 2. Solve it step by step yourself first in "working". 3. Each wrong option must be a specific plausible slip named in "slips". 4. Keep all 4 options concise, natural, and similar in length. 5. Avoid degenerate values (0, 1, equal numbers), do not reuse stems or values listed in "avoid", and do not duplicate any prior variant. 6. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","concept":"string","confident":true,"skip_reason":"string"}')));
 
     const langRule = ' LANGUAGE RULE: Keep the exact same language and script as the source question stem and options (if the source is in Nepali/Devanagari, write the stem, options, and answer in natural Nepali/Devanagari; if the source is in English, write them in English). Keep "why" in the same language as the source explanation.';
-    const genTemp = isCorrection ? 0.2 : (isSharpen ? 0.3 : 0.45);
+    const genTemp = isCorrection ? 0.2 : (isRevalue ? 0.15 : (isSharpen ? 0.3 : 0.45));
     const genResult = await fetchGeminiWithFallback(fullPrompt + langRule + '\n\nSource Question:\n' + JSON.stringify(source), genTemp, GEM_GEN_MODEL, 18000, true);
     const v = extractJson(genResult.text);
     if (!isCorrection && (v.confident === false || v.unsharpenable === true || v.skip === true)) {
@@ -11816,6 +11951,9 @@ async function rewriteQuestionWithGemini(targetQ, opts = {}) {
       }
       const fillerPattern = /^(all|none)\s+of\s+the\s+above$/i;
       const srcHasFiller = (source.options || []).some(o => fillerPattern.test(String(o).trim()));
+      if (isRevalue && String(v.stem).trim() === String(source.stem).trim()) {
+        throw new Error('Swapped question stem is identical to the original; values were not changed.');
+      }
       if (!srcHasFiller && generatedOptions.some(o => fillerPattern.test(String(o).trim()))) {
         throw new Error('Generated options used low-quality "all/none of the above" filler.');
       }
@@ -11900,12 +12038,13 @@ async function rewriteQuestionWithGemini(targetQ, opts = {}) {
         siblingReason: String(v.sibling_reason).trim()
       } : {}),
       ...(isSharpen ? { sharpened: true } : {}),
+      ...(isRevalue ? { revalued: true } : {}),
       verified: true,
       modelUsed: genResult.modelUsed,
       date: Date.now()
     };
     vRec._useOriginal = false;
-    const auditType = isCorrection ? 'correction' : (isSharpen ? 'sharpen' : (isCold ? 'sibling' : 'variant'));
+    const auditType = isCorrection ? 'correction' : (isRevalue ? 'revalue' : (isSharpen ? 'sharpen' : (isCold ? 'sibling' : 'variant')));
     recordQuestionAudit(targetQ, auditType, vRec._variant, { modelUsed: genResult.modelUsed || '' });
     save();
 
@@ -11913,7 +12052,7 @@ async function rewriteQuestionWithGemini(targetQ, opts = {}) {
       const bgBox = $('#bg-gen-box');
       if (bgBox) {
         bgBox.style.display = 'flex';
-        bgBox.textContent = `✓ Q${targetQ.n != null ? targetQ.n : ''} (${targetQ.s}): ${isSharpen ? 'MCQ sharpened with competitive distractors' : 'Variant generated'} via ${genResult.modelUsed} (verified).`;
+        bgBox.textContent = `✓ Q${targetQ.n != null ? targetQ.n : ''} (${targetQ.s}): ${isRevalue ? 'Values swapped' : (isSharpen ? 'MCQ sharpened with competitive distractors' : 'Variant generated')} via ${genResult.modelUsed} (verified).`;
       }
     }
     return vRec._variant;
@@ -14628,6 +14767,9 @@ function resumePendingSharpenJobs() {
       const k = qk(q);
       if (V[k] && V[k]._sharpenQueued && !effWellMade(q)) {
         enqueueBackgroundQuestionAi('sharpen', q);
+      }
+      if (V[k] && V[k]._revalueQueued) {
+        enqueueBackgroundQuestionAi('revalue', q);
       }
     });
   } catch (e) {}
