@@ -14,6 +14,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Recall">
 <title>Recall — Evidence-Based Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
 :root {
   --bg: #f8f9fa;
@@ -87,7 +90,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--tx);
-  font: calc(16px * var(--font-scale, 1))/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font: calc(16px * var(--font-scale, 1))/1.58 "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 :focus-visible {
@@ -238,7 +241,7 @@ button:disabled { opacity: .45; cursor: default; }
   border-radius: 6px;
   border: 1px solid var(--bd);
   background: var(--code);
-  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
   font-size: 12px;
   font-weight: 700;
   color: var(--tx);
@@ -578,22 +581,23 @@ input[type=text] { width: 100%; font: inherit; color: var(--tx); background: var
 }
 .fc-inner {
   border: 1.5px solid var(--bd);
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--card);
-  padding: 22px 24px 20px;
-  min-height: 260px;
+  padding: 26px 28px 22px;
+  min-height: 290px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
   transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.14s ease;
 }
 .fc-inner:hover {
-  border-color: color-mix(in srgb, var(--ac) 65%, var(--bd) 35%);
-  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.09);
+  border-color: color-mix(in srgb, var(--ac) 60%, var(--bd) 40%);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.09);
 }
 .fc-inner.is-revealed {
-  border-color: color-mix(in srgb, var(--ac) 50%, var(--bd) 50%);
+  border-color: color-mix(in srgb, var(--ac) 55%, var(--bd) 45%);
+  border-top: 3px solid var(--ac);
 }
 .fc-head {
   display: flex;
@@ -617,7 +621,7 @@ input[type=text] { width: 100%; font: inherit; color: var(--tx); background: var
   background: var(--bg);
 }
 .fc-badge.is-leech {
-  background: var(--no-bg);
+  background: var(--nob);
   color: var(--no);
   border-color: var(--no-bd);
 }
@@ -643,15 +647,17 @@ input[type=text] { width: 100%; font: inherit; color: var(--tx); background: var
   margin-bottom: 8px;
 }
 .fc-concept-title {
-  font-size: 19px;
-  font-weight: 800;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.3;
   color: var(--tx);
   margin-bottom: 10px;
 }
 .fc-prompt-text {
-  font-size: 16.5px;
-  line-height: 1.6;
+  font-size: 17px;
+  line-height: 1.65;
+  max-width: 68ch;
   color: var(--tx);
   white-space: pre-wrap;
   word-break: break-word;
@@ -694,7 +700,7 @@ input[type=text] { width: 100%; font: inherit; color: var(--tx); background: var
   border: 1px solid var(--bd);
 }
 .fc-callout.is-trap {
-  background: var(--no-bg);
+  background: var(--nob);
   border-color: var(--no-bd);
 }
 .fc-callout.is-hook {
@@ -2901,7 +2907,7 @@ function isLongCodeTraceQuestion(q) {
 
 function normalSessionEligible(q) {
   return !!q && !isColdQuestion(q) && !isQuestionQuarantined(q) &&
-    !isQuestionOutOfScope(q) && !isLongCodeTraceQuestion(q);
+    !isQuestionOutOfScope(q);
 }
 
 function practiceScopeAllows(q, opts = {}) {
@@ -4203,7 +4209,6 @@ function dueKeys(quickOnly = false) {
     !isQuestionDeleted(q) &&
     !isQuestionQuarantined(q) &&
     !isQuestionOutOfScope(q) &&
-    !isLongCodeTraceQuestion(q) &&
     practiceScopeAllows(q);
   const pool = bankQuestionPool().filter(q =>
     (!quickOnly || effQuick(q)) &&
@@ -4238,15 +4243,12 @@ function dueKeys(quickOnly = false) {
     if (v && v.d <= t) addDue(e, i + ':' + j, duePriorityInfo(e, v, t, nowMs), false);
   }));
 
-  const preferredIds = new Set(preferredPracticeQuestions(
-    [...byIdentity.values()].map(item => item.q)
-  ).map(q => questionUid(q) || qk(q)));
   const itemComparator = (a, b) =>
     (a.isIndep ? 1 : 0) - (b.isIndep ? 1 : 0) ||
     (a.isIq ? 1 : 0) - (b.isIq ? 1 : 0) ||
     (a.isCold ? 1 : 0) - (b.isCold ? 1 : 0) ||
-    b.prio - a.prio ||
     a.lvl - b.lvl ||
+    b.prio - a.prio ||
     a.lastRevised - b.lastRevised ||
     a.stab - b.stab;
   const groupSubjectwise = items => {
@@ -4263,15 +4265,24 @@ function dueKeys(quickOnly = false) {
     groups.sort((a, b) => itemComparator(a.top, b.top));
     return groups.flatMap(g => g.list);
   };
-  const eligibleItems = [...byIdentity.values()]
-    .filter(item => preferredIds.has(questionUid(item.q) || qk(item.q)));
+  const groupByLevelThenSubject = items => {
+    const byLvl = new Map();
+    items.forEach(item => {
+      const lvl = Number.isFinite(item.lvl) ? item.lvl : 0;
+      if (!byLvl.has(lvl)) byLvl.set(lvl, []);
+      byLvl.get(lvl).push(item);
+    });
+    const levels = [...byLvl.keys()].sort((a, b) => a - b);
+    return levels.flatMap(lvl => groupSubjectwise(byLvl.get(lvl)));
+  };
+  const eligibleItems = [...byIdentity.values()];
   const mitItems = eligibleItems.filter(item => !item.isIndep);
   const indepItems = eligibleItems.filter(item => item.isIndep && !item.isIq);
   const iqItems = eligibleItems.filter(item => item.isIq);
   const sorted = [
-    ...groupSubjectwise(mitItems),
-    ...groupSubjectwise(indepItems),
-    ...groupSubjectwise(iqItems)
+    ...groupByLevelThenSubject(mitItems),
+    ...groupByLevelThenSubject(indepItems),
+    ...groupByLevelThenSubject(iqItems)
   ];
   return sorted.map(item => item.n);
 }
@@ -7280,12 +7291,21 @@ function applyRegeneratedCard(card, data) {
   card.updatedAt = Date.now();
 }
 
+let _fcRegenBusy = false;
 async function regenerateFlashcard(id) {
+  if (_fcRegenBusy) return;
   const card = (CARDS || []).find(c => c.id === id);
   if (!card) return;
   if (!GEM_KEY) {
     alert('A Gemini API key is required to regenerate a flashcard. Configure it in Settings (⚙).');
     return;
+  }
+  const btn = document.getElementById('fc-regen-btn');
+  const prevBtnHtml = btn ? btn.innerHTML : '';
+  _fcRegenBusy = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '⏳ Refreshing…';
   }
   const source = findSourceQuestionForCard(card);
   try {
@@ -7318,11 +7338,18 @@ Return ONLY valid JSON: {"concept":"...","front":"...","back":"...","trap":"..."
     }
     applyRegeneratedCard(card, data);
     save();
+    if (typeof showToast === 'function') showToast('Flashcard refreshed with AI.');
     if (view === 'cards') renderFlashcardView();
     else if (view === 'cardmgr') renderCardManagerView();
     else rerenderAfterQuestionChange();
   } catch (err) {
     alert('Flashcard regeneration failed: ' + (err.message || err));
+    if (btn && btn.isConnected) {
+      btn.disabled = false;
+      btn.innerHTML = prevBtnHtml;
+    }
+  } finally {
+    _fcRegenBusy = false;
   }
 }
 
@@ -7611,7 +7638,7 @@ function renderFlashcardView() {
         <div class="fc-toolbar" onclick="event.stopPropagation()">
           <div class="fc-toolbar-group">
             <button class="sm" onclick="editFlashcard(${cardIdAttr})">✏️ Edit <kbd class="kbd-badge sm">E</kbd></button>
-            <button class="sm" onclick="regenerateFlashcard(${cardIdAttr})">✨ AI refresh</button>
+            <button class="sm" id="fc-regen-btn" onclick="regenerateFlashcard(${cardIdAttr})" title="Regenerate with AI (R)">✨ AI refresh <kbd class="kbd-badge sm">R</kbd></button>
             <button class="sm" style="color:var(--no);border-color:var(--no-bd)" onclick="deleteFlashcard(${cardIdAttr})">🗑 Delete <kbd class="kbd-badge sm">D</kbd></button>
           </div>
           <div class="mu sm">${!sourceQuestion && curCard.sourceMissing ? 'Source MCQ removed · card kept' : (isStandalone ? 'Independent card' : 'From MCQ bank')}</div>
@@ -7646,7 +7673,7 @@ function renderFlashcardView() {
     <div class="fc-footer-bar">
       <button class="sm" onclick="fcPrevious()" ${ACTIVE_FC_INDEX === 0 ? 'disabled' : ''}>← Back <kbd class="kbd-badge sm">B</kbd></button>
       <div class="mu sm" style="text-align:center">
-        <b>Space</b>/<b>F</b> flip · <b>1–4</b> rate · <b>B</b>/<b>N</b> nav · <b>E</b> edit · <b>D</b> delete
+        <b>Space</b>/<b>F</b> flip · <b>1–4</b> rate · <b>B</b>/<b>N</b> nav · <b>R</b> AI refresh · <b>E</b> edit · <b>D</b> delete
       </div>
       <button class="sm ${ACTIVE_FC_SHOW_BACK ? 'p' : ''}" onclick="fcNext()">${ACTIVE_FC_INDEX === sessionLen - 1 ? 'Finish →' : 'Next →'} <kbd class="kbd-badge sm">N</kbd></button>
     </div>
@@ -8606,21 +8633,40 @@ function readinessStats() {
     eligible.push(q);
   });
   const eligibleAliases = new Set();
-  eligible.forEach(q => addReadinessAliases(eligibleAliases, q));
-  const inEligibleBank = q => !!q && readinessEligible(q) && readinessAliasMatch(eligibleAliases, q);
+  const eligibleAliasToCanonical = new Map();
+  eligible.forEach(q => {
+    addReadinessAliases(eligibleAliases, q);
+    [questionUid(q), q._sid, q.qid, qk(q)].forEach(key => {
+      if (key != null && key !== '' && !eligibleAliasToCanonical.has(String(key))) {
+        eligibleAliasToCanonical.set(String(key), q);
+      }
+    });
+  });
+  const resolveEligibleCanonical = q => {
+    if (!q || !readinessEligible(q)) return null;
+    for (const key of [questionUid(q), q._sid, q.qid, qk(q)]) {
+      if (key != null && key !== '') {
+        const hit = eligibleAliasToCanonical.get(String(key));
+        if (hit) return hit;
+      }
+    }
+    return null;
+  };
 
   const firstByQ = new Map();
   firstPracticeAttempts().forEach(rec => {
-    const q = findQuestionByRecord(rec);
-    if (!inEligibleBank(q)) return;
+    const rawQ = findQuestionByRecord(rec);
+    const q = resolveEligibleCanonical(rawQ);
+    if (!q) return;
     const id = questionUid(q) || qk(q);
     const prev = firstByQ.get(id);
     if (!prev || (rec.t || 0) < (prev.rec.t || 0)) firstByQ.set(id, { rec, q, id });
   });
   const latestByQ = new Map();
   latestPracticeAttempts().forEach(rec => {
-    const q = findQuestionByRecord(rec);
-    if (!inEligibleBank(q)) return;
+    const rawQ = findQuestionByRecord(rec);
+    const q = resolveEligibleCanonical(rawQ);
+    if (!q) return;
     const id = questionUid(q) || qk(q);
     const prev = latestByQ.get(id);
     if (!prev || (rec.t || 0) >= (prev.rec.t || 0)) latestByQ.set(id, { rec, q, id });
@@ -8652,8 +8698,15 @@ function readinessStats() {
     const subjectEntries = firstEntries.filter(entry => canonSubj(entry.q.s || entry.rec.s) === subject);
     const subjectEligible = eligible.filter(q => canonSubj(q.s) === subject);
     const coverage = coverageProjection(subjectEntries, subjectEligible);
+    const eligibleWeight = subjectEligible.reduce((sum, q) => sum + readinessQuestionWeight(q), 0);
+    const calibrationTarget = eligibleWeight > 0
+      ? Math.min(15, Math.round(eligibleWeight * 10) / 10)
+      : 15;
+    const isCalibrated = scored.weightedAttempts >= calibrationTarget - 0.05;
     subjects[subject] = {
       ...scored,
+      provisional: !isCalibrated,
+      calibrationTarget,
       subject,
       target: subjectTarget(subject),
       raw: rawAccuracy(records),
@@ -9224,18 +9277,22 @@ function renderReadinessMeter(existingStats = null) {
   const lockedCount = studiedRecords.filter(rec => isLockedIn(rec.k || rec.uid || '')).length;
   const lockedPct = studiedTotal ? Math.round(lockedCount / studiedTotal * 100) : 0;
 
-  const rowBySubject = new Map(Object.values(stats.subjects).map(r => [canonSubj(r.subject), {
-    k: r.subject,
-    tot: r.attempts,
-    weightedAttempts: r.weightedAttempts,
-    acc: r.adjustedScore,
-    seenAcc: r.score,
-    coverage: r.coverage,
-    raw: r.raw,
-    target: r.target,
-    isCalibrated: r.weightedAttempts >= 15,
-    assessed: true
-  }]));
+  const rowBySubject = new Map(Object.values(stats.subjects).map(r => {
+    const calibrationTarget = typeof r.calibrationTarget === 'number' ? r.calibrationTarget : 15;
+    return [canonSubj(r.subject), {
+      k: r.subject,
+      tot: r.attempts,
+      weightedAttempts: r.weightedAttempts,
+      calibrationTarget,
+      acc: r.adjustedScore,
+      seenAcc: r.score,
+      coverage: r.coverage,
+      raw: r.raw,
+      target: r.target,
+      isCalibrated: r.weightedAttempts >= calibrationTarget - 0.05,
+      assessed: true
+    }];
+  }));
   // Track standalone scores for independent (non-MIT) subjects without affecting readiness.
   const indepFirstByQ = new Map();
   firstPracticeAttempts().forEach(rec => {
@@ -9349,15 +9406,17 @@ function renderReadinessMeter(existingStats = null) {
 
     <div class="row" style="justify-content:space-between;align-items:center;margin-top:18px">
       <b>Subject Status &amp; Targeted Drills</b>
-      <span class="mu sm">Tier A target 85% · Tier B target 80% · Tier C target 75% · 15 attempts to calibrate</span>
+      <span class="mu sm">Tier A target 85% · Tier B target 80% · Tier C target 75% · up to 15 weighted attempts to calibrate</span>
     </div>
 
     <div class="subject-card-grid">
       ${rows.map(r => {
         const fixCount = (FIX_DAYS[r.k] || []).length;
         let dotClass = 'dot-gray';
+        const calTarget = typeof r.calibrationTarget === 'number' ? r.calibrationTarget : 15;
+        const calTargetLbl = Number.isInteger(calTarget) ? String(calTarget) : calTarget.toFixed(1);
         let statusText = r.assessed
-          ? (r.independent ? `${Math.round(r.acc * 100)}% · Standalone` : `Calibrating (${r.weightedAttempts.toFixed(1)}/15 weighted)`)
+          ? (r.independent ? `${Math.round(r.acc * 100)}% · Standalone` : `Calibrating (${r.weightedAttempts.toFixed(1)}/${calTargetLbl} weighted)`)
           : (r.independent ? 'Not started' : 'Not assessed');
         if (!r.independent && r.isCalibrated) {
           if (r.acc >= r.target) { dotClass = 'dot-green'; statusText = `${Math.round(r.acc * 100)}% · Solid`; }
@@ -12927,6 +12986,11 @@ document.addEventListener('keydown', e => {
     if (k === 'n' || e.key === 'ArrowRight') {
       e.preventDefault();
       fcNext();
+      return;
+    }
+    if (k === 'r' && curId) {
+      e.preventDefault();
+      regenerateFlashcard(curId);
       return;
     }
     if (k === 'e' && curId) {
