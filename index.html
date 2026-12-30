@@ -5088,15 +5088,15 @@ function updateRevalueButtonUI(q) {
     btn.style.borderColor = '#7dd3fc';
   } else if (revalued) {
     btn.disabled = false;
-    btn.innerHTML = '🔢 New values ✓';
-    btn.title = 'Values were swapped for this question (click again to generate fresh numbers)';
+    btn.innerHTML = '🔢 New values ✓ <kbd class="kbd-badge sm">V</kbd>';
+    btn.title = 'Values were swapped for this question (click again or press V to generate fresh numbers)';
     btn.style.background = '#dcfce7';
     btn.style.color = '#166534';
     btn.style.borderColor = '#86efac';
   } else {
     btn.disabled = false;
-    btn.innerHTML = '🔢 Swap values';
-    btn.title = 'Keep exact wording & method, only change numeric values and recompute options in background';
+    btn.innerHTML = '🔢 Swap values <kbd class="kbd-badge sm">V</kbd>';
+    btn.title = 'Keep exact wording & method, only change numeric values and recompute options in background (V)';
     btn.style.background = '#e0f2fe';
     btn.style.color = '#0369a1';
     btn.style.borderColor = '#7dd3fc';
@@ -10858,10 +10858,10 @@ function show() {
               isQuestionQueuedToRevalue(rawQ)
                 ? 'Swapping numeric values in background queue; you can continue practicing'
                 : (isQuestionRevalued(rawQ)
-                  ? 'Values were swapped for this question (click again to generate fresh numbers)'
-                  : 'Keep exact wording & method, only change numeric values and recompute options in background')
+                  ? 'Values were swapped for this question (click again or press V to generate fresh numbers)'
+                  : 'Keep exact wording & method, only change numeric values and recompute options in background (V)')
             }" ${isQuestionQueuedToRevalue(rawQ) ? 'disabled' : ''}>
-              ${isQuestionQueuedToRevalue(rawQ) ? '⏳ Swapping values...' : (isQuestionRevalued(rawQ) ? '🔢 New values ✓' : '🔢 Swap values')}
+              ${isQuestionQueuedToRevalue(rawQ) ? '⏳ Swapping values...' : `${isQuestionRevalued(rawQ) ? '🔢 New values ✓' : '🔢 Swap values'} <kbd class="kbd-badge sm">V</kbd>`}
             </button>
             <button class="sm" id="refresh-now-btn" style="padding:2px 8px;font-size:11px;background:var(--ac-bg);color:var(--ac);border-color:var(--ac)" onclick="regenerateCurrentQuestion()" title="Generate a fresh verified sibling variant within the same unit and topic">
               ✨ Sibling variant
@@ -13049,6 +13049,11 @@ document.addEventListener('keydown', e => {
   if (k === 's' && !e.shiftKey) {
     e.preventDefault();
     sharpenCurrentQuestion();
+    return;
+  }
+  if (k === 'v' && !e.shiftKey) {
+    e.preventDefault();
+    revalueCurrentQuestion();
     return;
   }
 
