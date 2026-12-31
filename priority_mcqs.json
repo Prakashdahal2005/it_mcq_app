@@ -1,0 +1,2701 @@
+[
+  {
+    "id": "d6zepzgx",
+    "subject": "Digital Logic",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is the minimum number of 2-input NAND gates needed to realise a 2-input XOR using only true inputs A and B?",
+    "options": [
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "answer": 1,
+    "why": "Compute N=(AB)′, then (AN)′ and (BN)′, then NAND those two."
+  },
+  {
+    "id": "8muc9s4y",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What are the minimum and maximum sizes of a TCP header?",
+    "options": [
+      "20 bytes and 60 bytes",
+      "40 bytes and 60 bytes",
+      "20 bytes and 40 bytes",
+      "8 bytes and 60 bytes"
+    ],
+    "answer": 0,
+    "why": "The 4-bit data offset counts 32-bit words: minimum 5, maximum 15."
+  },
+  {
+    "id": "raoenxfh",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "A TCP segment has a Data Offset value of 8. How many bytes of options and padding does its header carry?",
+    "options": [
+      "8",
+      "12",
+      "32",
+      "44"
+    ],
+    "answer": 1,
+    "why": "Header = 8 × 4 = 32 bytes; 32 − 20 = 12."
+  },
+  {
+    "id": "egebuysp",
+    "subject": "Database Management System",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In an EER specialization, every Employee must belong to at least one of Engineer or Manager, and may belong to both. Which constraints apply?",
+    "options": [
+      "Partial participation, overlapping",
+      "Total participation, overlapping",
+      "Total participation, disjoint",
+      "Partial participation, disjoint"
+    ],
+    "answer": 1,
+    "why": "\"Must belong\" is total; \"may belong to both\" is overlapping."
+  },
+  {
+    "id": "ou74ub0p",
+    "subject": "Artificial Intelligence",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "A constraint satisfaction problem is formally defined by which three components?",
+    "options": [
+      "Percepts, actions, and a performance measure",
+      "Facts, inference rules, and a query goal",
+      "States, actions, and a path cost function",
+      "Variables, their domains, and constraints"
+    ],
+    "answer": 3,
+    "why": "A solution assigns each variable a domain value satisfying all constraints."
+  },
+  {
+    "id": "r90gbu8w",
+    "subject": "Microprocessor & Computer Architecture",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "An 8085 has SP = 3000H and executes the 3-byte instruction CALL 4000H located at 2000H. What are SP and the contents of the top of stack afterwards?",
+    "html": "<table border=\"1\" cellpadding=\"6\" style=\"border-collapse:collapse;text-align:center\"><tr><th>Address</th><th>Instruction</th></tr><tr><td>2000H</td><td><code>CALL 4000H</code></td></tr><tr><td>2003H</td><td>next instruction</td></tr></table>",
+    "options": [
+      "SP = 2FFEH, top byte = 00H",
+      "SP = 2FFEH, top byte = 20H",
+      "SP = 2FFEH, top byte = 03H",
+      "SP = 3002H, top byte = 03H"
+    ],
+    "answer": 2,
+    "why": "Return address 2003H is pushed high byte first, so 03H sits at the lower address 2FFEH."
+  },
+  {
+    "id": "bgjvvbjr",
+    "subject": "Microprocessor & Computer Architecture",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "A subroutine executes PUSH B and then RET with no matching POP. What happens?",
+    "options": [
+      "The processor halts with a stack fault",
+      "Control jumps to the address held in BC",
+      "Control returns normally to the caller",
+      "BC is restored and execution continues"
+    ],
+    "answer": 1,
+    "why": "RET pops the top two bytes into PC, and those are now B and C."
+  },
+  {
+    "id": "hkd16fv8",
+    "subject": "Basic Mathematics: Calculus & Functions",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is the integrating factor of xy' + x²y = x⁻³, x>0?",
+    "options": [
+      "e^(x^2/2)",
+      "e^(x^2)",
+      "eˣ",
+      "e^(x^3/3)"
+    ],
+    "answer": 0,
+    "why": "Standard form is y' + xy = x⁻⁴, so IF = e^(∫ x dx)."
+  },
+  {
+    "id": "hmkm91ij",
+    "subject": "Artificial Intelligence",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "With nodes expanded left to right, which goal does breadth-first search return first in this tree?",
+    "html": "<svg viewBox=\"0 0 320 170\" width=\"320\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\" font-family=\"sans-serif\"><path d=\"M160 30L90 75M160 30L230 75M90 75L50 125M90 75L130 125M230 75L270 125M50 125L30 160\"/><g fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\"><text x=\"160\" y=\"24\">S</text><text x=\"80\" y=\"78\">A</text><text x=\"242\" y=\"78\">B (goal)</text><text x=\"50\" y=\"138\">C</text><text x=\"130\" y=\"138\">D (goal)</text><text x=\"270\" y=\"138\">E</text><text x=\"18\" y=\"165\">G (goal)</text></g></svg>",
+    "options": [
+      "D",
+      "G",
+      "B",
+      "E"
+    ],
+    "answer": 2,
+    "why": "BFS finishes each depth first; B at depth 1 is the shallowest goal."
+  },
+  {
+    "id": "bh2kpp9s",
+    "subject": "Artificial Intelligence",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In which case is the shallowest goal found by BFS guaranteed to be a cost-optimal solution?",
+    "options": [
+      "Every step cost is positive, even if the costs differ widely",
+      "The branching factor is finite at every level of the tree",
+      "The search tree has finite depth and contains no cycles",
+      "Path cost never decreases with depth, as with equal step costs"
+    ],
+    "answer": 3,
+    "why": "Then no deeper goal can be cheaper."
+  },
+  {
+    "id": "hcozel7a",
+    "subject": "Software Engineering",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In basic COCOMO, with effort E in person-months, which pair of formulae is correct?",
+    "options": [
+      "E=a+b(KLOC) and D=c Eᵈ",
+      "E=a(KLOC)ᵇ and D=c Eᵈ",
+      "E=a(FP)ᵇ and D=E/c",
+      "E=a(KLOC)ᵇ and D=c (KLOC)ᵈ"
+    ],
+    "answer": 1,
+    "why": "Effort follows from size, and duration from effort."
+  },
+  {
+    "id": "4j26cc3u",
+    "subject": "Software Engineering",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which option lists the three forms of the COCOMO model?",
+    "options": [
+      "Organic, Semi-detached, Embedded",
+      "Simple, Average, Complex",
+      "Basic, Intermediate, Detailed",
+      "Application, Early design, Post-architecture"
+    ],
+    "answer": 2,
+    "why": "These are the three levels of the model."
+  },
+  {
+    "id": "tp4mve7e",
+    "subject": "Systems Analysis & Design",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which set contains only user interaction styles used in system analysis and design?",
+    "options": [
+      "Direct manipulation, menu selection, form fill-in",
+      "Unit testing, integration testing, system testing",
+      "Direct changeover, parallel run, phased rollout",
+      "Sequence diagram, use case, activity diagram"
+    ],
+    "answer": 0,
+    "why": "Three of the classic styles, with command and natural language."
+  },
+  {
+    "id": "frqci8xm",
+    "subject": "Microprocessor & Computer Architecture",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In Booth's algorithm, the current bit pair (Q₀, Q₋₁) is 10. What happens in this cycle?",
+    "options": [
+      "A ← A + M, then arithmetic shift right",
+      "Arithmetic shift right with no add or subtract",
+      "A ← A - M, then logical shift right",
+      "A ← A - M, then arithmetic shift right"
+    ],
+    "answer": 3,
+    "why": "10 marks the start of a run of 1s."
+  },
+  {
+    "id": "dkesd62p",
+    "subject": "Microprocessor & Computer Architecture",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "How many add/subtract operations does Booth's algorithm perform for the 8-bit multiplier 00111100?",
+    "options": [
+      "2",
+      "3",
+      "4",
+      "8"
+    ],
+    "answer": 0,
+    "why": "One subtraction where the run of 1s starts and one addition after it ends."
+  },
+  {
+    "id": "xuqzcppv",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "With a 4-bit sequence number, what are the maximum sender window sizes for Go-Back-N and Selective Repeat?",
+    "options": [
+      "GBN 8, SR 15",
+      "GBN 15, SR 7",
+      "GBN 15, SR 8",
+      "GBN 16, SR 8"
+    ],
+    "answer": 2,
+    "why": "GBN allows 2ᵐ-1; SR allows 2ᵐ⁻¹."
+  },
+  {
+    "id": "rikfk50a",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "A sender window of 7 is used with a 3-bit sequence number. What is the receiver window size under this protocol?",
+    "options": [
+      "1",
+      "4",
+      "7",
+      "8"
+    ],
+    "answer": 0,
+    "why": "Sender window 2³-1 means Go-Back-N, whose receiver accepts only the next in-order frame."
+  },
+  {
+    "id": "qhatr5ut",
+    "subject": "Basic Statistics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "For grouped data, which formula gives the third quartile Q₃?",
+    "options": [
+      "L+(N/4 - cf)/(f)× h",
+      "L+(3N/4 - f)/(cf)× h",
+      "L+(3(N+1)/4 - cf)/(h)× f",
+      "L+(3N/4 - cf)/(f)× h"
+    ],
+    "answer": 3,
+    "why": "L, f, h belong to the quartile class; cf is the cumulative frequency before it."
+  },
+  {
+    "id": "w4luag3b",
+    "subject": "Basic Statistics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "For the ungrouped data 2, 4, 6, 8, 10, 12, 14, what are Q₁ and Q₃?",
+    "options": [
+      "2 and 6",
+      "4 and 10",
+      "4 and 12",
+      "6 and 12"
+    ],
+    "answer": 2,
+    "why": "Q₁ is item (7+1)/4 = 2 and Q₃ is item 3(7+1)/4 = 6."
+  },
+  {
+    "id": "g05w0vzq",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "A QPSK system transmits at 2400 baud. What is its bit rate?",
+    "options": [
+      "1200 bps",
+      "2400 bps",
+      "4800 bps",
+      "9600 bps"
+    ],
+    "answer": 2,
+    "why": "Four phases carry 2 bits per symbol."
+  },
+  {
+    "id": "bv27ypr7",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which modulation does the waveform below show? Dashed lines mark bit boundaries.",
+    "html": "<svg viewBox=\"0 0 240 80\" width=\"360\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\"><path d=\"M0 40Q10 5 20 40T40 40T60 40T80 40Q90 75 100 40T120 40T140 40T160 40Q170 5 180 40T200 40T220 40T240 40\"/><path stroke-dasharray=\"3\" d=\"M80 0V80M160 0V80\"/></svg>",
+    "options": [
+      "BPSK",
+      "BFSK",
+      "16-QAM",
+      "BASK"
+    ],
+    "answer": 0,
+    "why": "Information is carried in the phase, with a 180° reversal."
+  },
+  {
+    "id": "vud7ze21",
+    "subject": "Object Oriented Programming - C++",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which statement about a C++ destructor is correct?",
+    "options": [
+      "It runs for heap objects even without delete",
+      "It takes no parameters, so it cannot be overloaded",
+      "It takes no parameters but may declare a return type",
+      "It can be overloaded if the parameter lists differ"
+    ],
+    "answer": 1,
+    "why": "A class has one destructor, with no arguments and no return type."
+  },
+  {
+    "id": "4jii5hs0",
+    "subject": "Object Oriented Programming - C++",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which is a property of C++ constructors?",
+    "options": [
+      "They can return void but no other type",
+      "They can be overloaded in the same class",
+      "They are inherited automatically by all derived classes",
+      "They can be declared as virtual members"
+    ],
+    "answer": 1,
+    "why": "Several constructors may differ in parameter lists."
+  },
+  {
+    "id": "h3obn9yg",
+    "subject": "Web Technology",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "A user visits a compromised but legitimate website, clicks nothing, and malware is installed through a flaw in the browser. What is this attack?",
+    "options": [
+      "Drive-by download",
+      "Phishing",
+      "Cross-site request forgery",
+      "Clickjacking"
+    ],
+    "answer": 0,
+    "why": "Merely rendering the page triggers the exploit."
+  },
+  {
+    "id": "cpulxdof",
+    "subject": "Web Technology",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which measure most directly reduces the risk of a silent drive-by download?",
+    "options": [
+      "Visiting only sites whose address uses HTTPS",
+      "Choosing a long and unique password for each site",
+      "Browsing in private or incognito mode",
+      "Keeping the browser and its plugins patched"
+    ],
+    "answer": 3,
+    "why": "It removes the vulnerabilities the exploit depends on."
+  },
+  {
+    "id": "x8i91j9s",
+    "subject": "Digital Logic",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "A 5-bit register is used to build counters. How many distinct states do the ring, Johnson and binary counters have respectively?",
+    "options": [
+      "5, 25, 32",
+      "5, 10, 31",
+      "5, 10, 32",
+      "10, 5, 32"
+    ],
+    "answer": 2,
+    "why": "n, 2n and 2ⁿ."
+  },
+  {
+    "id": "okx3e34h",
+    "subject": "Object Oriented Programming - C++",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is the value of sizeof(A) on a typical compiler?",
+    "code": "class A { static int a; char c; };",
+    "options": [
+      "1",
+      "4",
+      "5",
+      "8"
+    ],
+    "answer": 0,
+    "why": "Static members are not stored inside objects; only c is."
+  },
+  {
+    "id": "ixv2ros7",
+    "subject": "Software Engineering",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which pair describes the most desirable form of cohesion and coupling?",
+    "options": [
+      "Logical cohesion and data coupling",
+      "Functional cohesion and content coupling",
+      "Functional cohesion and data coupling",
+      "Sequential cohesion and stamp coupling"
+    ],
+    "answer": 2,
+    "why": "One task per module, sharing only the data it needs."
+  },
+  {
+    "id": "sihbgtcp",
+    "subject": "Software Engineering",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Module A directly modifies a local variable inside module B. Which coupling is this?",
+    "options": [
+      "Content coupling",
+      "Stamp coupling",
+      "Common coupling",
+      "Control coupling"
+    ],
+    "answer": 0,
+    "why": "One module reaches into another's internals."
+  },
+  {
+    "id": "lwc9ptru",
+    "subject": "E-Commerce",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "A shop's site had 8,000 visitors and 200 of them placed an order, after 400 added items to the cart. What is the conversion rate for purchases?",
+    "options": [
+      "2.5%",
+      "5%",
+      "25%",
+      "50%"
+    ],
+    "answer": 0,
+    "why": "200/8000."
+  },
+  {
+    "id": "b443o3xp",
+    "subject": "E-Commerce",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "An ad gets 40,000 impressions with a CTR of 2%. If 4% of those who click buy, how many orders result?",
+    "options": [
+      "32",
+      "800",
+      "1,600",
+      "2,400"
+    ],
+    "answer": 0,
+    "why": "40000 × 0.02 = 800 clicks; 800 × 0.04 = 32."
+  },
+  {
+    "id": "axiaect3",
+    "subject": "Linear & Abstract Algebra",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is the steady-state vector of the column-stochastic matrix P=[[0.9, 0.5], [0.1, 0.5]] (rows)?",
+    "options": [
+      "(1/6, 5/6)",
+      "(5/6, 1/6)",
+      "(5, 1)",
+      "(9/14, 5/14)"
+    ],
+    "answer": 1,
+    "why": "0.1x=0.5y gives x=5y, and x+y=1."
+  },
+  {
+    "id": "y0b3urb3",
+    "subject": "Linear & Abstract Algebra",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "For the two-state chain below, what are the long-run probabilities (π_A,π_B)?",
+    "html": "<svg viewBox=\"0 0 300 110\" width=\"300\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\" font-family=\"sans-serif\" font-size=\"13\"><circle cx=\"80\" cy=\"60\" r=\"22\"/><circle cx=\"220\" cy=\"60\" r=\"22\"/><path d=\"M100 48Q150 20 200 48M200 72Q150 100 100 72\"/><g fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\"><text x=\"80\" y=\"65\">A</text><text x=\"220\" y=\"65\">B</text><text x=\"150\" y=\"27\">A→B 0.1</text><text x=\"150\" y=\"105\">B→A 0.2</text><text x=\"30\" y=\"40\">stay 0.9</text><text x=\"270\" y=\"40\">stay 0.8</text></g></svg>",
+    "options": [
+      "(1/3, 2/3)",
+      "(9/17, 8/17)",
+      "(0.9, 0.1)",
+      "(2/3, 1/3)"
+    ],
+    "answer": 3,
+    "why": "Balance: 0.1π_A = 0.2π_B with π_A+π_B=1."
+  },
+  {
+    "id": "ovlholdu",
+    "subject": "Linear & Abstract Algebra",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "A steady-state vector of a Markov matrix is an eigenvector for which eigenvalue?",
+    "options": [
+      "0",
+      "1",
+      "The smallest",
+      "The trace of P"
+    ],
+    "answer": 1,
+    "why": "Pv=v, with the entries of v summing to 1."
+  },
+  {
+    "id": "s24hkfg3",
+    "subject": "Computer Graphics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Under a standard counter-clockwise rotation of 90° about the origin, where does (2,3) go?",
+    "options": [
+      "(-2,3)",
+      "(3,2)",
+      "(3,-2)",
+      "(-3,2)"
+    ],
+    "answer": 3,
+    "why": "x'=xcos θ-ysin θ, y'=xsin θ+ycos θ."
+  },
+  {
+    "id": "5zlf7mrk",
+    "subject": "Basic Mathematics: Calculus & Functions",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is the volume of a sphere of radius 3?",
+    "options": [
+      "12π",
+      "27π",
+      "36π",
+      "108π"
+    ],
+    "answer": 2,
+    "why": "4/3π(27)."
+  },
+  {
+    "id": "3fnryqjw",
+    "subject": "Object Oriented Programming - C++",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What does this print?",
+    "code": "cout << fixed << setprecision(3) << 12.5;",
+    "options": [
+      "12.5",
+      "12.50",
+      "12.500",
+      "13"
+    ],
+    "answer": 2,
+    "why": "With fixed, precision means digits after the point."
+  },
+  {
+    "id": "yyduiz9h",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which address lies in a Class B private range?",
+    "options": [
+      "10.20.5.9",
+      "172.20.5.9",
+      "172.32.5.9",
+      "192.168.5.9"
+    ],
+    "answer": 1,
+    "why": "The range is 172.16.0.0 to 172.31.255.255."
+  },
+  {
+    "id": "ffxnkd5v",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is the broadcast address of the network containing host 192.168.10.77/27?",
+    "options": [
+      "192.168.10.63",
+      "192.168.10.64",
+      "192.168.10.95",
+      "192.168.10.255"
+    ],
+    "answer": 2,
+    "why": "Blocks of 32: this host is in 64–95."
+  },
+  {
+    "id": "lqatm6hy",
+    "subject": "Data Structures & Algorithms",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which collision problem is characteristic of linear probing?",
+    "options": [
+      "Secondary clustering",
+      "Long chains",
+      "Primary clustering",
+      "Rehash looping"
+    ],
+    "answer": 2,
+    "why": "Long runs of occupied slots form and keep growing."
+  },
+  {
+    "id": "46zuqbpp",
+    "subject": "Software Engineering",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "After a new build, a tester runs a quick broad check of the main features to decide whether detailed testing is worthwhile. What is this?",
+    "options": [
+      "Smoke testing",
+      "Regression testing",
+      "Acceptance testing",
+      "Sanity testing"
+    ],
+    "answer": 0,
+    "why": "Broad and shallow build verification."
+  },
+  {
+    "id": "zjfc704x",
+    "subject": "Basic Mathematics: Calculus & Functions",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What are the order and degree of (y'')³+(y')⁵+y=0?",
+    "options": [
+      "Order 2, degree 5",
+      "Order 2, degree 3",
+      "Order 3, degree 2",
+      "Order 5, degree 2"
+    ],
+    "answer": 1,
+    "why": "Highest derivative is y'', raised to the power 3."
+  },
+  {
+    "id": "bw9ew6j7",
+    "subject": "Basic Mathematics: Calculus & Functions",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is the directional derivative of f=x²+y² at (1,2) in the direction of (3,4)?",
+    "options": [
+      "4.4",
+      "4.47",
+      "6",
+      "22"
+    ],
+    "answer": 0,
+    "why": "∇ f=(2,4); unit vector (0.6,0.8)."
+  },
+  {
+    "id": "9v36014t",
+    "subject": "Database Management System",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What does SQL stand for?",
+    "options": [
+      "Structured Query Language",
+      "Simple Query Language",
+      "Sequential Query Language",
+      "Standard Question Language"
+    ],
+    "answer": 0,
+    "why": "The standard expansion."
+  },
+  {
+    "id": "3fn9ji1x",
+    "subject": "Database Management System",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "A column holds 0, 1, 2, 3, 4. Which values does WHERE x BETWEEN 1 AND 3 return?",
+    "options": [
+      "2",
+      "1, 2",
+      "2, 3",
+      "1, 2, 3"
+    ],
+    "answer": 3,
+    "why": "BETWEEN is inclusive at both ends."
+  },
+  {
+    "id": "g9d97o2n",
+    "subject": "Basic Statistics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which pair of regression coefficients (b_yx, b_xy) is valid?",
+    "options": [
+      "(1.6, 0.8)",
+      "(-1.5, -0.9)",
+      "(0.8, -0.4)",
+      "(1.6, 0.4)"
+    ],
+    "answer": 3,
+    "why": "Same sign and product 0.64≤1."
+  },
+  {
+    "id": "2yk1bhw0",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which DNS record type is used to map an IP address back to a host name?",
+    "options": [
+      "CNAME",
+      "A",
+      "PTR",
+      "MX"
+    ],
+    "answer": 2,
+    "why": "Reverse lookup under in-addr.arpa."
+  },
+  {
+    "id": "y0m0g63b",
+    "subject": "Digital Logic",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In BCD-derived excess-3 code, how is decimal 6 represented?",
+    "options": [
+      "0011",
+      "0110",
+      "1001",
+      "1100"
+    ],
+    "answer": 2,
+    "why": "6+3=9."
+  },
+  {
+    "id": "lmr0y5vz",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "How does TLS secure large data transfers efficiently?",
+    "options": [
+      "Asymmetric methods set up shared keys; symmetric ciphers encrypt data",
+      "Symmetric methods set up shared keys; asymmetric ciphers encrypt data",
+      "Records are only hashed, and hashing hides the content from others",
+      "The server's public key encrypts every record in both directions"
+    ],
+    "answer": 0,
+    "why": "Expensive public-key work happens only in the handshake."
+  },
+  {
+    "id": "s28mo0c7",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Alice wants to send a confidential message to Bob using asymmetric encryption. Which key does she encrypt with?",
+    "options": [
+      "Alice's public key",
+      "Bob's public key",
+      "Bob's private key",
+      "Alice's private key"
+    ],
+    "answer": 1,
+    "why": "Only Bob's private key can decrypt it."
+  },
+  {
+    "id": "9ln1ov0e",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What do OSPF and RIP stand for?",
+    "options": [
+      "Optimal Shortest Path First; Routing Information Protocol",
+      "Open Shortest Path First; Routing Internet Protocol",
+      "Open System Path Finder; Router Interface Protocol",
+      "Open Shortest Path First; Routing Information Protocol"
+    ],
+    "answer": 3,
+    "why": "Link-state and distance-vector routing protocols."
+  },
+  {
+    "id": "kjcfgytb",
+    "subject": "Digital Logic",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which identity does A+A′B simplify to?",
+    "options": [
+      "AB",
+      "A",
+      "A+B",
+      "B"
+    ],
+    "answer": 2,
+    "why": "Redundancy law: (A+A′)(A+B)."
+  },
+  {
+    "id": "z2td7f3v",
+    "subject": "Computer Graphics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "A game renders 120 FPS on a 60 Hz monitor without V-sync. What is most likely?",
+    "options": [
+      "At most 60 full refreshes per second, with possible tearing",
+      "The screen shows each rendered frame twice in succession",
+      "120 full refreshes per second, with no visible artefacts",
+      "The GPU is forced down to exactly 60 rendered frames"
+    ],
+    "answer": 0,
+    "why": "The display limits refresh; mid-refresh buffer swaps tear."
+  },
+  {
+    "id": "tkdizazk",
+    "subject": "Artificial Intelligence",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "An A* heuristic is admissible. What does that mean?",
+    "options": [
+      "h(n)≤ c(n,n')+h(n') for every successor n'",
+      "h(n) is never below the true cheapest cost from n to a goal",
+      "h(n) equals the cost from the start to n",
+      "h(n) never exceeds the true cheapest cost from n to a goal"
+    ],
+    "answer": 3,
+    "why": "It never overestimates."
+  },
+  {
+    "id": "4wfdoyst",
+    "subject": "Web Technology",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which XML document property means it also conforms to a DTD or schema?",
+    "options": [
+      "Namespaced",
+      "Well-formed",
+      "Valid",
+      "Parsed"
+    ],
+    "answer": 2,
+    "why": "Valid implies well-formed plus conforming."
+  },
+  {
+    "id": "lug14lva",
+    "subject": "Web Technology",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is the role of a DTD in XML?",
+    "options": [
+      "It describes how elements are styled when displayed",
+      "It defines the allowed elements, attributes and their structure",
+      "It selects particular nodes from a document tree",
+      "It transforms one XML document into another format"
+    ],
+    "answer": 1,
+    "why": "A grammar for a class of documents."
+  },
+  {
+    "id": "6lca1ojs",
+    "subject": "Linear & Abstract Algebra",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "A 3×5 matrix has rank 2. What is the dimension of its null space?",
+    "options": [
+      "1",
+      "2",
+      "3",
+      "5"
+    ],
+    "answer": 2,
+    "why": "Columns minus rank: the number of free variables, one basis vector each."
+  },
+  {
+    "id": "n47ehkp4",
+    "subject": "E-Commerce",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In e-commerce, what does SEM mainly refer to?",
+    "options": [
+      "Sending targeted campaigns to a subscriber list",
+      "Improving unpaid ranking through content and site structure",
+      "Gaining visibility in search engines through paid ads",
+      "Earning commission for referring buyers to a seller"
+    ],
+    "answer": 2,
+    "why": "Common usage, as distinct from organic SEO."
+  },
+  {
+    "id": "fw31sx1q",
+    "subject": "Management Information System",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "An investment of Rs 80,000 returns Rs 1,00,000 in total. What is the ROI?",
+    "options": [
+      "20%",
+      "25%",
+      "80%",
+      "125%"
+    ],
+    "answer": 1,
+    "why": "(100000-80000)/80000."
+  },
+  {
+    "id": "y0nla2t8",
+    "subject": "Management Information System",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "At a 10% discount rate, what is the NPV of paying 1,000 now and receiving 1,210 after two years?",
+    "options": [
+      "−10",
+      "0",
+      "100",
+      "210"
+    ],
+    "answer": 1,
+    "why": "1210/1.1²=1000."
+  },
+  {
+    "id": "o023ucd8",
+    "subject": "Management Information System",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "A project costs Rs 5,00,000 and returns 1,50,000, then 2,00,000, then 2,50,000 in years 1 to 3. What is the payback period?",
+    "options": [
+      "2.0 years",
+      "2.6 years",
+      "2.5 years",
+      "3.0 years"
+    ],
+    "answer": 1,
+    "why": "Remaining 1,50,000 ÷ 2,50,000 = 0.6."
+  },
+  {
+    "id": "aybg4ypd",
+    "subject": "Basic Statistics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which type of kurtosis has thinner tails than the normal distribution?",
+    "options": [
+      "Homoscedastic",
+      "Mesokurtic",
+      "Leptokurtic",
+      "Platykurtic"
+    ],
+    "answer": 3,
+    "why": "Excess kurtosis below zero."
+  },
+  {
+    "id": "yrsgb91j",
+    "subject": "Computer Graphics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In scan-line polygon filling, when is a vertex on the scan line counted twice?",
+    "html": "<svg viewBox=\"0 0 220 110\" width=\"220\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\"><path d=\"M20 20L70 90L110 40L160 95L200 20Z\"/><path stroke-dasharray=\"4\" d=\"M0 40H220M0 65H220\"/></svg>",
+    "options": [
+      "The vertex is the first one stored in the vertex list",
+      "Both edges at the vertex lie on the same side of the scan line",
+      "The vertex joins edges whose slopes have the same sign",
+      "The two edges at the vertex lie on opposite sides of the line"
+    ],
+    "answer": 1,
+    "why": "A local minimum or maximum keeps the parity correct."
+  },
+  {
+    "id": "y02uqlmd",
+    "subject": "Basic Mathematics: Calculus & Functions",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which condition is NOT needed to apply Rolle's theorem to f on [a,b]?",
+    "options": [
+      "f' is continuous on [a,b]",
+      "f(a)=f(b)",
+      "f is differentiable on (a,b)",
+      "f is continuous on [a,b]"
+    ],
+    "answer": 0,
+    "why": "Only differentiability on (a,b) is required."
+  },
+  {
+    "id": "vw21349g",
+    "subject": "Operating Systems",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is the defining feature of multiprogramming?",
+    "options": [
+      "Each user gets a fixed time slice in turn for quick response",
+      "One process is split into threads that share an address space",
+      "Several CPUs execute parts of one program at the same instant",
+      "Several programs reside in memory and the CPU switches when one waits"
+    ],
+    "answer": 3,
+    "why": "The aim is high CPU utilisation."
+  },
+  {
+    "id": "xb89a3m2",
+    "subject": "Operating Systems",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "NRU must evict one page. Given (R, M) bits A=(1,0), B=(0,1), C=(1,1), which is chosen?",
+    "options": [
+      "A",
+      "B",
+      "C",
+      "Any of them"
+    ],
+    "answer": 1,
+    "why": "Class 1 is the lowest non-empty class (class = 2R + M)."
+  },
+  {
+    "id": "oqva2m2n",
+    "subject": "Operating Systems",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which task is performed by the dispatcher?",
+    "options": [
+      "Chooses which processes to swap out to disk",
+      "Gives the CPU to the selected process by switching context",
+      "Chooses which jobs are admitted into memory",
+      "Chooses which ready process should run next"
+    ],
+    "answer": 1,
+    "why": "The scheduler chooses; the dispatcher hands over."
+  },
+  {
+    "id": "ce5sirfv",
+    "subject": "Operating Systems",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Why does a page fault cause the CPU to enter kernel mode?",
+    "options": [
+      "The faulting process needs more CPU priority to continue",
+      "User code must run the disk driver with higher speed",
+      "Servicing it needs privileged page-table and I/O operations",
+      "Every memory reference is checked by the kernel in software"
+    ],
+    "answer": 2,
+    "why": "The exception traps to the OS handler."
+  },
+  {
+    "id": "a85ai35j",
+    "subject": "Basic Statistics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which chart shows the frequency distribution of continuous data using adjacent bars whose areas are proportional to frequency?",
+    "options": [
+      "Histogram",
+      "Pareto chart",
+      "Bar chart",
+      "Ogive"
+    ],
+    "answer": 0,
+    "why": "No gaps, since class intervals are contiguous."
+  },
+  {
+    "id": "636z5zw9",
+    "subject": "Linear & Abstract Algebra",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which property of a group is always inherited by its subgroups?",
+    "options": [
+      "Being abelian",
+      "Having the same order",
+      "Being non-abelian",
+      "Containing an element of every order dividing |G|"
+    ],
+    "answer": 0,
+    "why": "Commutativity holds for any subset of elements."
+  },
+  {
+    "id": "gh8fhda0",
+    "subject": "Basic Statistics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "For data with Q₁=20 and Q₃=32, what are the usual outlier fences?",
+    "options": [
+      "2 and 50",
+      "8 and 44",
+      "14 and 38",
+      "−16 and 68"
+    ],
+    "answer": 0,
+    "why": "IQR = 12; Q₁-18 and Q₃+18."
+  },
+  {
+    "id": "h7m7hjdq",
+    "subject": "Basic Mathematics: Calculus & Functions",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "For real x, what is |x²|?",
+    "options": [
+      "|x|",
+      "± x²",
+      "-x² when x<0",
+      "x²"
+    ],
+    "answer": 3,
+    "why": "A real square is never negative."
+  },
+  {
+    "id": "aujfkn87",
+    "subject": "Basic Statistics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Two positive numbers have arithmetic mean 25 and harmonic mean 16. What is their geometric mean?",
+    "options": [
+      "18",
+      "20",
+      "20.5",
+      "41"
+    ],
+    "answer": 1,
+    "why": "GM²=AM× HM=400."
+  },
+  {
+    "id": "u774uhrc",
+    "subject": "Linear & Abstract Algebra",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "For e to be the identity of an operation * on a set S, what must hold for every a∈ S?",
+    "options": [
+      "a*e=e",
+      "a*a=e",
+      "e*a=a*e=a",
+      "e*a=a only"
+    ],
+    "answer": 2,
+    "why": "The identity must work on both sides."
+  },
+  {
+    "id": "1sqz5h3e",
+    "subject": "Operating Systems",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is the main difference between a .dll and a static .lib on Windows?",
+    "options": [
+      "DLL files contain source code that is compiled on each launch",
+      "DLL code is loaded at run time and can be shared by programs",
+      "DLL code is copied into each executable when it is linked",
+      "DLL files can be used by one running process at a time"
+    ],
+    "answer": 1,
+    "why": "Saves space and allows separate updates; .so is the Unix counterpart."
+  },
+  {
+    "id": "4dacqi3e",
+    "subject": "Operating Systems",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Contiguous file allocation suffers mainly from which problem?",
+    "options": [
+      "Pointer space in every block",
+      "Large index block overhead",
+      "Poor sequential access speed",
+      "External fragmentation"
+    ],
+    "answer": 3,
+    "why": "Free space breaks into holes too small for new files."
+  },
+  {
+    "id": "if3bf0r7",
+    "subject": "Basic Mathematics: Calculus & Functions",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which conditions must f satisfy on [1,∞) for the integral test on Σ f(n)?",
+    "options": [
+      "Positive, differentiable and increasing",
+      "Continuous, bounded and alternating",
+      "Positive, continuous and decreasing",
+      "Positive, periodic and continuous"
+    ],
+    "answer": 2,
+    "why": "Required at least from some point on."
+  },
+  {
+    "id": "c4kzv4s2",
+    "subject": "Linear & Abstract Algebra",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In ℤ₁₂, how many units and zero divisors are there respectively?",
+    "options": [
+      "4 and 7",
+      "4 and 8",
+      "6 and 5",
+      "7 and 4"
+    ],
+    "answer": 0,
+    "why": "φ(12)=4 units; the other 11-4=7 non-zero elements are zero divisors."
+  },
+  {
+    "id": "dllxfplx",
+    "subject": "Basic Mathematics: Calculus & Functions",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is the Maclaurin series of eˣ?",
+    "options": [
+      "1-x+(x²)/(2!)-(x³)/(3!)+⋯",
+      "1+x+(x²)/(2!)+(x³)/(3!)+⋯",
+      "1+x+x²+x³+⋯",
+      "x-(x³)/(3!)+(x⁵)/(5!)-⋯"
+    ],
+    "answer": 1,
+    "why": "Every derivative equals 1 at 0."
+  },
+  {
+    "id": "8nlbl15v",
+    "subject": "Basic Mathematics: Calculus & Functions",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is a point of inflection?",
+    "options": [
+      "A point on a curve where its concavity changes",
+      "A point where the function changes sign",
+      "A point where the first derivative is zero",
+      "A point where the second derivative is zero"
+    ],
+    "answer": 0,
+    "why": "f'' changes sign."
+  },
+  {
+    "id": "z4il5jjv",
+    "subject": "Introduction to IT",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In a hard disk, what is the spindle?",
+    "options": [
+      "The circular path on a platter that stores data",
+      "The arm that moves the heads across the platters",
+      "The motor-driven shaft that rotates the platters",
+      "The set of tracks at one radius on all platters"
+    ],
+    "answer": 2,
+    "why": "Its speed is given in RPM."
+  },
+  {
+    "id": "m4gl1ddy",
+    "subject": "Database Management System",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "T1 reads a row, T2 inserts a matching row and commits, and T1 repeats its query and sees an extra row. What is this?",
+    "options": [
+      "Phantom read",
+      "Non-repeatable read",
+      "Lost update",
+      "Dirty read"
+    ],
+    "answer": 0,
+    "why": "New rows appear in a repeated range query."
+  },
+  {
+    "id": "dyz2drx9",
+    "subject": "Microprocessor & Computer Architecture",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which 8085 instruction loads the DE register pair with 2050H?",
+    "options": [
+      "LDAX D",
+      "LXI D, 2050H",
+      "LDA 2050H",
+      "MVI D, 2050H"
+    ],
+    "answer": 1,
+    "why": "Load register pair immediate."
+  },
+  {
+    "id": "3abtztpn",
+    "subject": "Basic Statistics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Events A and B are mutually exclusive with P(B)>0. What is P(A| B)?",
+    "options": [
+      "1",
+      "P(A)+P(B)",
+      "P(A)",
+      "0"
+    ],
+    "answer": 3,
+    "why": "A∩ B is empty."
+  },
+  {
+    "id": "4mb46j9s",
+    "subject": "Systems Analysis & Design",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which is a properly stated non-functional requirement?",
+    "options": [
+      "The system shall email a receipt after each payment",
+      "The system shall let a user search products by name",
+      "The system shall be fast and easy for people to use",
+      "95% of searches shall return within 2 seconds"
+    ],
+    "answer": 3,
+    "why": "A measurable quality constraint."
+  },
+  {
+    "id": "5ffuinic",
+    "subject": "Linear & Abstract Algebra",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which property guarantees that an n× n real matrix has n real eigenvalues (with multiplicity) and n independent eigenvectors?",
+    "options": [
+      "Being symmetric",
+      "Having non-zero trace",
+      "Being invertible",
+      "Being upper triangular"
+    ],
+    "answer": 0,
+    "why": "Spectral theorem."
+  },
+  {
+    "id": "ymv8xljt",
+    "subject": "Basic Statistics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which is a parameter rather than a statistic?",
+    "options": [
+      "The mean age of 500 voters chosen at random",
+      "The standard deviation of ages in an exit poll",
+      "The mean age of all voters on a country's roll",
+      "The share of sampled voters who favour a policy"
+    ],
+    "answer": 2,
+    "why": "Describes the whole population."
+  },
+  {
+    "id": "yrkelzve",
+    "subject": "Basic Statistics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which task is inferential statistics?",
+    "options": [
+      "Finding the median mark of the students who sat",
+      "Estimating a district's mean income from a sample",
+      "Drawing a pie chart of one class's chosen subjects",
+      "Tabulating last month's sales for each outlet"
+    ],
+    "answer": 1,
+    "why": "Generalises beyond the data."
+  },
+  {
+    "id": "hkbrxxqy",
+    "subject": "Basic Statistics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "If cov(x,y)=24, σ_x=5 and σ_y=6, what is r?",
+    "options": [
+      "0.8",
+      "1.25",
+      "4.0",
+      "4.8"
+    ],
+    "answer": 0,
+    "why": "r=cov/(σ_xσ_y)=24/30."
+  },
+  {
+    "id": "veo2iij1",
+    "subject": "Basic Mathematics: Calculus & Functions",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is 16% of 25?",
+    "options": [
+      "0.4",
+      "4",
+      "6.4",
+      "40"
+    ],
+    "answer": 1,
+    "why": "x% of y = y% of x, so 25% of 16."
+  },
+  {
+    "id": "wv42uz4v",
+    "subject": "E-Commerce",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In Nepal's payment system, what distinguishes a PSO from a PSP?",
+    "options": [
+      "A PSO serves payers through wallets; a PSP operates the switch",
+      "A PSO issues currency notes; a PSP distributes them to banks",
+      "A PSO regulates licences; a PSP audits the licensed firms",
+      "A PSO operates the clearing and switching system; a PSP serves payers"
+    ],
+    "answer": 3,
+    "why": "Infrastructure operator versus customer-facing provider such as a wallet."
+  },
+  {
+    "id": "pg2us6p6",
+    "subject": "Data Structures & Algorithms",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "A Huffman tree is built for frequencies A=5, B=9, C=12, D=13, E=16, F=45. What is the code length of A?",
+    "options": [
+      "1 bit",
+      "3 bits",
+      "4 bits",
+      "5 bits"
+    ],
+    "answer": 2,
+    "why": "The two rarest symbols merge first and sit deepest."
+  },
+  {
+    "id": "7al091ml",
+    "subject": "Microprocessor & Computer Architecture",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which describes the SAP-1 computer?",
+    "options": [
+      "8-bit, bus-organised, with 16 bytes of memory",
+      "4-bit, microprogrammed, with 4 KB of memory",
+      "8-bit, bus-organised, with 64 KB of memory",
+      "16-bit, pipelined, with 16 bytes of memory"
+    ],
+    "answer": 0,
+    "why": "Uses 4-bit addresses."
+  },
+  {
+    "id": "j876ij2h",
+    "subject": "Introduction to IT",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "On a PC motherboard, what distinguishes a slot from a port?",
+    "options": [
+      "A slot connects external devices; a port holds an internal card",
+      "A slot holds an internal card; a port connects external devices",
+      "A slot is a logical number; a port is a memory address",
+      "A slot carries serial data only; a port carries parallel only"
+    ],
+    "answer": 1,
+    "why": "PCIe slot versus USB port."
+  },
+  {
+    "id": "ztsapr00",
+    "subject": "Operating Systems",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In virtualisation without hardware-assisted paging, what is a shadow page table?",
+    "options": [
+      "A backup copy of the page table kept on disk for crash recovery",
+      "A hypervisor-kept table mapping guest virtual to host physical pages",
+      "A cache in the MMU holding recently used page translations",
+      "A guest table mapping guest virtual to guest physical pages only"
+    ],
+    "answer": 1,
+    "why": "The hardware walks it in place of the guest's table."
+  },
+  {
+    "id": "atmsmcif",
+    "subject": "Operating Systems",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is the main limitation of strict alternation between two processes?",
+    "options": [
+      "Each process can wait forever even when both keep cycling",
+      "Both processes can be in the critical section together",
+      "It needs a special atomic test-and-set instruction",
+      "A process outside its critical section can block the other"
+    ],
+    "answer": 3,
+    "why": "Violates the progress condition."
+  },
+  {
+    "id": "8bs0grfq",
+    "subject": "Operating Systems",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In this wait-for graph, what does the edge P₁→ P₂ mean?",
+    "html": "<svg viewBox=\"0 0 220 60\" width=\"220\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\" font-family=\"sans-serif\"><circle cx=\"40\" cy=\"30\" r=\"22\"/><circle cx=\"180\" cy=\"30\" r=\"22\"/><path d=\"M62 30H155M145 23L157 30L145 37\"/><g fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\"><text x=\"40\" y=\"35\">P1</text><text x=\"180\" y=\"35\">P2</text></g></svg>",
+    "options": [
+      "P₁ is waiting for a resource held by P₂",
+      "P₁ has sent a message that P₂ must read",
+      "P₁ must finish before P₂ can be created",
+      "P₂ is waiting for a resource held by P₁"
+    ],
+    "answer": 0,
+    "why": "Arrows point from waiter to holder."
+  },
+  {
+    "id": "cm4prf5g",
+    "subject": "Data Structures & Algorithms",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Why is DFS time written O(bᵐ), with b the branching factor, d the shallowest goal depth and m the maximum depth?",
+    "options": [
+      "It always stops at depth d, and m is another name for that depth",
+      "It has m choices at each node and a depth of b levels",
+      "It may explore whole subtrees down to depth m before reaching the goal",
+      "It keeps every node of level m in memory at the same time"
+    ],
+    "answer": 2,
+    "why": "m is the exponent, and can far exceed d."
+  },
+  {
+    "id": "9x80itw0",
+    "subject": "Microprocessor & Computer Architecture",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "The 8085 accumulator holds 85H. What are A and the carry flag after RLC?",
+    "options": [
+      "A = C2H, CY = 1",
+      "A = 0BH, CY = 0",
+      "A = 0BH, CY = 1",
+      "A = 0AH, CY = 1"
+    ],
+    "answer": 2,
+    "why": "Bit D7 goes to both D0 and CY."
+  },
+  {
+    "id": "49emscyr",
+    "subject": "Object Oriented Programming - C++",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which C++ operators associate from right to left?",
+    "options": [
+      "Relational operators such as < and >",
+      "Stream operators such as << and >>",
+      "Arithmetic operators such as * and /",
+      "Assignment operators such as = and +="
+    ],
+    "answer": 3,
+    "why": "So a = b = c assigns c to b first."
+  },
+  {
+    "id": "zdqqz502",
+    "subject": "C Programming",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In C, what is the value of ~5 for a two's-complement int?",
+    "options": [
+      "−6",
+      "−5",
+      "−4",
+      "2"
+    ],
+    "answer": 0,
+    "why": "~ x = -x-1."
+  },
+  {
+    "id": "kdh9lx41",
+    "subject": "Object Oriented Programming - C++",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In C++, which flag pair opens an fstream for both reading and writing?",
+    "options": [
+      "ios::in with ios::out, joined by bitwise AND",
+      "ios::in with ios::out, joined by bitwise OR",
+      "ios::in with ios::app, joined by logical OR",
+      "ios::out with ios::trunc, joined by bitwise OR"
+    ],
+    "answer": 1,
+    "why": "Each mode is a bit flag."
+  },
+  {
+    "id": "xssmwkhw",
+    "subject": "Systems Analysis & Design",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which UML diagram is a behavioural model that is NOT primarily an interaction model?",
+    "options": [
+      "State machine diagram",
+      "Sequence diagram",
+      "Use case diagram",
+      "Communication diagram"
+    ],
+    "answer": 0,
+    "why": "Shows one object's or system's response to events."
+  },
+  {
+    "id": "7xyj3joz",
+    "subject": "Systems Analysis & Design",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In system documentation, which item is meant mainly for maintainers rather than end users?",
+    "options": [
+      "Reference list of error messages for operators",
+      "Installation guide for new users",
+      "Design and architecture description",
+      "Tutorial on common daily tasks"
+    ],
+    "answer": 2,
+    "why": "Part of system (technical) documentation."
+  },
+  {
+    "id": "3l42kax4",
+    "subject": "Basic Statistics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "For a moderately skewed distribution with mean 30 and median 32, what is the approximate mode?",
+    "options": [
+      "26",
+      "28",
+      "34",
+      "36"
+    ],
+    "answer": 3,
+    "why": "Mode=3Md-2X̄=96-60."
+  },
+  {
+    "id": "qlxnze66",
+    "subject": "Web Technology",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which CSS selector wins for an element matched by all of these?",
+    "options": [
+      "a[href]:hover",
+      "nav ul li a.active",
+      ".nav .list .item a",
+      "#menu a"
+    ],
+    "answer": 3,
+    "why": "Specificity (1,0,1): one ID outranks any number of classes."
+  },
+  {
+    "id": "fwcvyhg7",
+    "subject": "Management Information System",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which distinguishes an ESS from most operational systems?",
+    "options": [
+      "It combines summarised internal data with external data for senior managers",
+      "It encodes a specialist's rules to diagnose a narrow problem",
+      "It uses only internal data to produce fixed periodic reports",
+      "It records routine daily transactions as they occur at the counter"
+    ],
+    "answer": 0,
+    "why": "Supports strategic, unstructured decisions."
+  },
+  {
+    "id": "98ql7usi",
+    "subject": "Basic Mathematics: Calculus & Functions",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "A function f:A→ B is injective when:",
+    "options": [
+      "The domain and codomain have the same size",
+      "Different inputs always give different outputs",
+      "Every element of B is the image of some input",
+      "Every input has exactly one output"
+    ],
+    "answer": 1,
+    "why": "One-to-one."
+  },
+  {
+    "id": "gm4akari",
+    "subject": "Linear & Abstract Algebra",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Why is (ℤ, -) not a group?",
+    "options": [
+      "Subtraction is not associative",
+      "It is not closed under subtraction",
+      "Subtraction is not commutative",
+      "Some integers have no negative"
+    ],
+    "answer": 0,
+    "why": "(a-b)-c≠ a-(b-c); there is also no two-sided identity."
+  },
+  {
+    "id": "7dzf7ofm",
+    "subject": "Artificial Intelligence",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Greedy local search is another name for which algorithm?",
+    "options": [
+      "Beam search",
+      "Hill climbing",
+      "Simulated annealing",
+      "Greedy best-first search"
+    ],
+    "answer": 1,
+    "why": "Moves to the best neighbour with no look-ahead."
+  },
+  {
+    "id": "1aduzuxj",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which technology is based on IEEE 802.15.4?",
+    "options": [
+      "Bluetooth",
+      "Wi-Fi",
+      "Zigbee",
+      "WiMAX"
+    ],
+    "answer": 2,
+    "why": "Low-power, low-rate mesh networking."
+  },
+  {
+    "id": "gm2agfvy",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is the IANA well-known port range?",
+    "options": [
+      "0–1023",
+      "0–255",
+      "1024–49151",
+      "49152–65535"
+    ],
+    "answer": 0,
+    "why": "System ports."
+  },
+  {
+    "id": "7heijomu",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which are the default ports of SSH and Telnet, respectively?",
+    "options": [
+      "22 and 25",
+      "23 and 22",
+      "21 and 23",
+      "22 and 23"
+    ],
+    "answer": 3,
+    "why": "SSH encrypted, Telnet plain."
+  },
+  {
+    "id": "9ify9x19",
+    "subject": "Microprocessor & Computer Architecture",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which is a typical characteristic of RISC processors?",
+    "options": [
+      "Variable-length instructions with many addressing modes",
+      "Only load and store instructions access memory",
+      "Complex instructions carried out by microcode",
+      "A small register set with memory-to-memory arithmetic"
+    ],
+    "answer": 1,
+    "why": "Fixed-length simple instructions, many registers."
+  },
+  {
+    "id": "qlacfzu5",
+    "subject": "C Programming",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In C, what is the value of 29 >> 2?",
+    "options": [
+      "3",
+      "7",
+      "14",
+      "116"
+    ],
+    "answer": 1,
+    "why": "Integer division by 2²."
+  },
+  {
+    "id": "wondn485",
+    "subject": "E-Commerce",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which document is legally required to disclose details when a company offers shares to the public?",
+    "options": [
+      "Memorandum of understanding",
+      "Pitch deck",
+      "Prospectus",
+      "Term sheet"
+    ],
+    "answer": 2,
+    "why": "Public offer disclosure."
+  },
+  {
+    "id": "xjfozlum",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which IEEE standards define wired Ethernet and Wi-Fi respectively?",
+    "options": [
+      "802.3 and 802.11",
+      "802.5 and 802.11",
+      "802.3 and 802.15",
+      "802.11 and 802.3"
+    ],
+    "answer": 0,
+    "why": "The standard pairing."
+  },
+  {
+    "id": "tewk3jgt",
+    "subject": "Data Structures & Algorithms",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "A connected graph has no cycles. What else follows if it is a tree with n vertices?",
+    "options": [
+      "It has exactly n edges",
+      "It has at most two paths between any pair",
+      "Every vertex has degree at most two",
+      "It has exactly n-1 edges"
+    ],
+    "answer": 3,
+    "why": "Connected and acyclic gives n-1 edges."
+  },
+  {
+    "id": "2miglwko",
+    "subject": "Computer Graphics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which technique softens the jagged edges of rasterised lines?",
+    "options": [
+      "Clipping",
+      "Z-buffering",
+      "Anti-aliasing",
+      "Halftoning"
+    ],
+    "answer": 2,
+    "why": "Varies pixel intensity by coverage."
+  },
+  {
+    "id": "k9da40xf",
+    "subject": "Artificial Intelligence",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which statement is a known limitation of first-order predicate logic?",
+    "options": [
+      "It cannot express that something exists",
+      "It cannot use variables inside functions",
+      "It cannot describe relations between two objects",
+      "It cannot quantify over predicates or relations"
+    ],
+    "answer": 3,
+    "why": "That needs higher-order logic."
+  },
+  {
+    "id": "dtyjd9l0",
+    "subject": "Systems Analysis & Design",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "How many rules does a full limited-entry decision table have for 3 binary conditions?",
+    "options": [
+      "3",
+      "6",
+      "8",
+      "9"
+    ],
+    "answer": 2,
+    "why": "2³. The number of actions depends on the problem, not the conditions."
+  },
+  {
+    "id": "caib08bo",
+    "subject": "Computer Graphics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which colour model is the complement of CMY?",
+    "options": [
+      "CMYK",
+      "RGB",
+      "HSV",
+      "YIQ"
+    ],
+    "answer": 1,
+    "why": "R=1-C, G=1-M, B=1-Y."
+  },
+  {
+    "id": "3cieodpd",
+    "subject": "Operating Systems",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "A counting semaphore with a queue of blocked processes starts at 5. What is its value after 8 wait() and 2 signal() operations?",
+    "options": [
+      "−1",
+      "0",
+      "1",
+      "11"
+    ],
+    "answer": 0,
+    "why": "5-8+2."
+  },
+  {
+    "id": "f13skm3t",
+    "subject": "Software Engineering",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is the typical length of a sprint in Scrum?",
+    "options": [
+      "One month or less, commonly two weeks",
+      "Three to six months per release",
+      "One day, ending with a short review",
+      "Whatever it takes to finish the backlog"
+    ],
+    "answer": 0,
+    "why": "Fixed time-box."
+  },
+  {
+    "id": "1z61r06q",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "A noiseless 3 kHz channel uses 4 signal levels. What is its maximum bit rate?",
+    "options": [
+      "6 kbps",
+      "12 kbps",
+      "24 kbps",
+      "48 kbps"
+    ],
+    "answer": 1,
+    "why": "2Blog₂ L = 2(3000)(2)."
+  },
+  {
+    "id": "bet440qt",
+    "subject": "E-Commerce",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In a freemium model, how does the business mainly earn?",
+    "options": [
+      "Advertisers pay while every feature stays free",
+      "All users pay after a fixed trial period ends",
+      "Users pay a fee on each transaction they make",
+      "Some users pay to upgrade from a free basic tier"
+    ],
+    "answer": 3,
+    "why": "Free acquisition, paid premium."
+  },
+  {
+    "id": "z7p3ixn9",
+    "subject": "Microprocessor & Computer Architecture",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "How many machine cycles does LDA 2030H take on the 8085?",
+    "options": [
+      "3",
+      "4",
+      "5",
+      "13"
+    ],
+    "answer": 1,
+    "why": "Opcode fetch, two address reads, one memory read."
+  },
+  {
+    "id": "frm815sx",
+    "subject": "Data Structures & Algorithms",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What does this print for f(3)?",
+    "code": "void f(int n) {\n  if (n > 0) {\n    f(n - 1);\n    cout << n;\n    f(n - 1);\n  }\n}",
+    "options": [
+      "1213121",
+      "121312",
+      "3211211",
+      "123"
+    ],
+    "answer": 0,
+    "why": "Tree recursion: f(n)=f(n-1),n,f(n-1)."
+  },
+  {
+    "id": "vabplv56",
+    "subject": "Digital Logic",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which event is a signed overflow in 8-bit two's-complement addition?",
+    "options": [
+      "A positive and a negative give a negative result",
+      "Two negatives give a negative result with a carry out",
+      "Two positives give a result with the sign bit set",
+      "Any addition that produces a carry out of the MSB"
+    ],
+    "answer": 2,
+    "why": "Carry into and out of the MSB differ."
+  },
+  {
+    "id": "dwn2iz0y",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Why are terminators fitted to a bus network?",
+    "options": [
+      "To convert digital signals into analog form",
+      "To absorb signals at the ends and stop reflections",
+      "To amplify signals so they travel further",
+      "To decide which station may transmit next"
+    ],
+    "answer": 1,
+    "why": "Impedance matching."
+  },
+  {
+    "id": "akimbnd1",
+    "subject": "Management Information System",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "A firm has fixed costs of Rs 60,000, a unit price of Rs 500 and unit variable cost of Rs 300. What is the break-even quantity?",
+    "options": [
+      "75",
+      "120",
+      "200",
+      "300"
+    ],
+    "answer": 3,
+    "why": "60000/(500-300)."
+  },
+  {
+    "id": "qa3sjx3b",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "To connect 8 computers, which topology generally needs the most cable?",
+    "options": [
+      "Star",
+      "Bus",
+      "Both need the same amount",
+      "Neither needs cable"
+    ],
+    "answer": 0,
+    "why": "Each node has its own run to the hub; a bus shares one backbone."
+  },
+  {
+    "id": "ex5quzpb",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "How many links does a full mesh of 6 devices need?",
+    "options": [
+      "5",
+      "6",
+      "15",
+      "30"
+    ],
+    "answer": 2,
+    "why": "n(n-1)/2."
+  },
+  {
+    "id": "gq6ui3c7",
+    "subject": "Computer Graphics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is the degree of a Bézier curve with 5 control points?",
+    "options": [
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "answer": 1,
+    "why": "Degree = points − 1."
+  },
+  {
+    "id": "bi7onine",
+    "subject": "Database Management System",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Each loan's payments are numbered 1, 2, 3 and so on. Which entity is weak, and what is its full key?",
+    "html": "<svg viewBox=\"0 0 420 110\" width=\"420\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\" font-family=\"sans-serif\" font-size=\"13\"><rect x=\"10\" y=\"40\" width=\"90\" height=\"34\"/><rect x=\"310\" y=\"40\" width=\"90\" height=\"34\"/><path d=\"M210 30L260 57L210 84L160 57ZM100 57H160M260 57H310\"/><g fill=\"currentColor\" stroke=\"none\" text-anchor=\"middle\"><text x=\"55\" y=\"62\">Loan</text><text x=\"355\" y=\"62\">Payment</text><text x=\"210\" y=\"62\">has</text><text x=\"55\" y=\"100\">loan_no</text><text x=\"355\" y=\"100\">payment_no</text></g></svg>",
+    "options": [
+      "Loan; loan_no",
+      "Payment; (loan_no, payment_no)",
+      "Payment; payment_no",
+      "Loan; (loan_no, payment_no)"
+    ],
+    "answer": 1,
+    "why": "Owner's key plus the partial key."
+  },
+  {
+    "id": "98mq36kn",
+    "subject": "Data Structures & Algorithms",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which conversion of A-B+C×D∧E∧F/G is correct, where ∧ is exponentiation?",
+    "options": [
+      "Postfix AB-CDEF^^G/*+",
+      "Postfix ABC-+DEF^^*G/",
+      "Postfix AB-CDE^F^*G/+",
+      "Postfix AB-CDEF^^*G/+"
+    ],
+    "answer": 3,
+    "why": "Prefix is +-AB/*C^D^EFG."
+  },
+  {
+    "id": "1bwgwkdq",
+    "subject": "Data Structures & Algorithms",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Evaluate the postfix expression 5 3 2 ^ - 7 +.",
+    "options": [
+      "−11",
+      "3",
+      "6",
+      "11"
+    ],
+    "answer": 1,
+    "why": "5-3²+7."
+  },
+  {
+    "id": "vi0tsvxl",
+    "subject": "Software Engineering",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is the typical time-box for the Daily Scrum?",
+    "options": [
+      "5 minutes",
+      "15 minutes",
+      "30 minutes",
+      "60 minutes"
+    ],
+    "answer": 1,
+    "why": "Same time and place each day."
+  },
+  {
+    "id": "xg5kjdlj",
+    "subject": "Network & Data Communications",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "How is a 48-bit MAC address structured?",
+    "options": [
+      "32-bit address followed by a 16-bit port number",
+      "24-bit network part followed by a 24-bit host part",
+      "24-bit manufacturer OUI followed by a 24-bit device part",
+      "16-bit vendor code followed by a 32-bit serial number"
+    ],
+    "answer": 2,
+    "why": "Written as six hex pairs."
+  },
+  {
+    "id": "eo3z8371",
+    "subject": "Introduction to IT",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What defines proprietary software?",
+    "options": [
+      "Its source code is public and may be freely modified",
+      "It is always sold for money and never given away",
+      "It has no copyright holder and anyone may use it",
+      "Its owner restricts use, modification and redistribution by licence"
+    ],
+    "answer": 3,
+    "why": "Source is usually closed."
+  },
+  {
+    "id": "85okhkio",
+    "subject": "E-Commerce",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is an elevator pitch?",
+    "options": [
+      "A very brief persuasive summary of an idea or business",
+      "A price offer made to buyers in descending rounds",
+      "A legal disclosure document for public investors",
+      "A detailed plan with five-year financial projections"
+    ],
+    "answer": 0,
+    "why": "Deliverable in about 30–60 seconds."
+  },
+  {
+    "id": "lps22b07",
+    "subject": "Software Engineering",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "An activity has optimistic 4, most likely 7 and pessimistic 16 days. What is the PERT expected time?",
+    "options": [
+      "7 days",
+      "8 days",
+      "9 days",
+      "10 days"
+    ],
+    "answer": 1,
+    "why": "(4+4×7+16)/6."
+  },
+  {
+    "id": "cq8ahiyc",
+    "subject": "Microprocessor & Computer Architecture",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "After an 8085 arithmetic operation, the sign flag is always a copy of what?",
+    "options": [
+      "The carry out of bit D7",
+      "Bit D7 of the result",
+      "Bit D0 of the result",
+      "The carry out of bit D3"
+    ],
+    "answer": 1,
+    "why": "Regardless of whether the data is meant as signed."
+  },
+  {
+    "id": "trhalh6t",
+    "subject": "E-Commerce",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "eBay's auctions between individual members are the classic example of which model?",
+    "options": [
+      "B2C",
+      "C2G",
+      "C2C",
+      "B2B"
+    ],
+    "answer": 2,
+    "why": "Consumers sell to consumers through an intermediary."
+  },
+  {
+    "id": "rmb0pr5d",
+    "subject": "Artificial Intelligence",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In a learning agent, what does the performance element do?",
+    "options": [
+      "Improves the agent using feedback",
+      "Judges behaviour against a fixed standard",
+      "Suggests exploratory new experiences",
+      "Selects the external actions to take"
+    ],
+    "answer": 3,
+    "why": "It is what was earlier the whole agent."
+  },
+  {
+    "id": "rh1725f1",
+    "subject": "Basic Mathematics: Calculus & Functions",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Why is ∫₋₁¹(dx)/(x²)=[-1/x]₋₁¹=-2 wrong?",
+    "options": [
+      "The function is even, so the integral must equal zero",
+      "The integrand is unbounded at 0 inside the interval, and the integral diverges",
+      "The limits are symmetric, so the value should be doubled to -4",
+      "The antiderivative of 1/x² is 1/x, so the value is +2"
+    ],
+    "answer": 1,
+    "why": "Split at 0; each part diverges."
+  },
+  {
+    "id": "r3taqhz8",
+    "subject": "E-Commerce",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In the SET protocol, what does the dual signature achieve?",
+    "options": [
+      "Merchant sees order details only; bank sees payment details only",
+      "The payment is approved without contacting any card issuer",
+      "The cardholder and merchant share one signing key pair",
+      "Merchant and bank each see both the order and the card details"
+    ],
+    "answer": 0,
+    "why": "Yet both are linked. Flow: cardholder → merchant → payment gateway."
+  },
+  {
+    "id": "jnj0jzio",
+    "subject": "E-Commerce",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In a funnel of awareness, consideration, purchase and retention, a shopper is comparing your product with rivals. Which stage is this?",
+    "options": [
+      "Retention",
+      "Awareness",
+      "Consideration",
+      "Purchase"
+    ],
+    "answer": 2,
+    "why": "Follows awareness."
+  },
+  {
+    "id": "7emqpv2t",
+    "subject": "Computer Graphics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is the simplest illumination component, lighting every surface equally regardless of orientation or viewer?",
+    "options": [
+      "Phong shading",
+      "Specular reflection",
+      "Diffuse reflection",
+      "Ambient reflection"
+    ],
+    "answer": 3,
+    "why": "I=k_aI_a."
+  },
+  {
+    "id": "8m056jnb",
+    "subject": "Operating Systems",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which describes the convoy effect?",
+    "options": [
+      "Processes spend more time paging than executing",
+      "Short processes queue behind one long CPU-bound process under FCFS",
+      "A set of processes each hold and wait for resources in a cycle",
+      "Long processes never run because short ones keep arriving"
+    ],
+    "answer": 1,
+    "why": "Raises average waiting time."
+  },
+  {
+    "id": "toojwcx6",
+    "subject": "Artificial Intelligence",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What does a support vector machine seek in classification?",
+    "options": [
+      "The k closest training points to a new case",
+      "A tree of attribute tests with maximum information gain",
+      "The separating hyperplane with the largest margin",
+      "Class probabilities assuming independent features"
+    ],
+    "answer": 2,
+    "why": "Support vectors define it."
+  },
+  {
+    "id": "rr0lr8f6",
+    "subject": "Software Engineering",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "How does reengineering differ from refactoring?",
+    "options": [
+      "Reengineering rebuilds or restructures a whole system; refactoring makes small behaviour-preserving changes",
+      "Reengineering applies to hardware; refactoring applies to software",
+      "Reengineering adds only tests; refactoring adds only new features",
+      "Reengineering makes small safe changes; refactoring rebuilds the whole system"
+    ],
+    "answer": 0,
+    "why": "Scale and scope."
+  },
+  {
+    "id": "koajkavy",
+    "subject": "Software Engineering",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which statement distinguishes alpha from beta testing?",
+    "options": [
+      "Alpha is by real users in their environment; beta is at the developer's site",
+      "Alpha is automated testing; beta is manual testing",
+      "Alpha tests single units; beta tests module interfaces",
+      "Alpha is at the developer's site; beta is by real users in their own environment"
+    ],
+    "answer": 3,
+    "why": "Alpha is controlled."
+  },
+  {
+    "id": "vintg2oe",
+    "subject": "Basic Statistics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "If Q₁=35 and Q₃=55, what is the quartile deviation?",
+    "options": [
+      "10",
+      "20",
+      "45",
+      "90"
+    ],
+    "answer": 0,
+    "why": "(Q₃-Q₁)/2."
+  },
+  {
+    "id": "kaafixo9",
+    "subject": "Basic Mathematics: Calculus & Functions",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is the period of sin  3x?",
+    "options": [
+      "π/3",
+      "2π/3",
+      "2π",
+      "6π"
+    ],
+    "answer": 1,
+    "why": "2π/|k|."
+  },
+  {
+    "id": "eb7k6ujh",
+    "subject": "Basic Statistics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which describes the distribution sketched below?",
+    "html": "<svg viewBox=\"0 0 260 90\" width=\"260\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" stroke=\"currentColor\"><path d=\"M10 80H250M10 80C35 78 45 10 70 10S105 60 140 70S210 79 250 79\"/></svg>",
+    "options": [
+      "Symmetric, with mean = median = mode",
+      "Positively skewed, with mean > median > mode",
+      "Positively skewed, with mode > median > mean",
+      "Negatively skewed, with mean < median < mode"
+    ],
+    "answer": 1,
+    "why": "The tail pulls the mean."
+  },
+  {
+    "id": "1o6so3i1",
+    "subject": "Linear & Abstract Algebra",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which is a way to show a square matrix A is NOT invertible?",
+    "options": [
+      "Find x≠0 with Ax=0",
+      "Show that its trace equals zero",
+      "Show that it is not symmetric",
+      "Show that one diagonal entry is zero"
+    ],
+    "answer": 0,
+    "why": "A non-trivial null space."
+  },
+  {
+    "id": "32sv91wd",
+    "subject": "Basic Mathematics: Calculus & Functions",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which is equal to cos  2x?",
+    "options": [
+      "2sin  xcos  x",
+      "2sin ²x-1",
+      "1-2sin ²x",
+      "1-2cos ²x"
+    ],
+    "answer": 2,
+    "why": "From cos ²x-sin ²x."
+  },
+  {
+    "id": "l9d1fl0u",
+    "subject": "Basic Statistics",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which is NOT one of the conditions of a binomial experiment?",
+    "options": [
+      "Sampling without replacement from a small lot",
+      "Two outcomes on each trial",
+      "A fixed number of trials",
+      "Independent trials with constant success probability"
+    ],
+    "answer": 0,
+    "why": "Probability then changes: hypergeometric."
+  },
+  {
+    "id": "nkybl7a7",
+    "subject": "E-Commerce",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What best separates social media analytics from Google Analytics?",
+    "options": [
+      "It reports server uptime and response time",
+      "It manages bids and budgets for search ads",
+      "It measures page views and sessions on your own site",
+      "It measures engagement and sentiment on social platforms"
+    ],
+    "answer": 3,
+    "why": "GA measures traffic and behaviour on your own site or app."
+  },
+  {
+    "id": "f3pw33ii",
+    "subject": "Introduction to IT",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "ARPANET is best described as:",
+    "options": [
+      "A circuit-switched network for military telephony",
+      "An early packet-switched network and forerunner of the Internet",
+      "The first web browser with a graphical interface",
+      "The protocol that links web pages by hypertext"
+    ],
+    "answer": 1,
+    "why": "Funded by the US Department of Defense's ARPA."
+  },
+  {
+    "id": "8mw9ar8z",
+    "subject": "E-Commerce",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which is typical of an angel investor?",
+    "options": [
+      "Invests pooled fund money in later-stage firms",
+      "Gives grants without taking any stake",
+      "Invests personal money in very early-stage firms for equity",
+      "Lends at fixed interest against collateral"
+    ],
+    "answer": 2,
+    "why": "Often also mentors."
+  },
+  {
+    "id": "us5a5x6i",
+    "subject": "Artificial Intelligence",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which set completes a well-defined search problem, along with the initial state?",
+    "options": [
+      "Sensors, actuators, environment and performance measure",
+      "Premises, inference rules and conclusion",
+      "Actions, transition model, goal test and path cost",
+      "Variables, domains and constraints"
+    ],
+    "answer": 2,
+    "why": "The standard formulation."
+  },
+  {
+    "id": "yye949en",
+    "subject": "Linear & Abstract Algebra",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "Which statement about ℤ and ℤ₆ is correct?",
+    "options": [
+      "Both are integral domains",
+      "ℤ is an integral domain; ℤ₆ is not",
+      "ℤ is not one, since most elements lack inverses",
+      "Neither is, since both contain zero"
+    ],
+    "answer": 1,
+    "why": "2·3=0 in ℤ₆; ℤ is commutative, with unity and no zero divisors."
+  },
+  {
+    "id": "190emuwh",
+    "subject": "Microprocessor & Computer Architecture",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What characterises an arithmetic pipeline?",
+    "options": [
+      "Independent processors run separate programs",
+      "Instruction fetch, decode and execute overlap",
+      "Several identical ALUs work on an array at once",
+      "An operation such as floating-point addition is split into stages"
+    ],
+    "answer": 3,
+    "why": "Operands overlap across stages."
+  },
+  {
+    "id": "1xssft1o",
+    "subject": "E-Commerce",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "What is retargeting in e-commerce?",
+    "options": [
+      "Showing ads to people who visited but did not buy",
+      "Sending visitors to a different URL",
+      "Showing ads to people who have never heard of you",
+      "Changing the target market for a new product"
+    ],
+    "answer": 0,
+    "why": "Uses cookies or pixels."
+  },
+  {
+    "id": "3rv47bpv",
+    "subject": "Basic Mathematics: Calculus & Functions",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "For Σ a_n, which conclusion does the nth-term test allow?",
+    "options": [
+      "If a_n decreases, the series converges",
+      "If a_n↛0, the series may still converge",
+      "If a_n↛0, the series diverges",
+      "If a_n→0, the series converges"
+    ],
+    "answer": 2,
+    "why": "The test can only prove divergence."
+  },
+  {
+    "id": "avzq7a8p",
+    "subject": "E-Commerce",
+    "unit": null,
+    "quick": false,
+    "tag": null,
+    "stem": "In a reverse auction, what happens?",
+    "options": [
+      "Sellers compete and prices tend to fall for one buyer",
+      "Buyers compete and prices rise for one seller",
+      "Buyers and sellers submit bids matched continuously",
+      "The price starts high and drops until a buyer accepts"
+    ],
+    "answer": 0,
+    "why": "Used in procurement."
+  }
+]

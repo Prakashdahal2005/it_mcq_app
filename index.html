@@ -2093,772 +2093,6 @@ function load() {
   return false;
 }
 
-// Built-in Practice Set: Level 1 (80 Questions)
-const LV1 = `# MIT Entrance: Curated 80-Question Practice Set (Part I Level, Trap-Dense)
-
-**Built on:** the 16 subjects and units of Part II only. 5 Qs per subject, shifted to 6 for **C, DSA, OS** (where marks leak) and 4 for **IIT, MIS, EC** (cheapest marks). No question is copied from your 160 or from the official Part I (a few revisit a concept from a new angle). Every trace and calculation answer was verified by running code.
-
-**Difficulty:** Part I wording (one-line stems, one fact or one small step) but with **adjacent-concept distractors**. Slightly harder than Part I on purpose, because the distractors are adjacent concepts. If you reach **64+/80 (80%)** under time, you are on track for the 75% goal.
-
----
-
-## A. Questions
-
-### Introduction to IT (BIT101)
-
-**Q1.** *(U4)* Which of the following four numbers has the greatest value?
-
-- A) 11111 (binary)
-- B) 1E (hexadecimal)
-- C) 30 (decimal)
-- D) 35 (octal)
-
-**Q2.** *(U7)* Which security mechanism lets a receiver verify who sent a message and that it was not altered, so the sender cannot later deny sending it?
-
-- A) Firewall
-- B) Digital signature
-- C) Intrusion detection system
-- D) Symmetric-key encryption alone
-
-**Q3.** *(U6)* Which pair is correctly matched?
-
-- A) Data warehouse – discovering hidden patterns in large data sets
-- B) Big data – data small enough to be handled in a single spreadsheet
-- C) Data warehouse – integrated, historical data store used for analysis
-- D) Data mining – integrated, historical data store used for analysis
-
-**Q4.** *(U3)* Which of the following is system software?
-
-- A) Compiler
-- B) Device driver
-- C) Operating system
-- D) All of the above
-
-### C Programming (BIT102)
-
-**Q5.** *(U4)* What is the output?
-
-\`\`\`c
-int x = 5, y = 3;
-printf("%d", x & y | x ^ y);
-\`\`\`
-
-- A) 4
-- B) 1
-- C) 6
-- D) 7
-
-**Q6.** *(U5)* What is the output?
-
-\`\`\`c
-int i, s = 0;
-for (i = 0; i < 5; i++) {
-    if (i % 2) continue;
-    s += i;
-}
-printf("%d %d", s, i);
-\`\`\`
-
-- A) 6 5
-- B) 6 4
-- C) 6 6
-- D) 4 5
-
-**Q7.** *(U9)* What is the output?
-
-\`\`\`c
-int a[] = {1, 2, 3, 4};
-int *p = a + 1;
-printf("%d %d", p[1], *(p - 1) + 10);
-\`\`\`
-
-- A) 3 2
-- B) 2 11
-- C) 4 11
-- D) 3 11
-
-**Q8.** *(U6)* What is the output? (the string contains an escape sequence)
-
-\`\`\`c
-char t[] = "ab\\0cd";
-printf("%d %d", (int)strlen(t), (int)sizeof(t));
-\`\`\`
-
-- A) 2 6
-- B) 5 6
-- C) 2 5
-- D) 5 5
-
-**Q9.** *(U7)* What is the output?
-
-\`\`\`c
-int f(void) { static int n = 0; n += 2; return n; }
-int main() { f(); f(); printf("%d", f()); }
-\`\`\`
-
-- A) 2
-- B) 3
-- C) 4
-- D) 6
-
-**Q10.** *(U8)* What is the output?
-
-\`\`\`c
-#define MAX(a,b) (a)>(b)?(a):(b)
-printf("%d", 10 + MAX(2, 5));
-\`\`\`
-
-- A) 5
-- B) 2
-- C) 12
-- D) 15
-
-### Digital Logic (BIT103)
-
-**Q11.** *(U1)* Using 4-bit 2's complement addition, 1010 − 0111 gives:
-
-- A) 0111
-- B) 0011
-- C) 0010
-- D) 10011
-
-**Q12.** *(U2)* The complement of the function (A·B' + C) equals:
-
-- A) (A' + B)·C'
-- B) A'·B + C'
-- C) (A' + B')·C'
-- D) A' + B + C'
-
-**Q13.** *(U3)* The function F(A, B, C) = Σm(0, 2, 4, 6). Its minimal sum-of-products expression is:
-
-- A) A'C'
-- B) C'
-- C) C
-- D) A' + C'
-
-**Q14.** *(U5)* Which statement about flip-flops is FALSE?
-
-- A) For an SR flip-flop, S = R = 1 is a forbidden input condition.
-- B) A D flip-flop transfers the value at D to Q on the active clock edge.
-- C) A T flip-flop with T = 0 toggles its output on every clock edge.
-- D) A JK flip-flop with J = K = 1 toggles on every active clock edge.
-
-**Q15.** *(U6)* A 4-bit Johnson (twisted-ring) counter has how many distinct states in its sequence?
-
-- A) 4
-- B) 8
-- C) 10
-- D) 16
-
-### Microprocessor and Computer Architecture (BIT151)
-
-**Q16.** *(U2)* Which statement about the 8085 interrupts is correct?
-
-- A) TRAP is non-maskable and has the highest priority.
-- B) RST 5.5 has a higher priority than RST 7.5.
-- C) INTR has the highest priority among the five interrupts.
-- D) The DI instruction also disables TRAP.
-
-**Q17.** *(U2)* How many bytes do the 8085 instructions MVI A, 32H;  LDA 2050H;  MOV A, B occupy, respectively?
-
-- A) 2, 2 and 1
-- B) 3, 3 and 1
-- C) 2, 3 and 2
-- D) 2, 3 and 1
-
-**Q18.** *(U8)* A 5-stage pipeline with a 2 ns clock cycle executes 100 instructions with no hazards. The total execution time is:
-
-- A) 200 ns
-- B) 208 ns
-- C) 210 ns
-- D) 1000 ns
-
-**Q19.** *(U5)* In Booth's algorithm, the multiplier bit pair (Q0, Q−1) = (1, 0) causes:
-
-- A) subtraction of the multiplicand from the partial product, then an arithmetic shift right
-- B) only an arithmetic shift right, with no addition or subtraction
-- C) subtraction of the multiplicand followed by a left shift
-- D) addition of the multiplicand to the partial product, then an arithmetic shift right
-
-**Q20.** *(U3)* Register A = 1100 and B = 1010. After the microoperation A ← A ⊕ B, register A holds:
-
-- A) 0110
-- B) 1000
-- C) 0011
-- D) 1110
-
-### Object Oriented Programming, C++ (BIT153)
-
-**Q21.** *(U5)* What is the output?
-
-\`\`\`cpp
-class E { public: E() { cout << "E"; } ~E() { cout << "e"; } };
-class C {
-    E m;
-public:
-    C() { cout << "C"; }
-    ~C() { cout << "c"; }
-};
-int main() { C x; }
-\`\`\`
-
-- A) CEce
-- B) CEec
-- C) ECce
-- D) ECec
-
-**Q22.** *(U2)* What happens when this program is compiled and run?
-
-\`\`\`cpp
-void f(int a, int b = 2) { cout << a + b; }
-void f(int a)             { cout << a; }
-int main() { f(1); }
-\`\`\`
-
-- A) Compile error: the call f(1) is ambiguous
-- B) It compiles and fails at run time
-- C) It prints 1
-- D) It prints 3
-
-**Q23.** *(U3)* What is the output?
-
-\`\`\`cpp
-class T {
-public:
-    T()           { cout << "D"; }
-    T(const T &)  { cout << "C"; }
-};
-void show(T t) { }
-int main() { T a; show(a); T b = a; }
-\`\`\`
-
-- A) DDC
-- B) DC
-- C) DCC
-- D) DCCC
-
-**Q24.** *(U4)* To convert an object of a user-defined class X into a basic type such as int, which mechanism is used?
-
-- A) It is impossible; only basic-to-user-defined conversion exists
-- B) A constructor of class X that takes an int argument
-- C) A conversion operator function, operator int(), defined in class X
-- D) A friend function that returns an int and is called automatically
-
-**Q25.** *(U6)* What is the output?
-
-\`\`\`cpp
-class B { public: void f() { cout << "B"; } virtual void g() { cout << "B"; } };
-class D : public B { public: void f() { cout << "D"; } void g() { cout << "D"; } };
-int main() { B *p = new D; p->f(); p->g(); }
-\`\`\`
-
-- A) DB
-- B) BD
-- C) DD
-- D) BB
-
-### Data Structures and Algorithms (BIT201)
-
-**Q26.** *(U3)* The postfix form of the infix expression  A * (B + C) / D  is:
-
-- A) A B C + * D /
-- B) A B * C + D /
-- C) A B C * + D /
-- D) A B C D + * /
-
-**Q27.** *(U3)* The value of the prefix expression  − * 2 3 + 4 1  is:
-
-- A) −1
-- B) 1
-- C) 5
-- D) 11
-
-**Q28.** *(U5)* Let fib(n) = n for n ≤ 1, else fib(n−1) + fib(n−2). Counting the initial call, how many calls are made to evaluate fib(4)?
-
-- A) 5
-- B) 8
-- C) 9
-- D) 15
-
-**Q29.** *(U7)* Keys 45, 25, 65, 15, 35, 55, 75 are inserted in this order into an empty BST. The node 25 (two children) is deleted by replacing it with its IN-ORDER SUCCESSOR. The pre-order traversal afterwards is:
-
-- A) 45, 35, 15, 65, 75, 55
-- B) 15, 35, 45, 55, 65, 75
-- C) 45, 35, 15, 65, 55, 75
-- D) 45, 15, 35, 65, 55, 75
-
-**Q30.** *(U8)* The array {4, 3, 2, 1} is sorted ascending by selection sort. Counting only exchanges between two different positions, the number of swaps is:
-
-- A) 2
-- B) 3
-- C) 4
-- D) 6
-
-**Q31.** *(U10)* A weighted undirected graph has edges AB = 4, AC = 2, BC = 1, BD = 5, CD = 8. The total weight of its minimum spanning tree is:
-
-- A) 7
-- B) 8
-- C) 11
-- D) 12
-
-### Database Management System (BIT202)
-
-**Q32.** *(U5)* R(A, B, C, D) has candidate key AB with functional dependencies AB → CD and B → C. The highest normal form R satisfies is:
-
-- A) 3NF
-- B) BCNF
-- C) 2NF
-- D) 1NF
-
-**Q33.** *(U5)* R(S, C, T) has the functional dependencies SC → T and T → C. The highest normal form R satisfies is:
-
-- A) BCNF
-- B) 3NF
-- C) 2NF
-- D) 1NF
-
-**Q34.** *(U4)* Which of the following SQL statements is INVALID?
-
-- A) SELECT dept, AVG(sal) FROM emp GROUP BY dept;
-- B) SELECT dept FROM emp GROUP BY dept HAVING COUNT(*) > 2;
-- C) SELECT dept FROM emp WHERE COUNT(*) > 2 GROUP BY dept;
-- D) SELECT COUNT(*) FROM emp WHERE sal > 1000;
-
-**Q35.** *(U4)* Which of the following SQL statements change the structure (schema) of a table, rather than just its rows?
-
-- A) ALTER TABLE
-- B) DROP TABLE
-- C) UPDATE
-- D) Both a and b
-
-**Q36.** *(U7)* Which statement about the deferred-update recovery technique is correct?
-
-- A) Neither UNDO nor REDO is ever needed.
-- B) Updates reach the database before commit, so UNDO is required.
-- C) It switches between old and new versions using a shadow page table.
-- D) Uncommitted transactions never need UNDO, but committed ones may need REDO after a crash.
-
-### Operating Systems (BIT204)
-
-**Q37.** *(U3)* Processes arrive as P1 (t = 0, burst 7), P2 (t = 2, burst 4), P3 (t = 4, burst 1), P4 (t = 5, burst 4). The average waiting time under preemptive Shortest Remaining Time First is:
-
-- A) 2.5 ms
-- B) 3 ms
-- C) 4 ms
-- D) 4.75 ms
-
-**Q38.** *(U4)* For the reference string 1 2 3 4 1 2 5 1 2 3 4 5 with FIFO replacement, the numbers of page faults with 3 frames and with 4 frames are, respectively:
-
-- A) 9 and 9
-- B) 10 and 9
-- C) 8 and 10
-- D) 9 and 10
-
-**Q39.** *(U4)* A process has a 32 KB logical address space. Physical memory is 64 KB and the page size is 2 KB. The process's page table has how many entries, and how many bits are needed for a frame number?
-
-- A) 32 entries and 5 bits
-- B) 32 entries and 4 bits
-- C) 16 entries and 4 bits
-- D) 16 entries and 5 bits
-
-**Q40.** *(U3)* Four processes share identical units of one resource. Each process needs at most 3 units and requests them one at a time. What is the minimum number of units that guarantees deadlock cannot occur?
-
-- A) 4
-- B) 8
-- C) 9
-- D) 12
-
-**Q41.** *(U5)* The disk head is at cylinder 50 (cylinders 0–199). Pending requests: 82, 170, 43, 140, 24, 16, 190. The total head movement under SSTF scheduling is:
-
-- A) 208 cylinders
-- B) 314 cylinders
-- C) 332 cylinders
-- D) 642 cylinders
-
-**Q42.** *(U4)* Which statement correctly contrasts paging and segmentation?
-
-- A) Paging uses fixed-size pages and causes internal fragmentation; segmentation uses variable-size logical segments and can cause external fragmentation.
-- B) Both use fixed-size blocks, so both suffer only from internal fragmentation.
-- C) Paging is visible to the programmer; segmentation is invisible to the programmer.
-- D) Paging uses variable-size units and causes external fragmentation; segmentation uses fixed-size units and causes internal fragmentation.
-
-### Web Technology (BIT251 & BIT301)
-
-**Q43.** *(U2)* Which of the following is NOT a valid HTML5 semantic element?
-
-- A) &lt;aside&gt;
-- B) &lt;section&gt;
-- C) &lt;figure&gt;
-- D) &lt;content&gt;
-
-**Q44.** *(U3)* An element's property is set by an inline style attribute, an internal &lt;style&gt; rule and an external stylesheet rule, all with equal specificity otherwise. Which declaration is applied?
-
-- A) The browser ignores all three
-- B) The inline style
-- C) The internal &lt;style&gt; rule
-- D) The external stylesheet rule
-
-**Q45.** *(U4)* Which statement about JavaScript popup boxes is correct?
-
-- A) confirm() returns the string typed by the user.
-- B) prompt() returns the text entered by the user, or null if Cancel is clicked.
-- C) alert() returns true or false depending on the button clicked.
-- D) prompt() shows only an OK button.
-
-**Q46.** *(U5)* Which statement about XML schema languages is correct?
-
-- A) XQuery is a schema language written in XML.
-- B) XSLT is used to define the permitted structure of an XML document.
-- C) XSD is itself written in XML and supports data types such as integer and date.
-- D) DTD supports data types such as integer and date, but XSD does not.
-
-**Q47.** *(U8)* What does this PHP code print?
-
-\`\`\`php
-$a = "5";
-$b = $a + 3;
-$c = $a . "3";
-echo $b . "," . $c;
-\`\`\`
-
-- A) 8,53
-- B) 8,8
-- C) 53,8
-- D) 53,53
-
-### Systems Analysis and Design (BIT253)
-
-**Q48.** *(U2)* Which type of feasibility study asks whether the system can be completed within the available time?
-
-- A) Technical feasibility
-- B) Operational feasibility
-- C) Economic feasibility
-- D) Schedule feasibility
-
-**Q49.** *(U3)* Which of the following is a RADICAL method of determining system requirements?
-
-- A) Business process reengineering
-- B) Joint application design
-- C) Observation
-- D) Interviews
-
-**Q50.** *(U3)* A context diagram in a data flow diagram set:
-
-- A) decomposes one process into sub-processes
-- B) shows the time-ordered messages between objects
-- C) shows the whole system as a single process together with its external entities and data flows
-- D) shows every process and every data store of the system
-
-**Q51.** *(U5)* A package is released to a selected group of real customers who use it in their own environment with real data to report faults before general release. This is:
-
-- A) Regression testing
-- B) Beta testing
-- C) Alpha testing
-- D) Unit testing
-
-**Q52.** *(U4)* In an ER-to-relation transformation, a one-to-many relationship between DEPARTMENT (one) and EMPLOYEE (many) is represented by:
-
-- A) placing EMPLOYEE's primary key in DEPARTMENT as a foreign key
-- B) merging both entities into one relation with a repeating group
-- C) placing DEPARTMENT's primary key in EMPLOYEE as a foreign key
-- D) creating a new relation containing both primary keys
-
-### Network and Data Communications (BIT254)
-
-**Q53.** *(U4)* The network address of the host 192.168.10.77/27 is:
-
-- A) 192.168.10.32
-- B) 192.168.10.72
-- C) 192.168.10.96
-- D) 192.168.10.64
-
-**Q54.** *(U3)* In Selective Repeat ARQ with 3-bit sequence numbers, the maximum send window size is:
-
-- A) 3
-- B) 4
-- C) 7
-- D) 8
-
-**Q55.** *(U4)* Which statement about distance-vector routing is correct?
-
-- A) Each packet is copied to all outgoing lines.
-- B) OSPF is a typical distance-vector protocol.
-- C) Each router periodically shares its routing table with its directly connected neighbours.
-- D) Each router builds a complete map of the network and runs Dijkstra's algorithm.
-
-**Q56.** *(U6)* Which protocol–function pair is INCORRECT?
-
-- A) SMTP – sending e-mail
-- B) DHCP – translating domain names to IP addresses
-- C) FTP – file transfer
-- D) Telnet – remote login
-
-**Q57.** *(U2)* A channel has 4 kHz bandwidth and a signal-to-noise ratio of 255 (a ratio, not dB). Its Shannon capacity is:
-
-- A) 8 kbps
-- B) 16 kbps
-- C) 32 kbps
-- D) 64 kbps
-
-### Software Engineering (BIT302)
-
-**Q58.** *(U8)* A large team builds an air-traffic control system under tight hardware and software constraints. Which basic COCOMO mode applies?
-
-- A) Semi-detached
-- B) Iterative
-- C) Embedded
-- D) Organic
-
-**Q59.** *(U7)* Which sequence describes test-driven development?
-
-- A) Write acceptance tests only after deployment
-- B) Write a failing test, write code to make it pass, then refactor
-- C) Write the program, write tests that confirm it works, then release
-- D) Refactor first, then write code, then write the test
-
-**Q60.** *(U4)* Which UML diagram is a STRUCTURAL model?
-
-- A) Sequence diagram
-- B) Use case diagram
-- C) State machine diagram
-- D) Class diagram
-
-**Q61.** *(U10)* Keeping track of the different versions of system components and ensuring that changes made by different developers do not interfere with each other is:
-
-- A) Release management
-- B) Requirements management
-- C) Version management
-- D) Change management
-
-**Q62.** *(U5)* Which pattern–description pair is CORRECT?
-
-- A) Model-View-Controller – a client requests services and a server provides them
-- B) Client–server – data, presentation and control logic are separated into three parts
-- C) Repository – all shared data is held in a central store that components access
-- D) Layered – components communicate only through a shared central database
-
-### Management Information System (BIT353)
-
-**Q63.** *(U2)* Which system–user pairing is correct?
-
-- A) MIS – routine summary reports for middle management
-- B) ESS – clerical processing for operational staff
-- C) TPS – strategic decisions for senior managers
-- D) DSS – recording day-to-day transactions
-
-**Q64.** *(U3)* A low-cost online airline starts serving routes already served by established airlines. Which of Porter's competitive forces does this illustrate most directly?
-
-- A) Bargaining power of suppliers
-- B) Substitute products and services
-- C) Rivalry among traditional competitors
-- D) Threat of new market entrants
-
-**Q65.** *(U4)* "Take the action that produces the least harm or the least potential cost." This is the:
-
-- A) Risk Aversion principle
-- B) Golden Rule
-- C) Ethical no-free-lunch rule
-- D) Utilitarian principle
-
-**Q66.** *(U4)* "What standards of data and system quality should we demand to protect individual rights and the safety of society?" belongs to which moral dimension?
-
-- A) Accountability and control
-- B) Quality of life
-- C) System quality
-- D) Information rights and obligations
-
-### E-Commerce (BIT403)
-
-**Q67.** *(U1)* Which unique feature of e-commerce refers to the greater quantity and quality of information available to all market participants, lowering information costs and increasing price transparency?
-
-- A) Information density
-- B) Personalization
-- C) Richness
-- D) Interactivity
-
-**Q68.** *(U2)* Which B2B net marketplace is created and owned by a single supplier to sell its products and services directly to many business customers?
-
-- A) E-procurement
-- B) E-distributor
-- C) Exchange
-- D) Industry consortium
-
-**Q69.** *(U3)* Which of the following protect the confidentiality of data in transit?
-
-- A) SSL/TLS
-- B) VPN
-- C) Digital signature
-- D) Both a and b
-
-**Q70.** *(U4)* In a Vickrey (sealed-bid) auction, the winner pays:
-
-- A) the lowest bid placed
-- B) his or her own (highest) bid
-- C) the average of all bids
-- D) the second-highest bid
-
-### Computer Graphics (BIT304)
-
-**Q71.** *(U2)* For the line from (1, 1) to (8, 5) with 0 < slope < 1, Bresenham's initial decision parameter p0 = 2Δy − Δx equals:
-
-- A) −3
-- B) 1
-- C) 8
-- D) 10
-
-**Q72.** *(U3)* The point (1, 1) is first scaled by 2 about the origin and then translated by (3, 2). The result is:
-
-- A) (4, 3)
-- B) (8, 6)
-- C) (5, 4)
-- D) (6, 4)
-
-**Q73.** *(U4)* A window spans x = 10 to 110 and y = 20 to 70. The viewport spans x = 0 to 400 and y = 0 to 100. The window point (60, 45) maps to the viewport point:
-
-- A) (240, 90)
-- B) (150, 50)
-- C) (200, 100)
-- D) (200, 50)
-
-**Q74.** *(U4)* In Cohen-Sutherland clipping, a line's endpoints have region codes 1010 and 0101. The decision is:
-
-- A) trivially rejected, because the two codes are different
-- B) trivially rejected, because the bitwise AND is 1111
-- C) neither trivially accepted nor trivially rejected; intersections with window edges must be computed
-- D) trivially accepted, because both codes are non-zero
-
-**Q75.** *(U8)* Arranged in increasing order of computation (and smoothness of highlights), the shading models are:
-
-- A) Constant, Gouraud, Phong
-- B) Constant, Phong, Gouraud
-- C) Phong, Gouraud, Constant
-- D) Gouraud, Constant, Phong
-
-### Artificial Intelligence (BIT252)
-
-**Q76.** *(U3)* Which statement about search strategies is correct?
-
-- A) Depth-first search is complete in infinite-depth state spaces.
-- B) Depth-limited search is always complete.
-- C) Iterative deepening search needs exponential memory like breadth-first search.
-- D) Breadth-first search finds the shallowest goal and is optimal when all step costs are equal.
-
-**Q77.** *(U3)* Open nodes: X (g = 4, h = 6), Y (g = 1, h = 7), Z (g = 9, h = 1). Which node is expanded next by A* and by greedy best-first search, respectively?
-
-- A) Z by A*, Y by greedy
-- B) Y by A*, Z by greedy
-- C) Y by A*, Y by greedy
-- D) X by A*, Z by greedy
-
-**Q78.** *(U3)* A MAX root has two MIN children. Leaves left to right: (3, 5) under the first MIN node and (2, 9) under the second. The minimax value of the root and the number of leaves pruned by alpha-beta (left to right) are:
-
-- A) 5 and 0
-- B) 2 and 1
-- C) 3 and 0
-- D) 3 and 1
-
-**Q79.** *(U4)* Resolution applied to the clauses (P ∨ Q) and (¬P ∨ R) yields:
-
-- A) (Q ∨ R)
-- B) (¬Q ∨ R)
-- C) (Q ∧ R)
-- D) (P ∨ R)
-
-**Q80.** *(U8)* In NLP, determining that "it" in the second sentence refers to "the car" in the first sentence is handled by:
-
-- A) Discourse and pragmatic analysis
-- B) Syntactic analysis
-- C) Semantic analysis
-- D) Lexical analysis
-
----
-
-## B. Answer Key
-
-| Q | Ans | Tag | Why |
-|---|---|---|---|
-| 1 | **A** | C | Convert everything to decimal: 11111₂ = 31, 1E₁₆ = 30, 35₈ = 29, 30₁₀ = 30. Digit count and 'looks big' are not value. |
-| 2 | **B** | S | A digital signature gives authentication, integrity and non-repudiation. Encryption alone gives confidentiality only; firewall and IDS do not bind a message to a sender. |
-| 3 | **C** | S | Warehouse = the store; mining = the pattern discovery. Two options swap them on purpose. |
-| 4 | **D** | A | Translators, drivers and the OS are all system software. Test each option before choosing 'All of the above'. |
-| 5 | **D** | P,T | Precedence: & > ^ > |, so (x&y) | (x^y) = 1 | 6 = 7. Strict left-to-right gives 6; 4 and 1 are other mis-groupings. |
-| 6 | **A** | T | continue skips odd i, so s = 0+2+4 = 6. The loop exits when i reaches 5, and i keeps that value after the loop. |
-| 7 | **D** | T | p = a+1 points to a[1]. p[1] is a[2] = 3. The value at p−1 is a[0] = 1, plus 10 = 11. |
-| 8 | **A** | T | strlen stops at the first \\0 → 2. sizeof counts all 5 characters written plus the automatic terminator → 6. |
-| 9 | **D** | T | A static local keeps its value between calls: 2, 4, 6. A non-static n would print 2. |
-| 10 | **B** | P,T | Textual expansion: 10 + (2)>(5)?(2):(5). Since + binds tighter than >, it becomes (10+2) > 5 ? 2 : 5 → 2. 15 is what you get if the macro were wrapped in parentheses. |
-| 11 | **B** | C | 2's complement of 0111 is 1001. 1010 + 1001 = 1 0011; discard the carry out of the 4th bit → 0011 (10 − 7 = 3). 0010 forgets the +1; 10011 keeps the carry. |
-| 12 | **A** | C | De Morgan: (A·B')' · C' = (A' + B)·C'. Distractors complement each literal without flipping the operators correctly. |
-| 13 | **B** | C | Minterms 0, 2, 4, 6 are exactly the cells with C = 0 (000, 010, 100, 110). A single group of 4 gives C'. |
-| 14 | **C** | N,S | T = 0 holds the state; T = 1 toggles. The other three are true. |
-| 15 | **B** | S | Johnson = 2n states (8). A ring counter has n (4); a 4-bit binary counter has 16. |
-| 16 | **A** | S | Priority: TRAP > RST 7.5 > RST 6.5 > RST 5.5 > INTR. DI masks only the maskable ones. |
-| 17 | **D** | R | MVI = opcode + 8-bit data (2). LDA = opcode + 16-bit address (3). MOV register-to-register = 1. |
-| 18 | **B** | C | Cycles = k + n − 1 = 5 + 99 = 104; 104 × 2 = 208 ns. 200 ignores the fill time; 1000 is the non-pipelined time. |
-| 19 | **A** | R | 10 = start of a run of 1s → subtract; 01 = end of a run → add; 00 and 11 → shift only. Booth always shifts right. |
-| 20 | **A** | C | XOR complements A wherever B = 1: 1100 ⊕ 1010 = 0110. 1000 is AND; 1110 is OR. |
-| 21 | **C** | T | A member object is constructed before the body of the enclosing class runs (E then C). Destruction is the reverse: the enclosing destructor body first (c), then the member (e). |
-| 22 | **A** | T | f(1) matches both f(int) and f(int, int = 2) equally well, so the compiler rejects the call as ambiguous. Default arguments can make overloads ambiguous. |
-| 23 | **C** | T | T a → default ctor (D). show(a) copies a into the by-value parameter → copy ctor (C). T b = a → copy initialisation → copy ctor (C). |
-| 24 | **C** | S | User-defined → basic needs a conversion operator in the source class. A one-argument constructor does the opposite direction (basic → user-defined). |
-| 25 | **B** | T | f() is not virtual → resolved by the pointer type (B). g() is virtual → late binding picks D's version. |
-| 26 | **A** | T | Brackets first (B C +), then * and / left to right (equal precedence): A (BC+) * then / D. |
-| 27 | **B** | T | (2 * 3) − (4 + 1) = 6 − 5 = 1. −1 reverses the operands; 11 adds instead of subtracting. |
-| 28 | **C** | C | calls(n) = 1 + calls(n−1) + calls(n−2): calls(0) = calls(1) = 1, calls(2) = 3, calls(3) = 5, calls(4) = 9. |
-| 29 | **C** | S | In-order successor of 25 is 35, which takes 25's place → pre-order 45, 35, 15, 65, 55, 75. The predecessor (15) would give the first distractor; the second is the in-order list. |
-| 30 | **A** | C | Pass 1 swaps 4 and 1 → 1 3 2 4. Pass 2 swaps 3 and 2 → 1 2 3 4. Pass 3 needs none. (Bubble sort would need 6 swaps = number of inversions.) |
-| 31 | **B** | C | Kruskal: BC(1), AC(2), skip AB (cycle), BD(5) → 1+2+5 = 8. 7 = BC+AC+AB is a cycle that never reaches D. |
-| 32 | **D** | S | B → C: C depends on only part of the key (partial dependency) → violates 2NF, so R is only in 1NF. |
-| 33 | **B** | S | Keys: SC and ST. T → C has a non-superkey determinant → not BCNF; but C is a prime attribute → 3NF holds. |
-| 34 | **C** | N | WHERE filters rows before grouping, so aggregates cannot appear there. Group-level conditions go in HAVING. |
-| 35 | **D** | A | ALTER and DROP are DDL (structure). UPDATE changes row values only. Check each option before taking 'Both'. |
-| 36 | **D** | S | Deferred update = NO-UNDO/REDO. Immediate update needs UNDO; shadow paging is a different technique. |
-| 37 | **B** | C | Waits: P1 = 9, P2 = 1, P3 = 0, P4 = 2 → 12/4 = 3. Non-preemptive SJF gives 4; FCFS gives 4.75. |
-| 38 | **D** | C | FIFO gives 9 faults with 3 frames and 10 with 4. More frames does not always mean fewer faults under FIFO. |
-| 39 | **D** | C,S | Entries = logical pages = 32 KB / 2 KB = 16. Frames = 64 KB / 2 KB = 32 → 5 bits. Don't mix logical and physical sizes. |
-| 40 | **C** | C | Worst case: every process holds 2 and waits for a 3rd (4 × 2 = 8 units, deadlocked). One more unit (9) lets someone finish. |
-| 41 | **A** | C,X | SSTF order: 43, 24, 16, 82, 140, 170, 190 → 7+19+8+66+58+30+20 = 208. FCFS gives 642; the others are LOOK (314) and SCAN (332). |
-| 42 | **A** | S | Two distractors swap the properties; the last reverses visibility (segments are the programmer's logical units). |
-| 43 | **D** | N | HTML5 has &lt;aside&gt;, &lt;figure&gt;, &lt;section&gt;, &lt;article&gt;, &lt;nav&gt;, &lt;header&gt;, &lt;footer&gt;, &lt;main&gt;. There is no &lt;content&gt; element. |
-| 44 | **B** | S | An inline style attribute has the highest specificity, so it overrides internal and external rules. |
-| 45 | **B** | S | alert: message only. confirm: OK/Cancel → boolean. prompt: text input → string or null. |
-| 46 | **C** | S | XSD (schema) is XML and typed. DTD has no real data types. XSLT transforms; XQuery queries. |
-| 47 | **A** | T | + is numeric addition ('5' + 3 = 8). . is string concatenation ('5' . '3' = '53'). |
-| 48 | **D** | S | Schedule = deadlines. Technical = can we build it. Economic = cost vs benefit. Operational = will it work in the organisation. |
-| 49 | **A** | S | Interviews and observation are traditional; JAD is contemporary; BPR (and disruptive technology) is radical. |
-| 50 | **C** | S | Context = Level-0 view: one process, external entities, flows. Decomposition is Level 1+; message order is a sequence diagram. |
-| 51 | **B** | S | Beta = real users, real environment. Alpha = in-house, simulated data. |
-| 52 | **C** | S | The foreign key goes on the 'many' side. A separate relation is for many-to-many. |
-| 53 | **D** | C | /27 → block size 32. Blocks start at 0, 32, 64, 96; host 77 lies in the 64–95 block. |
-| 54 | **B** | C | Selective Repeat: 2^(m−1) = 4. Go-Back-N would allow 2^m − 1 = 7. |
-| 55 | **C** | S | DV (RIP) = neighbours only. Full map + Dijkstra = link-state (OSPF). Copying to all lines = flooding. |
-| 56 | **B** | N | DNS translates names; DHCP assigns IP configuration to hosts. |
-| 57 | **C** | C | C = B·log₂(1 + SNR) = 4000 × log₂(256) = 4000 × 8 = 32,000 bps. |
-| 58 | **C** | S | Embedded = tight constraints, large/complex. Organic = small team, familiar. Iterative is not a COCOMO mode. |
-| 59 | **B** | S | TDD = test first (red), code to pass (green), refactor. |
-| 60 | **D** | S | Class diagrams show static structure. Sequence and use case diagrams are interaction models; state machines are behavioural. |
-| 61 | **C** | S | Version management tracks component versions. Change management handles change requests; release management handles what goes to customers. |
-| 62 | **C** | N,S | Distractors swap the descriptions of layered, MVC and client–server. |
-| 63 | **A** | S | TPS = operational transactions; MIS = routine reports (middle); DSS = non-routine analysis (middle); ESS = strategic (senior). |
-| 64 | **D** | S | A new firm entering the market = new entrant. Substitutes would be a different kind of product (e.g., rail vs air). |
-| 65 | **A** | S | Utilitarian = highest or greater value; Risk Aversion = least harm / least potential cost. |
-| 66 | **C** | S | Standards of data and system quality = system quality. Liability falls under accountability and control. |
-| 67 | **A** | S | Information density = more, better information at lower cost for everyone. Richness = video/audio/text in one message. |
-| 68 | **B** | S | E-distributor = single supplier, many buyers. Exchange = independent, many suppliers and buyers. Consortium = industry-owned. |
-| 69 | **D** | A | SSL/TLS and VPN encrypt traffic. A digital signature provides integrity, authentication and non-repudiation, not confidentiality. |
-| 70 | **D** | S | Vickrey: highest bidder wins but pays the second-highest bid. |
-| 71 | **B** | C | Δx = 7, Δy = 4 → 2(4) − 7 = 1. 10 = 2Δx − Δy; −3 = Δy − Δx; 8 = 2Δy. |
-| 72 | **C** | C | Scale: (2, 2); translate: (5, 4). Translating first then scaling gives (8, 6) — order matters. |
-| 73 | **D** | C,X | sx = 400/100 = 4, sy = 100/50 = 2. xv = 0 + (60 − 10)·4 = 200; yv = 0 + (45 − 20)·2 = 50. (240, 90) forgets the window offsets. |
-| 74 | **C** | R | Accept only if both codes are 0000; reject if AND ≠ 0000. Here AND = 0000 and the codes are not both 0000 → clipping needed. |
-| 75 | **A** | S | Constant: one intensity per polygon. Gouraud: interpolates vertex intensities. Phong: interpolates normals, computing lighting per pixel. |
-| 76 | **D** | S | DFS can run forever down an infinite branch. IDS uses memory linear in depth. Depth-limited search misses goals deeper than its limit. |
-| 77 | **B** | C | A* uses f = g + h: X = 10, Y = 8, Z = 10 → Y. Greedy uses h only: Z (h = 1). |
-| 78 | **D** | C,T | Left MIN = 3, so alpha = 3 at the root. In the right MIN node the first leaf 2 ≤ 3, so the leaf 9 is pruned. Root = max(3, 2) = 3. |
-| 79 | **A** | S | Resolve on the complementary pair P / ¬P; the remaining literals are joined by ∨. |
-| 80 | **A** | S | Cross-sentence reference resolution belongs to discourse analysis. Lexical = words; syntactic = structure; semantic = sentence meaning. |
-`;
-
 // Helper: Classify Quick (Conceptual/No-pen) vs Calc (Pen & paper)
 function looksLikeCode(s) {
   if (!s) return false;
@@ -3455,28 +2689,27 @@ function parseMd(t) {
   return qs;
 }
 
-const TPL = JSON.stringify([{
-  id: "net-001",
-  subject: "Network & Data Communications",
-  unit: "U3",
-  quick: true,
-  tag: "S",
-  stem: "Which protocol maps an IP address to a MAC address?",
-  options: ["DNS", "ARP", "DHCP", "ICMP"],
-  answer: 1,
-  why: "ARP: IP to MAC. DNS: name to IP."
-}, {
-  id: "c-014",
-  subject: "C Programming",
-  unit: "U4",
-  quick: false,
-  tag: "T",
-  stem: "What is the output?",
-  code: "int a = 5;\nprintf(\"%d\", a++ + 2);",
-  options: ["6", "7", "8", "5"],
-  answer: "B",
-  why: "Post-increment uses 5, so 5+2 = 7."
-}], null, 2);
+const TPL = JSON.stringify([
+  { id: "iit-001", subject: "Introduction to IT", unit: "U1", quick: true, tag: "S", stem: "Replace with your question stem", options: ["Option A", "Option B", "Option C", "Option D"], answer: 0, why: "Brief explanation." },
+  { id: "c-014", subject: "C Programming", unit: "U4", quick: false, tag: "T", stem: "What is the output?", code: "int a = 5;\nprintf(\"%d\", a++ + 2);", options: ["6", "7", "8", "5"], answer: "B", why: "Post-increment uses 5, so 5+2 = 7." },
+  { id: "dl-001", subject: "Digital Logic", unit: "U1", quick: true, tag: "S", stem: "Replace with your question stem", options: ["Option A", "Option B", "Option C", "Option D"], answer: 0, why: "Brief explanation." },
+  { id: "math-001", subject: "Basic Mathematics: Calculus & Functions", unit: "U1", quick: false, tag: "C", stem: "Replace with your question stem", options: ["Option A", "Option B", "Option C", "Option D"], answer: 0, why: "Brief explanation." },
+  { id: "mpca-001", subject: "Microprocessor & Computer Architecture", unit: "U1", quick: true, tag: "S", stem: "Replace with your question stem", options: ["Option A", "Option B", "Option C", "Option D"], answer: 0, why: "Brief explanation." },
+  { id: "dsa-001", subject: "Data Structures & Algorithms", unit: "U1", quick: true, tag: "S", stem: "Replace with your question stem", options: ["Option A", "Option B", "Option C", "Option D"], answer: 0, why: "Brief explanation." },
+  { id: "laa-001", subject: "Linear & Abstract Algebra", unit: "U1", quick: false, tag: "C", stem: "Replace with your question stem", options: ["Option A", "Option B", "Option C", "Option D"], answer: 0, why: "Brief explanation." },
+  { id: "stat-001", subject: "Basic Statistics", unit: "U1", quick: false, tag: "C", stem: "Replace with your question stem", options: ["Option A", "Option B", "Option C", "Option D"], answer: 0, why: "Brief explanation." },
+  { id: "oop-001", subject: "Object Oriented Programming - C++", unit: "U1", quick: true, tag: "S", stem: "Replace with your question stem", options: ["Option A", "Option B", "Option C", "Option D"], answer: 0, why: "Brief explanation." },
+  { id: "os-001", subject: "Operating Systems", unit: "U1", quick: true, tag: "S", stem: "Replace with your question stem", options: ["Option A", "Option B", "Option C", "Option D"], answer: 0, why: "Brief explanation." },
+  { id: "dbms-001", subject: "Database Management System", unit: "U1", quick: true, tag: "S", stem: "Replace with your question stem", options: ["Option A", "Option B", "Option C", "Option D"], answer: 0, why: "Brief explanation." },
+  { id: "se-001", subject: "Software Engineering", unit: "U1", quick: true, tag: "S", stem: "Replace with your question stem", options: ["Option A", "Option B", "Option C", "Option D"], answer: 0, why: "Brief explanation." },
+  { id: "cg-001", subject: "Computer Graphics", unit: "U1", quick: true, tag: "S", stem: "Replace with your question stem", options: ["Option A", "Option B", "Option C", "Option D"], answer: 0, why: "Brief explanation." },
+  { id: "net-001", subject: "Network & Data Communications", unit: "U3", quick: true, tag: "S", stem: "Which protocol maps an IP address to a MAC address?", options: ["DNS", "ARP", "DHCP", "ICMP"], answer: 1, why: "ARP: IP to MAC. DNS: name to IP." },
+  { id: "mis-001", subject: "Management Information System", unit: "U1", quick: true, tag: "S", stem: "Replace with your question stem", options: ["Option A", "Option B", "Option C", "Option D"], answer: 0, why: "Brief explanation." },
+  { id: "web-001", subject: "Web Technology", unit: "U1", quick: true, tag: "S", stem: "Replace with your question stem", options: ["Option A", "Option B", "Option C", "Option D"], answer: 0, why: "Brief explanation." },
+  { id: "ai-001", subject: "Artificial Intelligence", unit: "U1", quick: true, tag: "S", stem: "Replace with your question stem", options: ["Option A", "Option B", "Option C", "Option D"], answer: 0, why: "Brief explanation." },
+  { id: "sad-001", subject: "Systems Analysis & Design", unit: "U1", quick: true, tag: "S", stem: "Replace with your question stem", options: ["Option A", "Option B", "Option C", "Option D"], answer: 0, why: "Brief explanation." },
+  { id: "ec-001", subject: "E-Commerce", unit: "U1", quick: true, tag: "S", stem: "Replace with your question stem", options: ["Option A", "Option B", "Option C", "Option D"], answer: 0, why: "Brief explanation." }
+], null, 2);
 
 function parseJson(a) {
   if (!Array.isArray(a)) a = a && Array.isArray(a.questions) ? a.questions : [a];
@@ -4200,7 +3433,7 @@ function duePriorityInfo(q, v, t, nowMs) {
   };
 }
 
-function dueKeys(quickOnly = false) {
+function dueKeys(quickOnly = false, includeIndependent = false) {
   const t = today();
   const nowMs = Date.now();
   const doneToday = questionsAnsweredToday();
@@ -4209,7 +3442,8 @@ function dueKeys(quickOnly = false) {
     !isQuestionDeleted(q) &&
     !isQuestionQuarantined(q) &&
     !isQuestionOutOfScope(q) &&
-    practiceScopeAllows(q);
+    practiceScopeAllows(q) &&
+    (includeIndependent || !isIndependentSubject(q.s));
   const pool = bankQuestionPool().filter(q =>
     (!quickOnly || effQuick(q)) &&
     dueEligible(q) &&
@@ -8094,7 +7328,7 @@ function buildTodaySession(minutes = 15, quickOnly = false) {
   const pool = preferredPracticeQuestions(basePool.filter(isAvailableToday));
   if (!pool.length) return [];
 
-  const due = dueKeys(quickOnly, true).filter(candidateKey => {
+  const due = dueKeys(quickOnly, false).filter(candidateKey => {
     const q = byN(candidateKey);
     return q && isAvailableToday(q);
   });
@@ -9432,6 +8666,7 @@ function renderReadinessMeter(existingStats = null) {
           if (t === 'B') return 'Tier B · 80%';
           return 'Tier C · 75%';
         })();
+        const subjDueCount = subjectDueQuestions(r.k).length;
         return `
           <div class="subject-card" onclick="startSubjectDrillFromBank('${esc(r.k)}')">
             <div class="row" style="justify-content:space-between;align-items:center">
@@ -9441,9 +8676,10 @@ function renderReadinessMeter(existingStats = null) {
               <button type="button" class="sm" style="padding:1px 6px;font-size:11px;line-height:1.4;color:var(--no);border-color:var(--no-bd);background:transparent" title="Delete all questions in ${esc(r.k)}" aria-label="Delete subject ${esc(r.k)}" onclick="event.stopPropagation();deleteSubjectByName('${esc(r.k)}')">🗑</button>
               -->
             </div>
-            <div class="row sm" style="align-items:center;font-size:12px;margin-top:2px">
+            <div class="row sm" style="align-items:center;font-size:12px;margin-top:2px;gap:6px">
               <span class="status-dot ${dotClass}"></span>
               <b>${statusText}</b>
+              ${subjDueCount ? `<button type="button" class="chip c-ok" style="padding:1px 7px;font-size:11px;cursor:pointer" onclick="event.stopPropagation();startSubjectDueReview('${esc(r.k)}')" title="Review ${subjDueCount} due MCQ(s) in ${esc(r.k)}">Due: <b>${subjDueCount}</b></button>` : ''}
               <span class="mu" style="margin-left:auto">${r.tot} att · ${fixCount}d · ${r.assessed ? Math.round(r.acc * 100) + '%' : 'not assessed'}${r.coverage ? ` · ${r.coverage.seen}/${r.coverage.total} seen` : ''}</span>
             </div>
           </div>
@@ -9544,6 +8780,36 @@ function selectSubjectDrillQuestions(subjectName, requestedCount, includeAnswere
     eligibleCount: eligible.length,
     answeredTodayCount
   };
+}
+
+function subjectDueQuestions(subjectName) {
+  const norm = canonSubj(subjectName);
+  const t = today();
+  const doneToday = questionsAnsweredToday();
+  const seen = new Set();
+  return bankQuestionPool().filter(q => {
+    if (!q || canonSubj(q.s) !== norm) return false;
+    if (isQuestionDeleted(q) || isQuestionQuarantined(q) || isQuestionOutOfScope(q) || !practiceScopeAllows(q)) return false;
+    if (wasAnsweredToday(q, doneToday)) return false;
+    const v = V[qk(q)];
+    if (!v || !(v.d <= t)) return false;
+    const id = questionUid(q) || qk(q);
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
+function startSubjectDueReview(subjectName) {
+  const due = subjectDueQuestions(subjectName);
+  if (!due.length) {
+    alert(`No due MCQs for ${subjectName} right now.`);
+    return;
+  }
+  clearDrillDeck();
+  DRILL_SUBJECT = canonSubj(subjectName);
+  DRILL_D = due.map((q, i) => ({ ...q, n: DRILL_N_BASE + i }));
+  start(DRILL_D.map(q => q.n));
 }
 
 function startSubjectDrillFromBank(subjectName, requestedCount = 15) {
@@ -10263,7 +9529,7 @@ function startQuickMode() {
   const keyOf = q => questionUid(q) || qk(q);
   const latestPractice = latestPracticeRecordMap();
   const dueOrder = new Map();
-  dueKeys(true, true).forEach((key, index) => {
+  dueKeys(true, false).forEach((key, index) => {
     const q = byN(key);
     if (q) dueOrder.set(keyOf(q), index);
   });
@@ -11316,6 +10582,13 @@ function typedAnswerGrade(correct) {
 }
 
 // Shared answer path for practice and mocks; updates attempt history, scheduling, feedback, and linked-card UI.
+function shouldShowRepeatedMissNotice(vRec) {
+  if (!vRec || !(vRec.lapses >= 3 || vRec.missCount >= 3)) return false;
+  const hist = Array.isArray(vRec.history) ? vRec.history : [];
+  if (hist.length >= 2 && hist[hist.length - 1].ok && hist[hist.length - 2].ok) return false;
+  return true;
+}
+
 function pick(i, cfOverride) {
   if (locked) return;
   if (MK && MK.expired) return;
@@ -11396,7 +10669,7 @@ function pick(i, cfOverride) {
   }
 
   const vRec = V[qk(rawQ)];
-  const isLeech = vRec && (vRec.lapses >= 3 || vRec.missCount >= 3);
+  const isLeech = shouldShowRepeatedMissNotice(vRec);
   const repeatCount = vRec ? Math.max(vRec.missCount || 0, vRec.lapses || 0) : 0;
   const repeatedMissNoticeHtml = isLeech ? `
     <div class="mu sm" style="margin-top:8px;padding:6px 10px;border-left:3px solid var(--warn, #f59e0b);background:rgba(245,158,11,0.08);border-radius:4px">
@@ -11552,7 +10825,7 @@ function dontKnow() {
   }
 
   const vRec = V[qk(rawQ)];
-  const isLeech = vRec && (vRec.lapses >= 3 || vRec.missCount >= 3);
+  const isLeech = shouldShowRepeatedMissNotice(vRec);
   const repeatCount = vRec ? Math.max(vRec.missCount || 0, vRec.lapses || 0) : 0;
   const repeatedMissNoticeHtml = isLeech ? `
     <div class="mu sm" style="margin-top:8px;padding:6px 10px;border-left:3px solid var(--warn, #f59e0b);background:rgba(245,158,11,0.08);border-radius:4px">
