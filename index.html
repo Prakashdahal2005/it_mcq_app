@@ -9953,7 +9953,7 @@ function navBack() {
 }
 
 function navForward() {
-  if (P < Q.length) enqueueCurrentVariantRefresh();
+  if (P < Q.length && QRESULTS[P] === 'c') enqueueCurrentVariantRefresh();
   if (P >= Q.length - 1) {
     const hist = sessionHistory[P];
     if (hist && (hist.locked || (MK && MK.a[byN(Q[P])?.n] !== undefined))) {
@@ -10901,7 +10901,7 @@ function fin() {
     REC.unfixed = !REC.fix;
   }
   save();
-  enqueueCurrentVariantRefresh();
+  if (QRESULTS[P] === 'c') enqueueCurrentVariantRefresh();
   next();
 }
 
@@ -10961,6 +10961,7 @@ function enqueueEligibleVariantRefresh(sessionKeys) {
 
 function enqueueCurrentVariantRefresh() {
   if (!CURRENT_Q || P >= Q.length) return;
+  if (QRESULTS[P] !== 'c') return;
   const rawQ = CURRENT_Q.origQ || byN(Q[P]);
   if (rawQ) enqueueVariantRefresh(rawQ, { priority: true });
 }
@@ -10984,7 +10985,7 @@ async function drainVariantQueue() {
     updateVariantQueueStatus(`✨ Variant refresh paused at the ${VARIANT_REFRESH_SESSION_CAP}-question session cap.`);
     return;
   }
-  if (getDailyApiCount() + 2 > DAILY_API_LIMIT) {
+  if (getDailyApiCount() + 3 > DAILY_API_LIMIT) {
     bgGenQueue = [];
     updateVariantQueueStatus('✨ Variant refresh paused at today’s API limit.');
     return;
@@ -11231,7 +11232,7 @@ async function rewriteQuestionWithGemini(targetQ, opts = {}) {
           ? 'You are an expert entrance exam item-writer. Upgrade this low-quality MCQ into a crisp, high-yield entrance exam question testing the EXACT SAME core concept, formula, or mechanism. CRITICAL QUALITY RULES: 1. DO NOT be stupid or artificial: no trick wording, no pedantic nitpicks, no nonsensical/made-up distractors, no joke options, and no "all/none of the above". 2. DO NOT make the question long or bloated just to fake difficulty: no story fluff, no padded preamble, no walls of text, and no redundant clauses. Write a tight, direct stem (1–2 short sentences, ideally under 35 words). 3. Distractors: Provide THREE realistic, competitive distractors from the exact same technical domain (adjacent algorithms, near-miss parameters, or genuine technical misconceptions). 4. STRICT OPTION BREVITY: Keep all 4 options short and crisp (1 to 7 words each; never write paragraphs, full sentences, or "Term: definition" in options). 5. STRICT CONFIDENCE GATE: If this concept is too trivial, already optimal, or you are NOT 100% confident that your sharpened version is a genuinely superior, unambiguous MCQ within the exact same core concept without bloating or weak distractors, set "confident": false and "unsharpenable": true — do NOT force a mediocre rewrite. '
           : (isCold
             ? 'You are an expert exam writer. Create ONE new MCQ in the SAME SUBJECT and SAME UNIT/TOPIC as the source, testing a SIBLING sub-skill or adjacent idea rather than repeating the exact same fact with reworded options. State source_microconcept and microconcept separately, and explain the relationship in sibling_reason. If the unit offers no meaningful sibling or you are not confident it is a strong, unambiguous MCQ, set "confident": false and explain in "skip_reason".'
-            : 'You are an expert entrance exam item-writer. Create ONE fresh, high-yield MCQ variant that tests the EXACT SAME core concept, principle, or skill as the source question (same subject, unit, and topic_id). CRITICAL QUALITY RULES: 1. Stay strictly within the exact same core concept — do NOT drift to an unrelated topic or obscure trivia. 2. Test genuine understanding (a fresh scenario, reverse angle, calculation/trace, or concrete consequence), NOT lazy word-swapping, trick wording, or pedantic nitpicks. 3. Keep the stem tight and direct (1–2 short sentences, no bloated preamble or story fluff). 4. Provide THREE realistic, competitive distractors from the exact same technical domain; NEVER use "All of the above", "None of the above", joke options, or obviously wrong filler. Keep all 4 options concise and parallel in length. 5. STRICT CONFIDENCE GATE: If the source question does not lend itself to a genuinely strong variant or you are NOT 100% confident that your variant is a crisp, unambiguous, entrance-grade MCQ within the exact same core concept, DO NOT force a bad question — set "confident": false and explain why in "skip_reason".')));
+            : 'You are an expert entrance exam item-writer. Try your best to create ONE fresh, high-yield MCQ variant that stays strictly inside the EXACT SAME syllabus scope (same subject, unit, topic_id, and exam level) and tests the EXACT SAME core concept, principle, or skill as the source question. CRITICAL SAFETY & QUALITY RULES: 1. SAME SCOPE & CONCEPT ONLY: Do NOT drift to an adjacent/different concept, higher/lower difficulty, out-of-syllabus detail, or obscure trivia. 2. Test genuine understanding (a fresh scenario, reverse angle, calculation/trace, or concrete consequence), NOT lazy word-swapping, trick wording, or pedantic nitpicks. 3. Keep the stem tight and direct (1–2 short sentences, no bloated preamble or story fluff). 4. Provide THREE realistic, competitive distractors from the exact same technical domain; NEVER use "All of the above", "None of the above", joke options, or obviously wrong filler. Keep all 4 options concise and parallel in length. 5. ZERO-UNCERTAINTY CONFIDENCE GATE (CRITICAL): Protecting the existing useful question is MORE important than refreshing it. If you have EVEN A BIT OF UNCERTAINTY about syllabus scope, exact concept match, factual/calculation correctness, unambiguous answer key, or distractor quality — DO NOT refresh it. Simply set "confident": false and briefly explain in "skip_reason" so the original question is left untouched.')));
     const fullPrompt = isCorrection
       ? promptB + ' Rules: Keep the same subject, unit, topic_id, learning objective, and difficulty. Correct the flagged error rather than avoiding or paraphrasing the source. Solve independently in "working"; ensure the answer and explanation agree. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","source_microconcept":"string","microconcept":"string","sibling_reason":"string"}'
       : (isRevalue
@@ -11243,12 +11244,13 @@ async function rewriteQuestionWithGemini(targetQ, opts = {}) {
             : promptB + ' Rules: 1. Keep the exact same subject, unit, topic_id, core concept, and difficulty as the source. 2. Solve it step by step yourself first in "working". 3. Each wrong option must be a specific plausible slip named in "slips". 4. Keep all 4 options concise, natural, and similar in length. 5. Avoid degenerate values (0, 1, equal numbers), do not reuse stems or values listed in "avoid", and do not duplicate any prior variant. 6. Return ONLY valid JSON: {"stem":"string","code":["string"],"options":["A","B","C","D"],"answer":0,"working":"string","slips":["string"],"why":"string","concept":"string","confident":true,"skip_reason":"string"}')));
 
     const langRule = ' LANGUAGE RULE: Keep the exact same language and script as the source question stem and options (if the source is in Nepali/Devanagari, write the stem, options, and answer in natural Nepali/Devanagari; if the source is in English, write them in English). Keep "why" in the same language as the source explanation.';
-    const genTemp = isCorrection ? 0.2 : (isRevalue ? 0.15 : (isSharpen ? 0.3 : 0.45));
+    const genTemp = isCorrection ? 0.2 : (isRevalue ? 0.15 : (isSharpen ? 0.3 : 0.25));
     const genResult = await fetchGeminiWithFallback(fullPrompt + langRule + '\n\nSource Question:\n' + JSON.stringify(source), genTemp, GEM_GEN_MODEL, 18000, true);
     const v = extractJson(genResult.text);
-    if (!isCorrection && (v.confident === false || v.unsharpenable === true || v.skip === true)) {
+    const isAutoVariantRefresh = !!(opts.background && !isCorrection && !isRevalue && !isSharpen && !isCold);
+    if (!isCorrection && ((isAutoVariantRefresh && v.confident !== true) || v.confident === false || v.unsharpenable === true || v.skip === true)) {
       const reason = String(v.skip_reason || '').trim();
-      const skipErr = new Error(reason ? `Skipped: ${reason}` : 'Gemini was not confident it could produce a strong MCQ within the same concept.');
+      const skipErr = new Error(reason ? `Skipped: ${reason}` : 'Gemini was not confident it could produce a strong MCQ within the exact same scope and concept.');
       skipErr.code = 'low-confidence';
       skipErr.noRetry = true;
       throw skipErr;
@@ -11314,6 +11316,34 @@ async function rewriteQuestionWithGemini(targetQ, opts = {}) {
     const verifiedAnswer = normalizeVariantAnswer(blindResult.answer);
     if (verifiedAnswer !== generatedAnswer) {
       throw new Error(`Blind verification mismatch (generated ${generatedAnswer}, verifier ${blindResult.answer}).`);
+    }
+    if (isAutoVariantRefresh) {
+      const scopePrompt = 'You are a strict syllabus & concept guard. Compare the original MCQ and the proposed variant. Approve ONLY if you are highly confident the variant is: (1) strictly in the exact same syllabus scope (same subject, unit, topic_id, and exam level — no out-of-syllabus drift), (2) testing the exact same core concept, and (3) a clear, unambiguous, high-quality MCQ. If there is even a bit of uncertainty on any point, reject it (return false). Return ONLY valid JSON: {"same_scope":true,"same_concept":true,"high_confidence":true,"reason":"string"}';
+      const scopeRaw = await fetchGeminiWithFallback(
+        scopePrompt + '\n\nComparison:\n' + JSON.stringify({
+          subject: source.subject,
+          unit: source.unit,
+          unit_name: source.unit_name,
+          topic_id: source.topic_id,
+          source_stem: source.stem,
+          source_options: source.options,
+          variant_stem: v.stem,
+          variant_options: generatedOptions,
+          variant_concept: v.concept || ''
+        }),
+        0.1,
+        verifyPref,
+        15000,
+        true
+      );
+      const scopeCheck = extractJson(scopeRaw.text);
+      if (!scopeCheck || scopeCheck.same_scope !== true || scopeCheck.same_concept !== true || scopeCheck.high_confidence !== true) {
+        const reason = String(scopeCheck && scopeCheck.reason || 'uncertain syllabus scope or concept match').trim();
+        const skipErr = new Error(`Skipped by scope guard: ${reason}`);
+        skipErr.code = 'low-confidence';
+        skipErr.noRetry = true;
+        throw skipErr;
+      }
     }
     if (isCold) {
       const siblingPrompt = 'Independently review whether the proposed replacement is suitable. The original and replacement must keep the same subject and the same stated unit/topic, stay within the same broad concept, and test genuinely different microconcepts. A paraphrase, new wording, changed numbers, or changed scenario alone is NOT a different microconcept. If no defensible sibling exists, reject it. Return ONLY JSON: {"same_subject":true,"same_unit_topic":true,"same_broad_concept":true,"different_microconcept":true,"reason":"string"}';
@@ -11643,8 +11673,9 @@ function done() {
     }
   } catch (err) {}
 
-  // Refresh only questions the user explicitly marked as regeneratable.
-  enqueueEligibleVariantRefresh(Q);
+  // Refresh only correctly answered questions that are not marked Well made.
+  const correctlyAnsweredKeys = (Q || []).filter((_, i) => QRESULTS[i] === 'c');
+  enqueueEligibleVariantRefresh(correctlyAnsweredKeys);
   updateVariantQueueStatus();
   if (GEM_KEY) fillExplanationsWithGemini();
 }
@@ -12104,7 +12135,7 @@ function mockEnd() {
   if (!MK) return;
   const isDiag = !!MK.isDiagnostic;
   const isHalf = !!MK.isHalf;
-  const refreshKeys = (MOCK_D || []).map(q => q && q._mockOrigUid).filter(Boolean);
+  const refreshKeys = [];
   storeRemove('bitmcq_mock_state');
 
   const sub = {}, bad = [], flagged = [], n = Q.length;
@@ -12137,6 +12168,8 @@ function mockEnd() {
     };
     if (ok) {
       c++; x[0]++;
+      const origUid = q._mockOrigUid || q.uid;
+      if (origUid) refreshKeys.push(origUid);
     } else {
       bad.push([reviewItem, a]);
     }
